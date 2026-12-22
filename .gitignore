@@ -1,0 +1,11 @@
+.DS_Store
+.build/
+build/
+.swiftpm/
+*.xcodeproj
+
+# Claude Code: lokale Arbeitsbäume und Einstellungen
+.claude/
+
+# Startrampe: lokale Beschreibung der App
+launcher.json

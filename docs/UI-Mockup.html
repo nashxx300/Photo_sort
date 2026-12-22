@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Photo_sort – UI-Mockup (Spezifikation 1.0)</title>
+<style>
+:root{
+  --canvas:#1B1B1C;--panel:#232325;--raised:#2C2C2F;--hover:#353539;--sunken:#161617;
+  --t1:rgba(255,255,255,.92);--t2:rgba(255,255,255,.62);--t3:rgba(255,255,255,.40);
+  --sep:rgba(255,255,255,.08);--strong:rgba(255,255,255,.16);
+  --accent:#0A84FF;--sel:rgba(10,132,255,.16);
+  --mh:#E0A526;--nice:#3BA7A0;--add:#8C93A8;--rest:rgba(255,255,255,.4);
+  --lr:#E5484D;--ly:#F5D90A;--lg:#46A758;--lb:#3E8AF7;--lp:#8E4EC6;
+  --r-thumb:3px;--r-ctl:6px;--r-card:10px;--r-sheet:14px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0e0e0f;color:var(--t1);font:13px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;padding:32px 40px 80px}
+h1{font-size:22px;font-weight:600;margin-bottom:4px}
+h2{font-size:15px;font-weight:600;margin:48px 0 6px}
+p.lead{color:var(--t2);max-width:900px;margin-bottom:8px}
+.note{color:var(--t3);font-size:12px;margin-bottom:14px}
+.num{font-variant-numeric:tabular-nums}
+.sec{font-size:11px;font-weight:600;letter-spacing:.5px;text-transform:uppercase;color:var(--t3)}
+
+/* ---------- Fenster ---------- */
+.win{width:1440px;height:880px;border-radius:12px;overflow:hidden;background:var(--panel);box-shadow:0 30px 80px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.1);display:grid;grid-template-rows:52px 1fr 24px}
+.tb{display:flex;align-items:center;gap:10px;padding:0 14px;background:#2a2a2d;border-bottom:1px solid var(--sep)}
+.lights{display:flex;gap:8px;margin-right:10px}.lights i{width:12px;height:12px;border-radius:50%;display:block}
+.ib{width:28px;height:24px;border-radius:var(--r-ctl);display:grid;place-items:center;color:var(--t2);font-size:14px}
+.ib:hover{background:var(--hover)}
+.crumb{color:var(--t1);font-weight:600;margin-left:4px}.crumb span{color:var(--t3);font-weight:400}
+.seg{display:flex;background:rgba(255,255,255,.06);border-radius:8px;padding:2px;gap:2px}
+.seg b{font-weight:500;padding:3px 12px;border-radius:6px;color:var(--t2);font-size:12.5px}
+.seg b.on{background:rgba(255,255,255,.14);color:var(--t1)}
+.seg.icons b{padding:3px 9px}
+.spacer{flex:1}
+.search{width:180px;height:24px;border-radius:var(--r-ctl);background:rgba(255,255,255,.07);color:var(--t3);padding:4px 8px;font-size:12px}
+
+.body{display:grid;grid-template-columns:240px 1fr 300px;min-height:0;overflow:hidden}
+/* Seitenleiste */
+.side{background:var(--panel);border-right:1px solid var(--sep);padding:10px 0;overflow:hidden}
+.side .sec{padding:12px 14px 6px;display:flex;justify-content:space-between}
+.row{height:26px;display:flex;align-items:center;gap:8px;padding:0 14px;color:var(--t1);font-size:13px}
+.row .ic{width:16px;color:var(--t2);text-align:center}
+.row .ct{margin-left:auto;color:var(--t3);font-size:12px}
+.row.l2{padding-left:28px}.row.l3{padding-left:42px}
+.row.on{background:var(--sel);box-shadow:inset 2px 0 0 var(--accent)}
+.fill{height:3px;border-radius:2px;background:rgba(255,255,255,.08);margin:-2px 14px 4px 64px;overflow:hidden}
+.fill i{display:block;height:100%}
+/* Mitte */
+.center{display:grid;grid-template-rows:30px 32px 1fr;min-width:0;min-height:0;overflow:hidden;background:var(--canvas)}
+.tabs{display:flex;background:var(--panel);border-bottom:1px solid var(--sep)}
+.tab{min-width:120px;max-width:240px;padding:0 12px;display:flex;align-items:center;gap:6px;color:var(--t2);font-size:12px;border-right:1px solid var(--sep)}
+.tab.on{background:var(--raised);color:var(--t1)}
+.tab .x{margin-left:auto;color:var(--t3)}
+.fbar{display:flex;align-items:center;gap:6px;padding:0 12px;background:var(--panel);border-bottom:1px solid var(--sep)}
+.chip{height:22px;padding:0 9px;border-radius:11px;border:1px solid var(--strong);color:var(--t2);font-size:12px;display:flex;align-items:center;gap:5px}
+.chip.on{border-color:var(--accent);color:var(--t1);background:rgba(10,132,255,.1)}
+.grid{padding:12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(176px,1fr));gap:8px;align-content:start;overflow:hidden}
+
+/* Zelle */
+.cell{position:relative;background:var(--raised);border-radius:var(--r-ctl);padding:8px}
+.cell .img{position:relative;aspect-ratio:4/3;border-radius:var(--r-thumb);overflow:hidden}
+.cell .img .ph{position:absolute;inset:0}
+.cell .scrim{position:absolute;inset:auto 0 0 0;height:45%;background:linear-gradient(transparent,rgba(0,0,0,.55))}
+.cell .stars{position:absolute;left:6px;bottom:5px;font-size:11px;letter-spacing:1px;color:rgba(255,255,255,.92)}
+.cell .stars em{font-style:normal;color:rgba(255,255,255,.28)}
+.cell .meta{position:absolute;right:6px;bottom:5px;font-size:11px;display:flex;gap:6px;align-items:center;color:#fff}
+.cell .st{position:absolute;right:6px;top:5px;font-size:11px;display:flex;gap:5px;text-shadow:0 1px 3px #000}
+.cell .lbl{position:absolute;left:0;top:8px;bottom:8px;width:3px;border-radius:0 2px 2px 0}
+.cell .cap{margin-top:6px;font-size:11px;color:var(--t2);display:flex;justify-content:space-between}
+.cell.hover{background:var(--hover)}
+.cell.sel{background:linear-gradient(var(--sel),var(--sel)),var(--raised);box-shadow:0 0 0 2px var(--accent)}
+.cell.focus{box-shadow:0 0 0 2px #fff}
+.cell.selfocus{background:linear-gradient(var(--sel),var(--sel)),var(--raised);box-shadow:0 0 0 1px #fff inset,0 0 0 2px var(--accent)}
+.cell.rej .ph{opacity:.4}
+.cell.drop{background:rgba(10,132,255,.28);outline:2px dashed var(--accent);outline-offset:-2px}
+.cell.load .ph{background:var(--sunken)!important}
+.cell.stack{box-shadow:3px -3px 0 -1px #3a3a3e,6px -6px 0 -2px #333336}
+.badge-stack{position:absolute;left:6px;top:5px;font-size:11px;background:rgba(0,0,0,.6);padding:1px 6px;border-radius:8px;color:#fff}
+.info{position:absolute;left:50%;top:5px;transform:translateX(-50%);font-size:12px;background:rgba(0,0,0,.6);border-radius:50%;width:18px;height:18px;display:grid;place-items:center}
+
+/* Inspektor */
+.insp{background:var(--panel);border-left:1px solid var(--sep);overflow:hidden}
+.pan{border-bottom:1px solid var(--sep)}
+.pan h4{height:32px;display:flex;align-items:center;gap:7px;padding:0 12px;font-size:11px;font-weight:600;letter-spacing:.5px;text-transform:uppercase;color:var(--t2)}
+.pan h4 .chev{color:var(--t3);font-size:9px;width:10px}
+.pan h4 .dot{width:6px;height:6px;border-radius:50%;background:var(--accent);margin-left:auto}
+.pan .in{padding:2px 12px 12px}
+.histo{height:84px;border-radius:var(--r-ctl);background:var(--sunken);position:relative;overflow:hidden}
+.exif{display:flex;justify-content:space-between;margin-top:8px;font-size:12px;color:var(--t2)}
+.kv{display:grid;grid-template-columns:86px 1fr;gap:4px 8px;font-size:12px}.kv dt{color:var(--t3)}.kv dd{color:var(--t1);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bigstars{font-size:20px;letter-spacing:4px}.bigstars em{font-style:normal;color:var(--t3)}
+.dots{display:flex;gap:8px;margin-top:8px}.dots i{width:16px;height:16px;border-radius:50%;display:block}
+.dots i.on{box-shadow:0 0 0 2px var(--panel),0 0 0 3.5px #fff}
+.tierseg{display:grid;grid-template-columns:repeat(4,1fr);background:rgba(255,255,255,.06);border-radius:7px;padding:2px;gap:2px;margin-top:4px}
+.tierseg b{font-weight:500;text-align:center;padding:4px 0;border-radius:5px;font-size:12px;color:var(--t2)}
+.tierseg b.on{background:rgba(255,255,255,.14);color:var(--t1)}
+.sl{margin:9px 0}.sl .h{display:flex;justify-content:space-between;font-size:12px;color:var(--t2)}.sl .h .v{color:var(--t1)}
+.track{height:4px;border-radius:2px;background:rgba(255,255,255,.12);margin-top:6px;position:relative}
+.track i{position:absolute;top:-5px;width:14px;height:14px;border-radius:50%;background:#e8e8ea;box-shadow:0 1px 3px rgba(0,0,0,.5)}
+.track .c{position:absolute;left:50%;top:-2px;width:1px;height:8px;background:var(--t3)}
+.toggle{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--t2);margin-top:10px}
+.toggle i{width:26px;height:15px;border-radius:8px;background:var(--accent);position:relative}.toggle i:after{content:"";position:absolute;right:2px;top:2px;width:11px;height:11px;border-radius:50%;background:#fff}
+
+/* Status */
+.status{display:flex;align-items:center;gap:14px;padding:0 12px;background:var(--panel);border-top:1px solid var(--sep);font-size:11.5px;color:var(--t2)}
+.status .chip{height:18px;font-size:11px}
+.prog{width:70px;height:4px;border-radius:2px;background:rgba(255,255,255,.12);overflow:hidden}.prog i{display:block;height:100%;width:35%;background:var(--accent)}
+.mini{width:90px;height:3px;background:rgba(255,255,255,.15);border-radius:2px;position:relative}.mini i{position:absolute;left:40%;top:-4px;width:10px;height:10px;border-radius:50%;background:#ddd}
+
+.toast{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);background:rgba(50,50,54,.92);backdrop-filter:blur(20px);border:1px solid var(--strong);border-radius:var(--r-card);padding:8px 14px;font-size:12.5px;display:flex;gap:14px;box-shadow:0 8px 30px rgba(0,0,0,.5)}
+.toast a{color:var(--accent);font-weight:500}
+
+/* Zellzustände */
+.states{display:grid;grid-template-columns:repeat(5,200px);gap:22px 18px}
+.states figcaption{font-size:12px;color:var(--t2);margin-top:8px}.states figcaption b{color:var(--t1);font-weight:600;display:block}
+
+/* Vergleich */
+.cmp{width:1440px;height:620px;border-radius:12px;overflow:hidden;background:var(--canvas);box-shadow:0 30px 80px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.1);display:grid;grid-template-rows:1fr 88px;position:relative}
+.cmp .two{display:grid;grid-template-columns:1fr 1px 1fr}
+.cmp .two .div{background:var(--strong)}
+.pane{display:grid;grid-template-rows:28px 1fr}
+.pane header{display:flex;align-items:center;gap:10px;padding:0 12px;font-size:12px;color:var(--t2);background:rgba(0,0,0,.25)}
+.pane header .role{font-size:10.5px;font-weight:600;letter-spacing:.6px}
+.pane.active header{box-shadow:inset 0 -2px 0 var(--accent)}
+.pane .pic{margin:18px;border-radius:2px}
+.strip{display:flex;gap:6px;align-items:center;padding:0 12px;background:var(--panel);border-top:1px solid var(--sep);overflow:hidden}
+.strip div{flex:0 0 86px;height:64px;border-radius:var(--r-thumb);position:relative}
+.strip div.on{box-shadow:0 0 0 2px var(--accent)}
+.strip div.pin{box-shadow:0 0 0 2px #fff}
+.hud{position:absolute;left:50%;bottom:104px;transform:translateX(-50%);display:flex;gap:4px;align-items:center;padding:6px 10px;border-radius:22px;background:rgba(40,40,44,.55);backdrop-filter:blur(24px) saturate(1.6);border:1px solid rgba(255,255,255,.14);font-size:13px}
+.hud span{padding:3px 8px;border-radius:12px;color:var(--t1)}.hud .s{width:1px;height:16px;background:var(--strong);padding:0}
+
+/* Tokens */
+.tok{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;max-width:1440px}
+.sw{background:var(--panel);border-radius:var(--r-card);overflow:hidden;border:1px solid var(--sep)}
+.sw .c{height:56px}.sw .t{padding:8px 10px;font-size:11.5px;color:var(--t2)}.sw .t b{display:block;color:var(--t1);font-weight:600;font-size:12px}
+.typo{background:var(--panel);border-radius:var(--r-card);padding:16px 20px;display:grid;grid-template-columns:110px 1fr 280px;gap:10px 16px;align-items:baseline;max-width:1440px;margin-top:14px}
+.typo .k{color:var(--t3);font-size:12px;font-family:ui-monospace,Menlo,monospace}
+.typo .s{color:var(--t3);font-size:12px}
+.conflict{display:grid;grid-template-columns:1fr 1fr;gap:18px;max-width:1000px}
+.conflict>div{background:var(--panel);border-radius:var(--r-card);padding:14px 16px;border:1px solid var(--sep)}
+.conflict h5{font-size:12px;margin-bottom:10px}
+.lgd{display:flex;gap:16px;flex-wrap:wrap;font-size:12.5px}
+.lgd span{display:flex;align-items:center;gap:6px}
+</style>
+</head>
+<body>
+
+<h1>Photo_sort – UI-Mockup</h1>
+<p class="lead">Pixel-Referenz zur <b>UI-Spezifikation 1.0</b> (<code>docs/UI-Spezifikation.md</code>). Alle Farben, Maße und Radien entsprechen den Tokens aus Kapitel 3; Fotos sind Platzhalter-Verläufe. Maßstab 1 : 1 in Punkt.</p>
+
+<!-- ================= 1. Hauptfenster ================= -->
+<h2>1 · Hauptfenster – Arbeitsbereich „Sichten“, Raster</h2>
+<p class="note">Seitenleiste 240 · Inspektor 300 · Tab-Leiste 30 · Filterleiste 32 · Statusleiste 24 · Zellbreite 176</p>
+
+<div class="win">
+  <div class="tb">
+    <div class="lights"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i></div>
+    <div class="ib">◧</div><div class="ib">‹</div><div class="ib">›</div>
+    <div class="crumb">Reise-058 Madeira <span>› Capture</span></div>
+    <div class="spacer"></div>
+    <div class="seg"><b>Import</b><b class="on">Sichten</b><b>Fotobuch</b></div>
+    <div class="spacer"></div>
+    <div class="seg icons"><b class="on">▦</b><b>▢</b><b>◫</b></div>
+    <div class="search">⌕ Suchen</div>
+    <div class="ib" title="In Landscape Post öffnen (⌘E)">↗</div>
+    <div class="ib">◨</div>
+  </div>
+
+  <div class="body">
+    <aside class="side">
+      <div class="sec">Bibliothek</div>
+      <div class="row"><span class="ic">▤</span>Alle Bilder<span class="ct num">3.527</span></div>
+      <div class="row"><span class="ic">◷</span>Zuletzt importiert<span class="ct num">214</span></div>
+      <div class="sec">Sitzung <span>⌄</span></div>
+      <div class="row on"><span class="ic">◉</span>Capture<span class="ct num">2.940</span></div>
+      <div class="row"><span class="ic">☆</span>Selects<span class="ct num">412</span></div>
+      <div class="row"><span class="ic">⇪</span>Output<span class="ct num">97</span></div>
+      <div class="row"><span class="ic">⌫</span>Trash<span class="ct num">78</span></div>
+      <div class="sec">Sammlungen <span>＋</span></div>
+      <div class="row"><span class="ic">▾</span>Madeira 2026</div>
+      <div class="row l2"><span class="ic" style="color:var(--mh)">◆</span>Must Have<span class="ct num">97/100</span></div>
+      <div class="fill"><i style="width:97%;background:var(--mh)"></i></div>
+      <div class="row l2"><span class="ic" style="color:var(--nice)">●</span>Nice<span class="ct num">180/180</span></div>
+      <div class="fill"><i style="width:100%;background:var(--nice)"></i></div>
+      <div class="row l2"><span class="ic" style="color:var(--add)">▲</span>Additional<span class="ct num">300/300</span></div>
+      <div class="fill"><i style="width:100%;background:var(--add)"></i></div>
+      <div class="row l2"><span class="ic" style="color:var(--rest)">○</span>Rest<span class="ct num">2.950</span></div>
+      <div class="row"><span class="ic">◎</span>Portfolio <span style="color:var(--accent);font-size:11px">Ziel</span><span class="ct num">36</span></div>
+      <div class="sec">Filter</div>
+      <div class="row"><span class="ic">★</span>5 Sterne<span class="ct num">41</span></div>
+      <div class="row"><span class="ic" style="color:var(--lg)">●</span>Grün<span class="ct num">128</span></div>
+      <div class="sec">Schlüsselwörter</div>
+      <div class="row"><span class="ic">#</span>Strand<span class="ct num">312</span></div>
+    </aside>
+
+    <main class="center" style="position:relative">
+      <div class="tabs">
+        <div class="tab on">◉ Madeira › Capture <span class="x">✕</span></div>
+        <div class="tab"><span style="color:var(--mh)">◆</span> Must Have <span class="x">✕</span></div>
+        <div class="tab">▤ Handy 2026-11 <span class="x">✕</span></div>
+        <div class="tab" style="min-width:32px;border:0">＋</div>
+      </div>
+      <div class="fbar">
+        <div class="chip on">★ ≥ 3 ⌄</div><div class="chip">● Etikett ⌄</div><div class="chip on">RAW ⌄</div>
+        <div class="chip">⇅ Aufnahmezeit ⌄</div><div class="chip">⊞ Unterordner</div>
+        <div class="spacer"></div><span style="color:var(--t3);font-size:12px">Dichte: Standard (J)</span>
+      </div>
+      <div class="grid" id="grid"></div>
+      <div class="toast">3 Fotos nach <span style="color:var(--nice)">● Nice</span> verschoben <a>Rückgängig</a></div>
+    </main>
+
+    <aside class="insp">
+      <div class="pan"><h4><span class="chev">▾</span>Histogramm</h4><div class="in">
+        <div class="histo"><svg width="276" height="84" viewBox="0 0 276 84" preserveAspectRatio="none">
+          <path d="M0 84 C30 80 40 50 70 46 S110 70 140 40 S190 10 220 30 S260 70 276 78 L276 84Z" fill="rgba(229,72,77,.45)"/>
+          <path d="M0 84 C30 78 50 40 80 44 S120 60 150 30 S200 26 230 44 S265 76 276 80 L276 84Z" fill="rgba(70,167,88,.45)"/>
+          <path d="M0 84 C20 70 40 30 70 36 S120 58 150 50 S190 20 220 24 S262 70 276 82 L276 84Z" fill="rgba(62,138,247,.45)"/></svg></div>
+        <div class="exif num"><span>24 mm</span><span>f/8</span><span>1/250</span><span>ISO 64</span><span>±0</span></div>
+      </div></div>
+      <div class="pan"><h4><span class="chev">▾</span>Bewertung</h4><div class="in">
+        <div class="bigstars">★★★★<em>★</em></div>
+        <div class="dots"><i style="background:var(--lr)"></i><i style="background:var(--ly)"></i><i class="on" style="background:var(--lg)"></i><i style="background:var(--lb)"></i><i style="background:var(--lp)"></i></div>
+        <div class="toggle"><i></i>Nach Bewertung weiter</div>
+      </div></div>
+      <div class="pan"><h4><span class="chev">▾</span>Stufe &amp; Sammlungen</h4><div class="in">
+        <div class="tierseg"><b class="on" style="color:var(--mh)">◆ MH</b><b>● N</b><b>▲ A</b><b>○ R</b></div>
+        <div style="font-size:12px;color:var(--t2);margin-top:8px">In: Madeira 2026 · Portfolio</div>
+      </div></div>
+      <div class="pan"><h4><span class="chev">▾</span>Datei</h4><div class="in"><dl class="kv">
+        <dt>Name</dt><dd>Z8_4711.NEF</dd><dt>Ordner</dt><dd style="color:var(--accent)">…/Reise-058/Capture</dd>
+        <dt>Aufnahme</dt><dd class="num">17.11.2026 · 18:42 ✓ EXIF</dd><dt>Maße</dt><dd class="num">8256 × 5504 · 58 MB</dd></dl></div></div>
+      <div class="pan"><h4><span class="chev">▾</span>Schnell-Entwicklung<span class="dot" title="geändert"></span></h4><div class="in">
+        <div class="sl"><div class="h"><span>Belichtung</span><span class="v num">+0,35 EV</span></div><div class="track"><span class="c"></span><i style="left:58%"></i></div></div>
+        <div class="sl"><div class="h"><span>Lichter</span><span class="v num">−42</span></div><div class="track"><span class="c"></span><i style="left:29%"></i></div></div>
+        <div class="sl"><div class="h"><span>Tiefen</span><span class="v num">+18</span></div><div class="track"><span class="c"></span><i style="left:59%"></i></div></div>
+        <div class="sl"><div class="h"><span>Dynamik</span><span class="v num">0</span></div><div class="track"><span class="c"></span><i style="left:calc(50% - 7px)"></i></div></div>
+      </div></div>
+      <div class="pan"><h4><span class="chev">▸</span>Metadaten</h4></div>
+    </aside>
+  </div>
+
+  <div class="status num">
+    <span>3.527 Fotos · <b style="color:var(--t1);font-weight:500">12 ausgewählt</b></span>
+    <span class="chip on">★≥3 · RAW ✕</span>
+    <div class="spacer"></div>
+    <span>⟳ Analyse 1.240 / 3.527</span><div class="prog"><i></i></div>
+    <span style="color:var(--t3)">▫</span><div class="mini"><i></i></div><span style="color:var(--t3)">▣</span>
+  </div>
+</div>
+
+<!-- ================= 2. Zellzustände ================= -->
+<h2>2 · Rasterzelle – Zustandsmatrix (Spezifikation Kap. 6)</h2>
+<p class="note">Etikett = 3-pt-Streifen links · Sterne weiß (nie gelb) · Stufe mit eigenem Symbol · Auswahl = Akzent, Fokus = Weiß</p>
+<div class="states" id="states"></div>
+
+<!-- ================= 3. Vergleich ================= -->
+<h2>3 · Vergleich 2-up (C) mit Filmstreifen unten und Glass-HUD</h2>
+<p class="note">Links fixiert (weißer Rahmen im Streifen), rechts Kandidat (Akzent). Aktives Feld = Akzent-Unterstrich. ⏎ fixiert Kandidat · ⌥⏎ tauscht Stufen</p>
+<div class="cmp">
+  <div class="two">
+    <div class="pane"><header><span class="role">FIXIERT</span>Z8_4711.NEF<span style="margin-left:auto">★★★★</span><span style="color:var(--mh)">◆ MH</span></header>
+      <div class="pic" style="background:linear-gradient(180deg,#f3a35c 0%,#c86a4a 38%,#3a3f63 60%,#1a2030 100%)"></div></div>
+    <div class="div"></div>
+    <div class="pane active"><header><span class="role" style="color:var(--accent)">KANDIDAT</span>Z8_4712.NEF<span style="margin-left:auto">★★★</span><span style="color:var(--nice)">● N</span></header>
+      <div class="pic" style="background:linear-gradient(180deg,#f0b06a 0%,#cf7550 40%,#3d4466 62%,#1b2131 100%)"></div></div>
+  </div>
+  <div class="strip" id="strip"></div>
+  <div class="hud"><span>‹</span><span>›</span><span class="s"></span><span>★★★☆☆</span><span class="s"></span><span>Einpassen</span><span>100 %</span><span class="s"></span><span>⇆ Sync</span></div>
+</div>
+
+<!-- ================= 4. Farbkonflikt ================= -->
+<h2>4 · Farbe heißt immer etwas – Konflikt Stufe ↔ Etikett gelöst</h2>
+<div class="conflict">
+  <div><h5 style="color:var(--t2)">Heute</h5><div class="lgd">
+    <span><i style="width:10px;height:10px;border-radius:50%;background:#ffd60a;display:inline-block"></i>Must Have</span>
+    <span><i style="width:10px;height:10px;border-radius:50%;background:#ffd60a;display:inline-block"></i>Etikett Gelb</span>
+    <span><i style="width:10px;height:10px;border-radius:50%;background:#30d158;display:inline-block"></i>Nice</span>
+    <span><i style="width:10px;height:10px;border-radius:50%;background:#30d158;display:inline-block"></i>Etikett Grün</span>
+    <span style="color:#ffd60a">★★★ Sterne gelb</span></div></div>
+  <div><h5>Neu</h5><div class="lgd">
+    <span style="color:var(--mh)">◆ MH</span><span style="color:var(--nice)">● N</span><span style="color:var(--add)">▲ A</span><span style="color:var(--rest)">○ R</span>
+    <span><i style="width:3px;height:14px;background:var(--ly);display:inline-block"></i>Etikett = Streifen</span>
+    <span>★★★ Sterne weiß</span></div></div>
+</div>
+
+<!-- ================= 5. Tokens ================= -->
+<h2>5 · Tokens (PhotoDesignKit)</h2>
+<div class="tok" id="tok"></div>
+<div class="typo">
+  <span class="k">DK.Font.title</span><span style="font-size:20px;font-weight:600">Madeira 2026</span><span class="s">.title3 · semibold · Titel von Bereichen/Dialogen</span>
+  <span class="k">DK.Font.section</span><span class="sec" style="font-size:12px">Sammlungen</span><span class="s">.subheadline · semibold · VERSAL +0,5</span>
+  <span class="k">DK.Font.body</span><span>Capture · Selects · Output</span><span class="s">.body · Listen, Formulare</span>
+  <span class="k">DK.Font.meta</span><span class="num" style="font-size:12px">24 mm · f/8 · 1/250 · ISO 64</span><span class="s">.callout · monospacedDigit · EXIF, Werte</span>
+  <span class="k">DK.Font.micro</span><span class="num" style="font-size:11px;color:var(--t2)">3.527 Fotos · 12 ausgewählt</span><span class="s">.caption · Untergrenze 11 pt</span>
+</div>
+
+<script>
+const P=[
+ ['#f3a35c','#c86a4a','#3a3f63','#1a2030'],['#8ec5e8','#cfe6f2','#d9c39a','#9c7a4e'],['#1c2a44','#35507a','#b07b5a','#2b2622'],
+ ['#5ea3c9','#2f6f93','#0f3550','#081d2c'],['#e9d8b4','#c9a46c','#8a6a3e','#4a3826'],['#232c3f','#4a5a7e','#e7a46b','#2b2d33'],
+ ['#a8c8a0','#6f9a6a','#3f6340','#203520'],['#f2c48d','#e08e5b','#7a4b5a','#2a2233'],['#b9d4e6','#88b0cc','#e2e2d8','#a89c84'],
+ ['#36302c','#6f5a48','#c79a6a','#f0d2a0'],['#0c1424','#1f3460','#6d7fb3','#c7b7d8'],['#7fb7c9','#d9e9ea','#efe0c0','#b49a6a'],
+ ['#d48c5c','#8b4a3c','#3b2a35','#151318'],['#9fb8c8','#5d7a8c','#33485a','#1a2633'],['#f4e1c1','#d6b78a','#a07a52','#5b4430']];
+const ph=i=>{const c=P[i%P.length];return `linear-gradient(180deg,${c[0]} 0%,${c[1]} 40%,${c[2]} 62%,${c[3]} 100%)`};
+const T={mh:['◆','var(--mh)'],n:['●','var(--nice)'],a:['▲','var(--add)'],r:['○','var(--rest)']};
+const L={r:'var(--lr)',y:'var(--ly)',g:'var(--lg)',b:'var(--lb)',p:'var(--lp)'};
+function cell(o){
+  const s=o.stars??3, st=s<0?'<span style="color:var(--lr)">⊘</span>':'★'.repeat(s)+'<em>'+'★'.repeat(5-s)+'</em>';
+  return `<div class="cell ${o.cls||''}">${o.label?`<div class="lbl" style="background:${L[o.label]}"></div>`:''}
+   <div class="img"><div class="ph" style="background:${o.cls&&o.cls.includes('load')?'':ph(o.i)}"></div>
+   ${o.cls&&o.cls.includes('load')?'<div style="position:absolute;inset:0;display:grid;place-items:center;font-size:11px;color:var(--t3)">Z8_4720.NEF</div>':'<div class="scrim"></div>'}
+   ${o.stack?`<div class="badge-stack">⧉ ${o.stack}</div>`:''}${o.hover?'<div class="info">i</div>':''}
+   <div class="st">${o.col?'🔖':''}${o.dev?'<span style="opacity:.9">⚙︎</span>':''}${o.imp?'<span style="color:#46A758">✓</span>':''}</div>
+   ${o.cls&&o.cls.includes('load')?'':`<div class="stars">${st}</div><div class="meta">${o.tier?`<span style="color:${T[o.tier][1]}">${T[o.tier][0]}</span>`:''}${o.phone?'<span>▯</span>':''}</div>`}</div>
+   ${o.cap?`<div class="cap num"><span>Z8_${4700+o.i}.NEF</span><span>18:${String(10+o.i).padStart(2,'0')}</span></div>`:''}</div>`;}
+const g=document.getElementById('grid');let h='';
+const spec=[{},{label:'g',tier:'mh',col:1},{cls:'sel',tier:'mh'},{cls:'selfocus',tier:'n',label:'y',dev:1},{cls:'sel',tier:'n'},{stack:7,cls:'stack',tier:'a'},
+ {stars:-1,cls:'rej',tier:'r'},{tier:'n',phone:1},{label:'b',stars:4,tier:'mh'},{cls:'hover',hover:1,tier:'a'},{tier:'r',stars:2},{dev:1,tier:'n'},
+ {label:'r',tier:'a',stars:5},{tier:'r'},{tier:'a',phone:1},{tier:'n',col:1},{},{tier:'mh',stars:5},{label:'p'},{tier:'r',stars:1,cls:'rej'},{},{tier:'n'},{tier:'a'},{}];
+spec.forEach((o,i)=>h+=cell({i,...o,stars:o.stars??(i%3+2)}));g.innerHTML=h;
+const S=[['Normal','raised, keine Rahmen',{}],['Hover','hover-Fläche, ⓘ + klickbare Sterne',{cls:'hover',hover:1}],
+ ['Ausgewählt','selectedFill + Akzent 2 pt',{cls:'sel'}],['Fokus','Weiß 2 pt (Tastatur-Cursor)',{cls:'focus'}],
+ ['Ausgewählt + Fokus','Akzent außen, Weiß innen',{cls:'selfocus'}],['Abgelehnt','Bild 40 %, ⊘ statt Sterne',{cls:'rej',stars:-1}],
+ ['Drop-Ziel','Akzent gestrichelt',{cls:'drop'}],['Lädt','sunken + Dateiname',{cls:'load'}],
+ ['Stapel (Motiv)','Kartenränder + ⧉ Zähler',{cls:'stack',stack:7,tier:'mh'}],['Ausführlich (J)','+ Name · Zeit unter dem Bild',{cap:1,tier:'n',label:'g',col:1,dev:1}]];
+document.getElementById('states').innerHTML=S.map((s,i)=>`<figure>${cell({i:i+2,tier:s[2].tier||'n',stars:3,...s[2]})}<figcaption><b>${s[0]}</b>${s[1]}</figcaption></figure>`).join('');
+document.getElementById('strip').innerHTML=Array.from({length:15},(_,i)=>`<div class="${i==4?'pin':i==5?'on':''}" style="background:${ph(i)}"></div>`).join('');
+const K=[['surface.canvas','#1B1B1C','Fotofläche'],['surface.panel','#232325','Leisten'],['surface.raised','#2C2C2F','Zelle, Karte'],['surface.hover','#353539','Hover'],['surface.sunken','#161617','Felder'],['accent','#0A84FF','Auswahl, Hauptaktion'],
+ ['tier.mustHave ◆','#E0A526','Stufe'],['tier.nice ●','#3BA7A0','Stufe'],['tier.additional ▲','#8C93A8','Stufe'],['tier.rest ○','#6a6a6e','Stufe'],['label.red','#E5484D','Etikett'],['label.yellow','#F5D90A','Etikett'],
+ ['label.green','#46A758','Etikett'],['label.blue','#3E8AF7','Etikett'],['label.purple','#8E4EC6','Etikett'],['radius','3 · 6 · 10 · 14','Bild · Zelle · Karte · Dialog'],['space','4 · 8 · 12 · 16 · 24 · 32','nur diese'],['motion','150 / 250 ms','easeOut, kein Federn']];
+document.getElementById('tok').innerHTML=K.map(k=>`<div class="sw"><div class="c" style="background:${k[1].startsWith('#')?k[1]:'var(--raised)'}"></div><div class="t"><b>${k[0]}</b><span class="num">${k[1]}</span> · ${k[2]}</div></div>`).join('');
+</script>
+</body>
+</html>

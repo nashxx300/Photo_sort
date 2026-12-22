@@ -1,0 +1,24 @@
+# Kennungen, die die App ansteuert (Sources/PhotoSortUI/Help/HelpAnchor.swift).
+# build-help.sh bricht ab, wenn eine davon im Handbuch als {#kennung} fehlt.
+start
+kurzanleitung
+importieren
+bewerten
+sammlungen
+assistent
+assistent-handyfotos
+assistent-zeitraum
+feinschliff
+schnell-entwicklung
+export
+einstellungen
+tastenkuerzel
+faq
+arbeitsbereiche
+vergleich
+fotobuch-arbeitsbereich
+import-arbeitsbereich
+export-rezepte
+erscheinungsbild
+jahreskalender
+kalender-ausgabe
