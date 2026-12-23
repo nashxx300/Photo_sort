@@ -5,6 +5,9 @@ import XCTest
 final class PhotoSortCoreTests: XCTestCase {
     func testMediaTypes() {
         XCTAssertTrue(MediaTypes.rawExtensions.contains("nef"))
+        for e in ["ori", "crw", "rwl", "3fr", "fff", "iiq", "srw"] {
+            XCTAssertTrue(MediaTypes.allMediaExtensions.contains(e), e)
+        }
         XCTAssertTrue(MediaTypes.isVideo(URL(fileURLWithPath: "/tmp/clip.MOV")))
         XCTAssertFalse(MediaTypes.isVideo(URL(fileURLWithPath: "/tmp/photo.NEF")))
     }
@@ -704,5 +707,35 @@ final class PhotoSortCoreTests: XCTestCase {
         XCTAssertEqual(new.collections.map(\.items), old.collections.map(\.items))
         XCTAssertEqual(new.collections.map(\.tier), old.collections.map(\.tier))
         XCTAssertEqual(new.collection(id: free.id)?.name, "Frei – Unbedingt", "eigene Sammlungen bleiben unberührt")
+    }
+
+    /// Präparierte oder beschädigte Fotos mit Belichtungszeit 0: Die Anzeige darf die App nicht beenden.
+    func testExposureTextWithBrokenValues() throws {
+        let u = FileManager.default.temporaryDirectory.appendingPathComponent("ps-null-\(UUID().uuidString).jpg")
+        defer { try? FileManager.default.removeItem(at: u) }
+        let ctx = CGContext(data: nil, width: 8, height: 8, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
+                            bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
+        let d = CGImageDestinationCreateWithURL(u as CFURL, "public.jpeg" as CFString, 1, nil)!
+        CGImageDestinationAddImage(d, ctx.makeImage()!, [kCGImagePropertyExifDictionary: [kCGImagePropertyExifExposureTime: 0]] as CFDictionary)
+        XCTAssertTrue(CGImageDestinationFinalize(d))
+        var info = try XCTUnwrap(PhotoInfo.read(u))
+        print("BELICHTUNG", info.exposureTime as Any)
+        _ = info.exposureText
+        for v in [0, -1, 1e-300, 1e300, .infinity, .nan] as [Double] {
+            info.exposureTime = v; info.iso = v; info.fNumber = v; info.focalLength = v; info.duration = v
+            _ = info.exposureText
+            _ = info.durationText
+        }
+    }
+
+    /// Ältere Varianten kennen `isVideo` und weitere Felder noch nicht und müssen trotzdem lesbar bleiben.
+    func testPhotoInfoFromOlderFiles() throws {
+        let old = #"{"url":"file:///a/b.NEF","width":6000,"height":4000,"orientation":1,"iso":64}"#
+        let p = try JSONDecoder().decode(PhotoInfo.self, from: Data(old.utf8))
+        XCTAssertFalse(p.isVideo)
+        XCTAssertEqual(p.iso, 64)
+        var q = p
+        q.isVideo = true; q.duration = 3; q.hasGPS = true; q.program = "M"; q.focalLength35 = 24; q.meteringMode = 5
+        XCTAssertEqual(try JSONDecoder().decode(PhotoInfo.self, from: JSONEncoder().encode(q)), q)
     }
 }

@@ -94,7 +94,10 @@ extension PhotobookModel {
         let old = projectSources
         let new = ProjectSources(sources: old.sources, excluded: urls)
         guard new.excluded != old.excluded else { return }
-        if isCalendar {
+        // Der Assistent sucht von selbst neu; die Hinweise auf die Knöpfe gelten dort nicht.
+        if assistant != nil {
+            if isCalendar { calendarDraft.excluded = new.excludedURLs } else { setPhotobookExcluded(new.excludedURLs) }
+        } else if isCalendar {
             calendarDraft.excluded = new.excludedURLs
             browser.announce(selectedGroup == nil ? L("Ausgeschlossene Ordner geändert, gilt ab der nächsten Suche")
                              : L("Ausgeschlossene Ordner geändert, gilt nach „Aktualisieren“"))

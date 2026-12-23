@@ -2,7 +2,7 @@
 
 [English](README.md) · **Deutsch**
 
-Schnelle macOS-App (SwiftUI, macOS 26+) zum **Importieren, Sichten, Bewerten, Organisieren, intelligenten Vorauswählen und Fotobuch-Exportieren** großer Fotoarchive – ausgelegt für Capture One–Sitzungen, RAW-Archive (z. B. Nikon NEF) und Handyfotos sowie das Zusammenspiel mit **Landscape Post**.
+Schnelle macOS-App (SwiftUI, macOS 26+) zum **Importieren, Sichten, Bewerten, Organisieren, intelligenten Vorauswählen und Fotobuch-Exportieren** großer Fotoarchive – ausgelegt für Capture One–Sessions, RAW-Archive (z. B. Nikon NEF) und Handyfotos sowie das Zusammenspiel mit **Landscape Post**.
 
 **Voraussetzungen:** Mac mit Apple-Chip (M1 oder neuer) und macOS 26 oder neuer. Capture One, DxO PhotoLab, Luminar Neo und Landscape Post sind nicht nötig. Alle Fotos und Analysen bleiben auf dem Mac.
 
@@ -19,7 +19,8 @@ Schnelle macOS-App (SwiftUI, macOS 26+) zum **Importieren, Sichten, Bewerten, Or
 - **Drei Arbeitsbereiche:** *Import* (`⌘1`), *Sichten* (`⌘2`) und *Fotobuch* (`⌘3`), umschaltbar in der Werkzeugleiste.
 - **Inspektor** rechts (`⌥⌘I`) mit Info, Bewertung und Schnell-Entwicklung; **Filterleiste** unter der Werkzeugleiste; **Statusleiste** unten.
 - **Ansichten:** Raster (`G`), Lupe (`E`), **Vergleich** (`C`; `⏎` fixiert den Kandidaten, `⌥⏎` tauscht die Stufen) und **Übersicht** (`N`). Mit `J` wechselt die Info-Dichte der Miniaturen, mit `S` klappen Stapel ähnlicher Fotos auf und zu.
-- **Fotobuch-Arbeitsbereich:** Stufen-Bänder mit Drag & Drop, Tages-Streifen als Filter, Assistent als Inspektor.
+- **Fotobuch-Arbeitsbereich:** Stufen-Bänder mit Drag & Drop, Tages-Streifen als Filter. Ein Assistent führt Schritt für Schritt durch Fotobuch und Jahreskalender; im Expertenmodus stehen alle Einstellungen rechts.
+- **Themen:** Regler für den Anteil von Menschen, Landschaft, Vögeln, Insekten, anderen Tieren, Pflanzen und Gebäuden.
 - **Export mit Rezepten** (`⇧⌘E`): ausgewählte Fotos in mehreren Formaten in einem Durchgang. Der Fotobuch-Export hat eigene Rezepte; das **Erscheinungsbild** (Dunkel/System/Hell) stellen Sie in den Einstellungen ein.
 - Hilfe: Handbuch in `docs/Benutzerhandbuch.md` und auf Englisch in `docs/UserGuide.en.md` (erscheint in der App unter *Hilfe*); Tooltips an allen Symbol-Knöpfen.
 - Barrierefreiheit: VoiceOver-Beschriftungen, Bedienung per Tastatur, *Bewegung reduzieren* und *Kontrast erhöhen* werden beachtet.
@@ -28,9 +29,9 @@ Schnelle macOS-App (SwiftUI, macOS 26+) zum **Importieren, Sichten, Bewerten, Or
 
 ## Funktionsumfang
 
-### 1. Bibliothek, Sitzungen & Ordnerverwaltung
-- **Capture One–ähnliche Seitenleiste:** *Bibliothek*, *Sitzungsordner* (`Capture`, `Selects`, `Output`, `Trash`), *Sitzungsalben* (manuell & intelligent), *Sitzungsfavoriten*, *Sammlungen*, *Systemordner*, *Filter* und *Schlüsselwörter*.
-- **Datei- & Ordner-Operationen:** Umbenennen, Verschieben, Kopieren, Duplizieren, neuer Unterordner und sicheres Löschen (immer in den Sitzungs- oder macOS-Papierkorb, niemals destruktiv) – inkl. Mitnahme von XMP- und Capture One–Sidecars sowie **`⌘Z` Rückgängig**.
+### 1. Bibliothek, Sessions & Ordnerverwaltung
+- **Capture One–ähnliche Seitenleiste:** *Bibliothek*, *Session-Ordner* (`Capture`, `Selects`, `Output`, `Trash`), *Session-Alben* (manuell & intelligent), *Session-Favoriten*, *Sammlungen*, *Systemordner*, *Filter* und *Schlüsselwörter*.
+- **Datei- & Ordner-Operationen:** Umbenennen, Verschieben, Kopieren, Duplizieren, neuer Unterordner und sicheres Löschen (immer in den Session- oder macOS-Papierkorb, niemals destruktiv) – inkl. Mitnahme von XMP- und Capture One–Sidecars sowie **`⌘Z` Rückgängig**.
 - **Tab-Leiste & Multi-Ordner-Ansicht:**
   - **Doppelklick in der Seitenleiste** öffnet Ordner, Alben und Sammlungen in einem zusätzlichen Tab; Umbenennen mit `⏎` oder Rechtsklick.
   - Eindeutige Ordner-/Tab-Namen (z. B. `2026-05-15_Madeira › Capture` statt nur `Capture`).
@@ -46,13 +47,13 @@ Schnelle macOS-App (SwiftUI, macOS 26+) zum **Importieren, Sichten, Bewerten, Or
 - **Sterne & Farbmarkierungen:** per Rechtsklick-Kontextmenü oder frei konfigurierbare Tastenkürzel in den **Einstellungen (`⌘,`)** inkl. Presets für **Lightroom / Adobe Bridge** und **Capture One** sowie Konflikterkennung.
 
 ### 3. Virtuelle Sammlungen & Projekte
-- Sitzungsunabhängige Sammlungen (gespeichert in `collections.json`), die nur auf die Originale verweisen – Dateien werden nicht verschoben oder dupliziert.
+- Session-unabhängige Sammlungen (gespeichert in `collections.json`), die nur auf die Originale verweisen – Dateien werden nicht verschoben oder dupliziert.
 - Hinzufügen per Rechtsklick, Drag & Drop oder Taste **`B`** (Zielsammlung; im Capture-One-Schema **`⇧B`**).
 - **Quellordner öffnen:** Alle Quellordner einer Sammlung lassen sich mit einem Klick in einem gemeinsamen Tab oder als separate Tabs öffnen.
 - Pfade werden beim Umbenennen/Verschieben von Fotos oder Ordnern automatisch aktualisiert.
 
 ### 4. Vorauswahl- & Fotobuch-Assistent (Arbeitsbereich *Fotobuch & Kalender*, `⌘3`)
-Der Assistent ist kein Dialog mehr, sondern der Inspektor des Arbeitsbereichs *Fotobuch & Kalender* (Neues Projekt, Quellen, Zeitraum, Zielgrößen, Handyfotos, Regeln; `Analysieren`, `Sammlungen anlegen`). Automatische Vorsortierung großer Urlaubsarchive (3.000–4.000+ Kamera- und Handyfotos) in **4 Stufen**: **Must Have**, **Nice**, **Additional** und **Rest**.
+Ein neues Projekt beginnt mit dem Assistenten (Fotos, Zeitraum, Umfang, Themen, Feinheiten, Ergebnis). Im Expertenmodus stehen die Einstellungen rechts (`Analysieren`, `Sammlungen anlegen`). Automatische Vorsortierung großer Urlaubsarchive (3.000–4.000+ Kamera- und Handyfotos) in **4 Stufen**: **Must Have**, **Nice**, **Additional** und **Rest**.
 - **100 % lokal auf dem Mac (Vision Neural Engine + Accelerate):**
   - Ästhetik-Score & automatische Ausschuss-Erkennung (`isUtility`: Screenshots, Belege, Verwackler → *Rest*).
   - Motiv-Clustering über Vision-FeaturePrints (`vDSP`-Distanz) – bündelt Serien und gleiche Motive auch über Kamera + Handy hinweg, sodass pro Motiv das beste Bild in *Must Have* landet.
@@ -60,9 +61,9 @@ Der Assistent ist kein Dialog mehr, sondern der Inspektor des Arbeitsbereichs *F
   - **Unbewertete & Handyfotos:** Unbewertet zählt wie 3★ (Standard). Handyfotos (alle Geräte gleich) erhalten automatisch einen fairen Anteil je Stufe – entsprechend ihrem Anteil an den *unterschiedlichen Motiven*. Zeigen Kamera und Handy dasselbe Motiv, gewinnt meist das Kamera-RAW.
   - **Vielfalt:** je Motiv höchstens 1 Bild in *Must Have* und *Nice*, 2 in *Additional*; sehr ähnliche Bilder innerhalb von 15 min landen nicht in derselben Stufe.
   - Optionale Gesichtsqualitäts-Prüfung, Schärfe-/Belichtungsanalyse, Respektieren bestehender Sterne/Ablehnungen und **gleichmäßige Abdeckung aller Urlaubstage**.
-- **Mehrere Sitzungen & Handyfotos kombinieren:**
-  - Zweispaltiges Auswahlfenster (*„Sitzungen …“*) mit Suchfeld, **`⇧`-/`⌘`-Mehrfachauswahl**, `+`/`−`, Doppelklick, `⌫` und Drag & Drop aus dem Finder.
-  - Überspringt optional automatisch `Trash/` und `Output/` in Sitzungsordnern.
+- **Mehrere Sessions & Handyfotos kombinieren:**
+  - Zweispaltiges Auswahlfenster (*„Sessions …“*) mit Suchfeld, **`⇧`-/`⌘`-Mehrfachauswahl**, `+`/`−`, Doppelklick, `⌫` und Drag & Drop aus dem Finder.
+  - Überspringt optional automatisch `Trash/` und `Output/` in Session-Ordnern.
   - **Nachträglich erweiterbar:** Rechtsklick auf eine Projekt → *„Projekt bearbeiten (Ordner, Zeitraum, Zielgrößen) …“*.
 - **Zeitraum-Filter (EXIF-Aufnahmedatum):** Vorauswahl auf einen Zeitraum (Von/Bis, tagesgenau) eingrenzen, z. B. nur die Urlaubstage aus einem gemischten Handy-Ordner. Fotos außerhalb landen in keiner Stufe; Fotos ohne EXIF-Datum (Screenshots, Messenger-Bilder) wahlweise behalten. Wirkt nach der Analyse live ohne Neu-Analyse.
 - **Schneller binärer Cache (`analysis_cache_v2.plist`):** bereits analysierte Fotos werden sofort aus dem Cache geladen; Änderungen an Zielzahlen berechnen die 4 Stufen in wenigen Millisekunden neu.
@@ -101,9 +102,9 @@ Der Assistent ist kein Dialog mehr, sondern der Inspektor des Arbeitsbereichs *F
 | `⌥1` / `⌥2` / `⌥3` / `⌥4` | In einer Vorauswahl-Gruppe nach Must Have / Nice / Additional / Rest verschieben (anpassbar in `⌘,`) |
 | `⌥↑` / `⌥↓` | In einer Vorauswahl-Gruppe eine Stufe hoch- / abstufen |
 | `⌫` (in Sammlung) | Verweis aus Sammlung entfernen (Original bleibt erhalten) |
-| `⌘⌫` | In Sitzungs-Papierkorb bzw. macOS-Papierkorb legen |
+| `⌘⌫` | In Session-Papierkorb bzw. macOS-Papierkorb legen |
 | `⇧⌘E` | Ausgewählte Fotos exportieren |
-| `⌘J` | In den Sitzungs-Auswahlordner (`Selects`) verschieben |
+| `⌘J` | In den Session-Auswahlordner (`Selects`) verschieben |
 | `⌘Z` | Letzte Datei- oder Sammlungs-Aktion rückgängig machen |
 | `⇧⌘I` | Arbeitsbereich Import öffnen |
 | `⌥⌘S` / `⌥⌘I` | Seitenleiste / Inspektor ein-/ausblenden |
@@ -128,7 +129,7 @@ Der Assistent ist kein Dialog mehr, sondern der Inspektor des Arbeitsbereichs *F
 
 ## Projektstruktur
 
-- `Sources/PhotoSortCore/` — Plattformunabhängige Kernlogik (Sitzungen, XMP/Capture One, Dateioperationen, Import-Planer, `ShortcutSettings`, `VirtualCollections`, `PhotoCuration`, `QuickDevelop` & `PhotobookExporter`).
+- `Sources/PhotoSortCore/` — Plattformunabhängige Kernlogik (Sessions, XMP/Capture One, Dateioperationen, Import-Planer, `ShortcutSettings`, `VirtualCollections`, `PhotoCuration`, `QuickDevelop` & `PhotobookExporter`).
 - `Sources/PhotoSortUI/` — SwiftUI-Oberfläche: `Design/` (Design-Tokens und Komponenten `DK…`), `Views/` (Shell, Seitenleiste, Raster, Lupe, Vergleich, Inspektor, Fotobuch, Import), `Model/`, `Help/` (Hilfefenster), Einstellungen, Vorauswahl-Assistent, Schnell-Entwicklung, Fotobuch-Export.
 - `Sources/PhotoExport/`, `Sources/PhotoExportUI/` — Export-Modul (Rezepte, Formate, Farbräume, Schärfung, IPTC) und sein Dialog, auch für *Landscape Post* nutzbar.
 - `Sources/Photo_sort/` — App-Einstiegspunkt (`PhotoSortApp.swift`).
@@ -171,7 +172,7 @@ swift run -c release GridBench --folder ~/Pictures/EinOrdnerMitFotos
 Eine App, die Fotos verschieben und löschen kann, muss besonders sorgfältig sein. Darauf achte ich:
 
 - **Alles bleibt auf deinem Mac.** Die Bildanalyse läuft mit Apples Vision auf dem Mac. Die App lädt nichts hoch, sammelt keine Daten, braucht kein Konto und baut selbst keine Verbindung ins Internet auf.
-- **Löschen heißt Papierkorb.** Gelöschte Fotos und Ordner kommen in den Papierkorb der Sitzung oder von macOS, nie sofort ganz weg. RAW-Dateien werden nie verändert.
+- **Löschen heißt Papierkorb.** Gelöschte Fotos und Ordner kommen in den Papierkorb der Session oder von macOS, nie sofort ganz weg. RAW-Dateien werden nie verändert.
 - **Vorbereitet auf fremde Dateien.** Dateien und Dateinamen aus fremden Ordnern können keine Programme starten und keine Befehle einschleusen. Der Quelltext wird gezielt auf solche Lücken durchgesehen, Funde werden behoben und mit Tests abgesichert.
 - **Offen und nachprüfbar.** Der ganze Quelltext steht hier. Wer der fertigen App nicht vertraut, kann sie selbst bauen.
 

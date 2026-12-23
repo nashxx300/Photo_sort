@@ -137,6 +137,7 @@ final class PhotobookModelTests: XCTestCase {
         b.collectionStore = VirtualCollectionStore()   // nie die echten Sammlungen verwenden
         b.undoManager = { let um = UndoManager(); um.groupsByEvent = false; return um }()
         let m = b.photobook!
+        m.assistantPreference = .memory(false)
         let recs = records(n)
         m.scanner = { _, _, _, _ in (recs.map(\.url), [:]) }
         m.analyzer = { _, _, _, progress in progress(n, n, 0); return recs }

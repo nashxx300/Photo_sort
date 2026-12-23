@@ -1,6 +1,6 @@
 # Photo_sort – User Guide
 
-> As of 22 December 2026 · for Photo_sort on macOS 26 or later
+> As of 23 December 2026 · for Photo_sort on macOS 26 or later
 
 ---
 
@@ -27,7 +27,7 @@ Photo_sort helps you find the good photos quickly among thousands after a trip o
 
 1. **Import** – from the memory card into a session (Capture One layout).
 2. **Cull & rate** – with stars and color labels, from the keyboard.
-3. **Preselect** – the assistant distributes all photos automatically to four tiers: *Must Have*, *Nice*, *Additional* and *Rest*.
+3. **Preselect** – an assistant asks step by step, then Photo_sort distributes all photos automatically to four tiers: *Must Have*, *Nice*, *Additional* and *Rest*.
 4. **Fine-tune** – move photos between the tiers with keyboard shortcuts.
 5. **Export** – finished JPEGs for the photo book or single photos for web, print and screen.
 
@@ -41,7 +41,7 @@ Photo_sort helps you find the good photos quickly among thousands after a trip o
 
 1. **Import** (`⌘1`): Insert the card, enter the **Event** on the right and click **Import**. Skip this step if the photos are already on the Mac.
 2. **Rate** (`⌘2`): Give stars with `1` to `5`. This is optional but helps with the selection.
-3. **Get a suggestion** (`⌘3`): Click **New Photo Book**, choose the folders on the right, then **Analyze** and **Create Collections**.
+3. **Get a suggestion** (`⌘3`): Click **New Photo Book**, choose the folders, go through the questions with **Continue** and click **Create Project** at the end.
 4. **Review**: Decide photo by photo what goes into the book. `⌘Z` takes back every step.
 5. **Export**: Click **Export…** at the top of the project.
 
@@ -77,7 +77,7 @@ Photo_sort has three workspaces that follow the way from the card to the photo b
 |---|---|---|
 | `⌘1` | **Import** | View a card or folder, select and import (chapter 3) |
 | `⌘2` | **Cull** | Grid, Loupe, Compare and Survey; rate and organize (chapters 4 and 5) |
-| `⌘3` | **Photo Book & Calendar** | Tier bands, day strip and assistant in one window (chapters 6 and 7) |
+| `⌘3` | **Photo Book & Calendar** | Assistant, tier bands and day strip in one window (chapters 6 and 7) |
 
 ![Toolbar with the three workspaces](bilder/werkzeugleiste.png)
 
@@ -113,7 +113,7 @@ Below the toolbar (in the *Cull* workspace) you narrow down the photos shown: by
 
 ### The Import workspace {#import-arbeitsbereich}
 
-In the *Import* workspace the source is at the top and the grid of the card below it. On the right you find what you need: **Where**, **What** and the **Preview**. Names, metadata, renaming and backup copy are under **More Options**; when collapsed, it tells you what is turned on. Below that, the summary (such as number of photos and size) and the main **Import** button always stay visible. So you see which photos are affected while you change the settings. The checkmark on a thumbnail includes the photo in the import or excludes it; **‹ ›** browse in the large view. Photos that have already been imported are dimmed and marked with **✓**.
+In the *Import* workspace the source is at the top and the grid of the card below it. On the right you find what you need: **Where**, **What** and the **Preview**. Names, metadata, renaming and backup copy are under **More Options**; when collapsed, it tells you what is turned on. Below that, the summary (such as number of photos and size) and the main **Import** button always stay visible. So you see which photos are affected while you change the settings. The checkmark on a thumbnail includes the photo in the import or excludes it; **‹ ›** browse in the large view. Photos that have already been imported are dimmed and marked with **✓**. Above the grid, the **Select** menu changes the selection based on the photos shown: only these (`⌘A`), add, subtract, only the new ones, invert or none.
 
 The import runs **in the background**: you can switch workspaces and start culling. The status bar shows the progress, and a message appears at the end.
 
@@ -123,8 +123,8 @@ The import runs **in the background**: you can switch workspaces and start culli
 
 1. **Choose the source.** Detected memory cards are listed under **Cards**. **Choose…** opens any folder.
 2. *(Optional)* **Cull First…** shows the card in the *Cull* workspace. There you can rate and select before you import. Photos already imported carry a **✓**, new ones the word **NEW**.
-3. **What to import:** all photos or only the selected ones, filtered by stars and file type. The default is 2 to 5 stars: if photos drop out because of this, a note tells you, and **Import Anyway** includes them.
-4. **Where:** into a **new session** or into the open session. For a new session, enter the **Event**, e.g. *Madeira*. Under **Sessions** you choose whether everything goes into one session (**One for everything**) or each capture day gets its own (**One per day**). With **Make a second copy** (under *More Options*) you also write a backup copy, e.g. to the NAS.
+3. **What to import:** all photos or only the selected ones, filtered by stars and file type. The default is 2 to 5 stars. If no photo in the source has stars yet, unrated photos are included instead; your default stays saved. If selected photos are filtered out, a note tells you, and **Import Anyway** or **Show All** includes them.
+4. **Where:** into a **new session** or into the open session. For a new session, enter the **Event**, e.g. *Madeira*. Under **Sessions** you choose whether everything goes into one session (**One for everything**) or each capture day gets its own (**One per day**). With **Make a second copy** (under *More Options*) you also write a backup copy, e.g. to the NAS. As long as no destination folder for new sessions is set, the form suggests your Pictures folder; **Apply** sets it, and nothing is created there until you import.
 5. **Rename** (optional, under *More Options*) with placeholders, e.g. `{date}_{original}`. **Variables…** shows all placeholders:
 
    | Placeholder | Meaning |
@@ -184,7 +184,7 @@ With **“Advance after rating”** in the inspector (section *Rating*) the app 
 
 ### Star scheme {#sterne-schema}
 
-The assistant uses the same scheme:
+Photo_sort uses the same scheme for the preselection:
 
 | Stars | Meaning |
 |---|---|
@@ -224,69 +224,147 @@ Ratings from **Capture One**, **Lightroom/Bridge** (XMP) and **DxO PhotoLab** ar
 
 ## 6. Preselecting a photo book with the assistant {#assistent}
 
-The assistant analyzes all photos locally on your Mac, without a cloud. It distributes them to four collections:
+Photo_sort analyzes all photos locally on your Mac, without a cloud. It distributes them to four collections:
 
-| Tier | Intended for | Default size (“Photo Book”) |
+| Tier | Intended for | With 40 pages, mixed |
 |---|---|---|
 | **Must Have** | the photo book itself | 100 |
 | **Nice** | candidates for swapping | 180 |
 | **Additional** | other decent photos | 300 |
 | **Rest** | everything else, including discards and screenshots | – |
 
-A new project starts with 80, 150 and 250 photos, or with proportionally smaller numbers if the sources contain fewer than 1000 photos. The preset **Photo Book** under *Target Sizes* sets the sizes in the table.
+A new photo book (and a new yearly calendar) starts with the **assistant**. It asks one question after the other. If you prefer to make all settings yourself, choose [expert mode](#expertenmodus).
 
 ### Step by step {#assistent-schritte}
 
-Switch to the **Photo Book & Calendar** workspace with `⌘3` and click **New Photo Book**. The magic wand (✨) in the *Projects* section of the sidebar does the same. The settings of the assistant are on the right.
+Switch to the **Photo Book & Calendar** workspace with `⌘3` and click **New Photo Book**. The magic wand (✨) in the *Projects* section of the sidebar does the same.
 
-![Settings of a new photo book](bilder/assistent.png)
+**The layout:**
+
+- On the **left** are the steps with your answers. A click jumps back to a step you have already seen. Nothing is lost.
+- On the **right** is a question with a short explanation. **Why does Photo_sort ask this?** shows more, the **?** opens this guide.
+- At the **bottom**, **Back** and **Continue** lead through the steps. The Return key does the same as **Continue**. If **Continue** is disabled, the reason is shown next to it.
+- At the **bottom left** are **Expert Mode** and **Cancel**, above them the progress of the analysis.
+
+**Continue** does not save anything yet. Every step already has a default. Only the folders have to be given. Only **Create Project** in the last step creates the collections.
+
+After the *Photos* step, the analysis starts in the background. You can already answer the next questions, and the numbers fill in bit by bit. The first time, it takes a few minutes per thousand photos. After that the values come from the cache.
+
+1. **Photos – Where are the photos?** The folders of the open view are already listed. Add more with **Sessions & Folders…** (see [Sessions and folders](#sitzungen-ordner)), **Add Folder…** or by dragging from Finder. Under **More** you find **Include subfolders**, **Skip trash & Output** and **Exclude videos**.
+2. **Period – Which days belong in the book?** The default is **All days**. **Only certain days** can be chosen as soon as the capture dates are known. Then set **From** and **To**, or click the first and then the last day in the day strip. **Keep photos without a capture date** is on.
+3. **Size – How many pages does the book have?** You choose the number of pages (10 to 200, in steps of two) and how many **Pictures per page** there should be:
+
+   | Pictures per page | *Must Have* | With 40 pages |
+   |---|---|---|
+   | few, large | pages × 1.5 | 60 |
+   | mixed (default) | pages × 2.5 | 100 |
+   | many | pages × 4 | 160 |
+
+   *Nice* gets 1.8 times *Must Have*, *Additional* 3 times. The suggested number of pages puts about 15% of the photos into *Must Have*, at most 40 pages. If there are not enough photos, the numbers are reduced and the step says so. If you have entered your own numbers in expert mode, they stay until you change something here.
+4. **Themes – What should the book contain?** Without a setting, the mix follows what you have photographed. With the sliders you set shares (see [Themes and their share](#themen)).
+5. **Details – What should Photo_sort pay attention to?** The defaults usually fit. You can turn the [rules](#assistent-regeln) on and off. If there are phone photos, you also set their [share](#assistent-handyfotos) here.
+6. **Result – Does the suggestion fit?** You see the name, the number of photos per tier, the themes in *Must Have* and a preview (the first 60 photos of *Must Have*). Change the name if needed and click **Create Project**. If the name already exists, choose another one or turn on **Replace existing project**. The button is only enabled when the analysis has finished.
+
+Then the project opens. A note tells you once what comes next: **Review** (chapter 7), then **Export**.
+
+**Cancel** discards a new project and returns to the project list. If you have already entered something, Photo_sort asks first.
+
+**Changing an existing project with the assistant:** Open the project, click the arrow next to the project title and choose **Edit with Assistant…**. All steps can be clicked directly. **Update Project** redistributes the four tiers. Manual moves are lost, `⌘Z` brings them back. **Cancel** leaves the project as it was.
+
+### Expert mode {#expertenmodus}
+
+In expert mode there are no steps. All settings are to the right of the project, in any order.
+
+- **Switching it on:** click **Expert Mode** at the bottom left of the assistant. New projects then start this way, too.
+- **Back to the assistant:** for a draft that is not saved yet, use the arrow next to the project title, **Continue with Assistant**. New projects then start with the assistant again. For saved projects: **Edit with Assistant…**.
+- **Setting:** **Create new projects with the assistant** under *Settings ▸ General ▸ Photo Book & Calendar*.
+- **Nothing is lost.** The assistant and the right column edit the same values.
+
+An open, saved project always shows the right column, regardless of this setting.
+
+![Settings of a new photo book in expert mode; the section “Themes”, added later, is missing in the picture](bilder/assistent.png)
+
+How to create a photo book in expert mode:
 
 1. **Project:** Enter a name, e.g. “Madeira 2026”.
 2. **Sources:**
    - **Sessions & Folders…** opens a window with everything that belongs to the project (see below).
    - **Phone / Folder…** adds any folders, e.g. the phone photos of your fellow travelers.
 3. **Period** (optional): Limits the project to the days of the trip. This is useful if a phone folder contains other months as well.
-4. **Target Sizes:** Use a preset (*Compact*, *Photo Book*, *Long Trip*) or enter your own numbers. If the targets exceed the number of photos, the button **Adjust to …** offers suitable numbers.
-5. **Analyze.** The analysis runs in the background, you can keep working. The first time, it takes a few minutes per thousand photos. After that the values come from the cache, and changes take effect immediately.
-6. **Phone Photos:** By default they automatically get as much space as their share of the **different subjects**. If you turn off **Automatic share (by subject)**, a slider from 0% to 80% appears.
-7. **Rules** (usually fine as they are):
-   - **Cover travel days evenly** – no day is left out.
-   - **Group similar subjects** – only the best photo of a series goes to *Must Have*.
-   - **Respect existing stars** – 5★ are preferred for *Must Have*, 1★ go to *Rest*.
-   - **Prefer people** – photos with detected faces get a small bonus.
-   - **Screenshots & receipts to Rest**
-   - **Camera RAW before phone photo** – for the same subject.
-8. **Create Collections.** The project appears in the sidebar under *Projects* with its four tiers. Until then the result is only a draft.
+4. **Target Sizes:** Use a preset (*Compact*, *Photo Book*, *Long Trip*) or enter your own numbers. A new project in expert mode starts with 80, 150 and 250 photos, or with proportionally smaller numbers if there are fewer than 1000 photos. The preset *Photo Book* sets 100, 180 and 300. If the targets exceed the number of photos, the button **Adjust to …** offers suitable numbers.
+5. **Analyze.** The analysis runs in the background, you can keep working. After it, changes to the settings take effect immediately.
+6. **Phone Photos:** See [Phone photos](#assistent-handyfotos).
+7. **Themes** (optional): See [Themes and their share](#themen).
+8. **Rules:** See [Rules](#assistent-regeln).
+9. **Create Collections.** The project appears in the sidebar under *Projects* with its four tiers. Until then the result is only a draft.
 
-**Sessions and folders:** The window is the same for photo books and yearly calendars.
+**Tip:** Click a section heading (*Sources*, *Period*, *Target Sizes*, *Phone Photos*, *Themes*, *Rules*) to expand or collapse it. When collapsed it shows a short summary, for the sources for example the number of folders and photos.
+
+### Sessions and folders {#sitzungen-ordner}
+
+The window is the same for photo books and yearly calendars, in the assistant and in expert mode.
 
 - **Choose Folder…** opens the Finder dialog. You can choose several folders at once there, or drag folders from Finder into the window. Add more with **Add Folder…**.
 - On the **left** are suggestions: neighboring sessions, recently opened sessions, open folders and folders of other projects. If there are none, this column is missing. Select several with `⇧` or `⌘`, add them to the project with `+`.
 - At the **top right** (*In the Project*) you see the sessions and folders of the project. The arrow in front expands the subfolders. Untick a subfolder if its photos should not be in the project.
 - At the **bottom right** (*Excluded*) are all excluded folders. **Include** brings a folder back.
 
-The numbers show the photos found last. For a photo book, a change only takes effect with **Analyze**.
-
-**Tip:** Click a section heading (*Sources*, *Period*, *Target Sizes*, *Phone Photos*, *Rules*) to collapse it. When collapsed it shows a short summary, for the sources for example the number of folders and photos.
+The numbers show the photos found last. In the assistant, Photo_sort searches again by itself after a change. In expert mode, a change only takes effect for a photo book with **Analyze**.
 
 ### Period {#assistent-zeitraum}
 
-The period is optional and limits the analysis to the days of the trip. This is useful if a phone folder contains other months as well. Screenshots often have no capture date: turn on **Keep photos without an EXIF date** so that they do not drop out. With the rule *Screenshots & receipts to Rest* they still end up in *Rest*.
+The period is optional and limits the selection to the days of the trip. This is useful if a phone folder contains other months as well. Screenshots and pictures from messaging apps often have no capture date: leave **Keep photos without a capture date** (in expert mode **Keep photos without an EXIF date**) turned on so that they do not drop out. With the rule *Screenshots & receipts to Rest*, screenshots and receipts still end up in *Rest*.
 
 ### Phone photos {#assistent-handyfotos}
 
-By default, phone photos automatically get as much space as their share of the **different subjects**. If you turn off **Automatic share**, a slider from 0% to 80% appears. For the same subject, the camera RAW is preferred to the phone photo (rule **Camera RAW before phone photo**).
+By default, phone photos automatically get as much space as their share of the **different subjects**. In the assistant (step *Details*) turn off **Share of phone photos automatic**, in expert mode **Automatic share (by subject)**. A slider from 0% to 80% then appears. For the same subject, the camera RAW is preferred to the phone photo (rule **Camera RAW before phone photo**).
 
 ### Rules {#assistent-regeln}
 
-The rules are usually fine as they are: even coverage of the travel days, grouping of similar subjects, respect for stars, and screenshots, receipts and discards in *Rest*. Step 7 above has the details.
+The rules are usually fine as they are. In the assistant they are in the step *Details*, in expert mode under *Rules*.
+
+- **Cover travel days evenly** – no day is left out.
+- **Group similar subjects** – only the best photo of a series goes to *Must Have*.
+- **Respect existing stars** – 5★ are preferred for *Must Have*, 1★ go to *Rest*.
+- **Screenshots & receipts to Rest**
+- **Camera RAW before phone photo** – for the same subject.
+- **Prefer people** (expert mode only) – photos with detected faces get a small bonus. If the theme *People* has a fixed share, the switch is disabled: the slider decides then.
+
+### Themes and their share {#themen}
+
+Every photo gets one **theme**: *People*, *Landscape*, *Birds*, *Insects*, *Other Animals*, *Plants & Flowers*, *City & Buildings* or *Other*. If a photo shows several things, usually the one that comes first counts: birds, insects (including spiders), other animals, people, plants, landscape, city. If buildings dominate the picture, *City & Buildings* comes before landscape. The detection runs only on your Mac.
+
+The sliders are in the step *Themes* of the assistant, and in expert mode on the right in the section *Themes*. *Other* has none.
+
+- **auto** (default): The theme has no fixed share. If all themes are automatic, Photo_sort selects without looking at themes. The faded slider shows how large the share in *Must Have* currently is.
+- **Fixed share:** Move the slider (in steps of 5%). Clicking the slider fixes the share it shows, even 0%. 40% Landscape with 100 photos in *Must Have* means 40 photos. The share applies to every tier. All fixed shares together add up to 100% at most. The automatic themes divide the rest.
+- **0%** means “if possible, none”: such photos are only used when no others are left.
+- **auto** next to the slider makes a theme automatic again, **All Automatic** all of them.
+- **Numbers:** Next to the slider you see for example *22 (410)*: 22 photos of this theme are in *Must Have*, 410 were found in total. The numbers appear as soon as the photos have been looked at.
+- **only N found:** There are fewer photos than the share in *Must Have* needs. The free places go to other themes. An almost identical picture does not fill a share.
+
+**What comes first?**
+
+1. Photos with 5 stars go into *Must Have*, even beyond a share (with *Respect existing stars*; in a photo book the best one per subject).
+2. In the calendar: every month gets photos, even if the theme does not fit. The shares refer to what the months with photos can hold.
+3. The shares of the themes.
+4. The share of phone photos.
+5. Even coverage of the days.
+
+**When does a change take effect?** In the assistant and in a draft that is shown, immediately. For a saved photo book click **Redistribute** and then **Update Collections**, for a calendar **Suggest Again** and **Accept Suggestion**. This also applies to a calendar draft in which you have already moved photos yourself.
+
+**Changing the theme of a photo:** Right-click a photo in the open project → **Theme** → the theme you want. This also works for several selected photos. The choice applies to this project and is kept when redistributing. `⌘Z` undoes it. **Detect Automatically** in the same menu removes it.
+
+**How well does the detection work?** *People*, *Birds* and *Landscape* usually work well, *Insects* and *Other Animals* mostly too. *Plants & Flowers* is only detected about half of the time, *City & Buildings* often not at all. Check the numbers there and change the theme of single photos by right-clicking them.
+
+Photos that were analyzed before are looked at once more the first time, to determine their theme.
 
 ### Changing the project later {#assistent-projekt-aendern}
 Right-click the project in the sidebar:
 
 | Menu item | Effect |
 |---|---|
-| **Edit Project (Folders, Period, Target Sizes)…** | Opens the project in the *Photo Book & Calendar* workspace with its saved settings, e.g. to choose more folders or another period. **Update Collections** redistributes the tiers. |
+| **Edit Project (Folders, Period, Target Sizes)…** | Opens the project in the *Photo Book & Calendar* workspace with its saved settings on the right, e.g. to choose more folders or another period. **Update Collections** redistributes the tiers. For the step-by-step way, use **Edit with Assistant…** (see [above](#assistent-schritte)). |
 | **Rename Project** | Changes only the name. |
 | **Delete Entire Project “…”…** | Removes all four collections after asking you. The photos are kept, `⌘Z` brings the project back. |
 
@@ -324,7 +402,7 @@ In step 4, *Rest*, you see many small pictures by day. A click brings a photo in
 
 **Similar photos side by side:** If several photos of the same subject are due, the app shows them together. Click the ones that should go into the book (or use keys `1` to `9`), then **Continue** (`⏎`). Below each photo you see what happens to it: *Into the Book*, *Out* or *Stays in …*. The magnifier on the picture shows it large.
 
-- For a single photo, a line such as “5 similar photos, 1 of them in the book” appears at the bottom of the picture. A click on it (key `V`) shows them from all tiers. This way you find a better photo that the assistant has put into *Rest*.
+- For a single photo, a line such as “5 similar photos, 1 of them in the book” appears at the bottom of the picture. A click on it (key `V`) shows them from all tiers. This way you find a better photo that Photo_sort has put into *Rest*.
 - **View One by One** goes through the photos of this subject one after another, then also with *Unsure*.
 - The search for similar photos runs in the background. You can start right away; until it is finished, all photos come one by one.
 
@@ -339,7 +417,7 @@ Note: **Redistribute** followed by **Update Collections** replaces your decision
 
 ### The photo book workspace {#fotobuch-arbeitsbereich}
 
-The **Photo Book & Calendar** workspace (`⌘3`) brings the whole process into one window: create a project, analyze, rearrange and export. On the right you switch between **Project** (sources, target sizes, rules) and **Photo** (info, rating, quick develop of the selected photo). `⌥⌘I` shows and hides the column. Compare and Survey are only available in the *Cull* workspace. As long as no project is open, the workspace shows the existing projects and **New Photo Book**.
+The **Photo Book & Calendar** workspace (`⌘3`) brings the whole process into one window: create a project, analyze, rearrange and export. While the assistant is running, it fills the workspace. In a project and in expert mode you switch on the right between **Project** (sources, target sizes, rules) and **Photo** (info, rating, quick develop of the selected photo). `⌥⌘I` shows and hides the column. Compare and Survey are only available in the *Cull* workspace. As long as no project is open, the workspace shows the existing projects and **New Photo Book**.
 
 ![Photo book with day strip and bands](bilder/fotobuch.png)
 
@@ -348,7 +426,7 @@ The **Photo Book & Calendar** workspace (`⌘3`) brings the whole process into o
 - **Moving with keys:** The bar above the bands lists the shortcuts. `⌥1` to `⌥4` move the selected photos to a certain tier, `⌥↑` and `⌥↓` one tier up or down. The key of a tier is also shown at the right of its heading. All this applies to the yearly calendar, too.
 - **Day strip:** The bar chart above the bands shows the capture days; the share in *Must Have* has the color of that tier. A click on a day filters the bands to that day, another click (or the filter chip above the bands) removes the filter. This shows you days that get too little space in the photo book.
 - **Stacks (key S):** Similar photos of a subject collapse into a stack; the counter at the top left of the thumbnail shows how many. **S** expands or collapses all stacks, a click on the counter only that one.
-- **Redistribute:** Change target sizes, period or rules in the inspector. The photos are redistributed within seconds without a new image analysis; manual moves are lost (`⌘Z` brings them back).
+- **Redistribute:** Change target sizes, period, themes or rules in the inspector. The photos are redistributed within seconds without a new image analysis; manual moves are lost (`⌘Z` brings them back).
 
 ### Yearly calendar {#jahreskalender}
 
@@ -360,14 +438,22 @@ A photo counts as edited if
 - the shot has the **green label** (in Landscape Post: *Fertig*), or
 - it is in a folder for which you have turned on **All photos here are edited**.
 
-**How to proceed:**
+**With the assistant:** Click **New Yearly Calendar**. Layout, **Continue**, **Cancel** and **Expert Mode** are the same as for the [photo book](#assistent-schritte). The steps:
+
+1. **Year & Format:** Which year are the photos from, how large will the calendar be? The default is the current year and A3 landscape.
+2. **Photos:** Where are the finished photos? An open session is already listed. Use **Sessions & Folders…**, **Add Folder…** or drag from Finder to add what should be searched. A parent folder with many sessions is enough, too. Here you also turn **All photos here are edited** (per folder) and **Photos marked green without a finished file** on or off.
+3. **Size:** 3 to 6 photos per month, default 4. Plus a cover.
+4. **Themes:** See [Themes and their share](#themen).
+5. **Result:** Month strip, notes (e.g. empty months or files that are too small) and name. Then **Create Project**.
+
+**In expert mode:**
 
 1. Click **New Yearly Calendar**.
-2. The **Sessions & Folders** window opens. Use **Choose Folder…** or the suggestions on the left to add what should be searched, and untick subfolders on the right that do not count. An open session is already listed; a parent folder with many sessions is enough, too. **Apply** takes you further. You can reach this window at any time with **Sessions & Folders…**.
+2. The **Sessions & Folders** window opens (in expert mode only). Use **Choose Folder…** or the suggestions on the left to add what should be searched, and untick subfolders on the right that do not count. **Apply** takes you further. You can reach this window at any time with **Sessions & Folders…**.
 3. Choose **Year** and **Format** on the right and click **Find Photos**. You see a suggestion; nothing is saved yet.
 4. Click **Create Collections**.
 
-**Excluding folders:** The window **Sessions & Folders…** is the same as for the photo book (see [Sessions and folders](#assistent-schritte)). Untick sessions or subfolders there that should not go into the calendar. A quicker way is **Exclude folder “…”** in the context menu of a photo. The change takes effect with the next search, for a saved calendar with **Update**. The photos of these folders then leave the project, even from *Must Have*; the files are not touched. `⌘Z` brings them back.
+**Excluding folders:** The window **Sessions & Folders…** is the same as for the photo book (see [Sessions and folders](#sitzungen-ordner)). Untick sessions or subfolders there that should not go into the calendar. A quicker way is **Exclude folder “…”** in the context menu of a photo. The change takes effect with the next search, for a saved calendar with **Update**. The photos of these folders then leave the project, even from *Must Have*; the files are not touched. `⌘Z` brings them back.
 
 **Month strip:** Everything in *Must Have* goes into the calendar, in the month of capture. Below each month you see for example *4/21*: 4 of 21 photos of this month are in the calendar. A click shows only these photos, another click shows all again.
 
@@ -555,14 +641,23 @@ With very large collections the photos appear immediately and their data is load
 **“Source folder not reachable (drive disconnected?)”**
 The photos are on a NAS or an external disk that is not connected at the moment. Connect the drive and open the collection again. The collection itself is not lost.
 
-**The assistant puts too many similar photos into Must Have.**
-Check whether **Group similar subjects** is turned on. Series should be marked with 2★/4★, then the assistant recognizes them reliably.
+**Too many similar photos end up in Must Have.**
+Check whether **Group similar subjects** is turned on (step *Details* or *Rules*). Series should be marked with 2★/4★, then Photo_sort recognizes them reliably.
 
 **Too many or too few phone photos.**
-Turn off **Automatic share** in the *Phone Photos* section and set the slider.
+Turn off the automatic share (step *Details* or section *Phone Photos*) and set the slider, see [Phone photos](#assistent-handyfotos).
 
 **The period filter throws out my phone screenshots.**
-Screenshots often have no capture date. Turn on **Keep photos without an EXIF date**. With the rule *Screenshots & receipts to Rest* they still end up in *Rest*.
+Screenshots often have no capture date. Turn on **Keep photos without a capture date** (in expert mode **Keep photos without an EXIF date**). With the rule *Screenshots & receipts to Rest* they still end up in *Rest*.
+
+**Where have the settings on the right gone?**
+New projects start with the assistant. It fills the whole workspace. **Expert Mode** at the bottom left shows the right column, all answers are kept. To set this permanently, use **Create new projects with the assistant** under *Settings ▸ General*. A saved project shows the column again once it is created. If it is hidden, `⌥⌘I` helps.
+
+**Why is my flower not recognized as a plant?**
+The detection of macOS gets only about every second flower photo right, and even fewer buildings. Some flower photos count as insect, landscape or other. Change the theme with a right-click → **Theme**, see [Themes and their share](#themen).
+
+**A slider shows “only N found”.**
+There are fewer photos of this theme than the share needs. Lower the share, add folders or assign photos to the theme by hand.
 
 **I deleted or moved something by accident.**
 Press **⌘Z**. This also works for deleted projects and collections. Restore photos in the macOS Trash with Finder: open the Trash, right-click the photo, **Put Back**.

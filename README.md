@@ -10,7 +10,8 @@ A fast, native macOS app for **importing, culling, rating and organizing large p
 
 - **Import** from memory cards or folders into dated sessions, with renaming, metadata presets, an optional second copy, and detection of photos you have already imported.
 - **Cull** with the keyboard: Grid, Loupe, side-by-side Compare and Survey. Stars and color labels are saved as XMP files next to the photos, readable by Lightroom, Bridge and Capture One.
-- **Photo book assistant:** analyzes thousands of photos on your Mac and sorts them into four tiers (*Must Have, Nice, Additional, Rest*). It groups similar subjects, picks the best shot of each and covers all days of a trip.
+- **Guided setup:** an assistant asks one question after the other; an expert mode shows all settings. Sliders set the share of people, landscape, birds and more.
+- **Photo book preselection:** analyzes thousands of photos on your Mac and sorts them into four tiers (*Must Have, Nice, Additional, Rest*). It groups similar subjects, picks the best shot of each and covers all days of a trip.
 - **Yearly calendar:** a cover plus 3 to 6 photos per month, chosen from your edited photos.
 - **Timeline** to filter by day or month, and **offline previews** so that you can keep sorting a project while the external drive or NAS is disconnected.
 - **Quick develop and export:** non-destructive adjustments, export recipes for TIFF, JPEG, HEIC and PNG.

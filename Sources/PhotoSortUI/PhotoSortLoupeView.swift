@@ -329,7 +329,7 @@ struct PhotoSortLoupeView: View {
             }
 
             if let cam = photo.camera { Text(cam).foregroundStyle(DK.Text.secondary).font(DK.Font.micro).lineLimit(1) }
-            if let iso = photo.iso { Text("ISO \(Int(iso))").foregroundStyle(DK.Text.secondary).font(DK.Font.micro) }
+            if let iso = photo.iso.flatMap({ Int(exactly: $0.rounded(.towardZero)) }) { Text("ISO \(iso)").foregroundStyle(DK.Text.secondary).font(DK.Font.micro) }
             if let f = photo.fNumber { Text(String(format: "f/%.1f", f)).foregroundStyle(DK.Text.secondary).font(DK.Font.micro) }
 
             Spacer()

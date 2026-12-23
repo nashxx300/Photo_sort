@@ -46,6 +46,7 @@ final class CalendarModelTests: XCTestCase {
         um.groupsByEvent = false
         b.undoManager = um
         let m: PhotobookModel = b.photobook
+        m.assistantPreference = .memory(false)
         m.scanner = { _, _, _, _ in XCTFail("Fotobuch-Suche im Kalender"); return ([], [:]) }
         setPhotos(photos, m)
         m.analyzer = { urls, _, _, _ in

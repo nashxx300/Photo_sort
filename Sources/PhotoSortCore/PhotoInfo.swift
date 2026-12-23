@@ -240,14 +240,32 @@ public enum Thumbnail {
         return CGImageSourceCreateThumbnailAtIndex(src, 0, opts as CFDictionary) ?? embedded
     }
 
+    /// Bild für die Themen-Erkennung mit 1024 px. Bei RAW nur die eingebettete Vorschau; ist sie zu klein, `nil`,
+    /// denn dafür wird nie eine Aufnahme entwickelt.
+    static func forClassification(_ src: CGImageSource) -> CGImage? {
+        let maxPixel = 1024
+        guard isRAW(src) else { return scaled(src, maxPixel: maxPixel) }
+        let embedded = CGImageSourceCreateThumbnailAtIndex(src, 0, [
+            kCGImageSourceCreateThumbnailFromImageIfAbsent: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceThumbnailMaxPixelSize: maxPixel,
+            kCGImageSourceShouldCacheImmediately: true,
+        ] as CFDictionary)
+        guard let embedded, max(embedded.width, embedded.height) >= maxPixel / 2 else { return nil }
+        return embedded
+    }
+
+    private static func isRAW(_ src: CGImageSource) -> Bool {
+        (CGImageSourceGetType(src) as String?).flatMap { UTType($0) }?.conforms(to: .rawImage) ?? false
+    }
+
     /// Reicht die eingebettete Vorschau für `maxPixel`? Bei RAW genügt die halbe Größe, denn dort wäre das
     /// Entwickeln der Aufnahme deutlich langsamer.
     public static func isLargeEnough(_ preview: CGImage, for src: CGImageSource, maxPixel: Int) -> Bool {
         guard let p = CGImageSourceCopyPropertiesAtIndex(src, 0, nil) as? [CFString: Any],
               let w = p[kCGImagePropertyPixelWidth] as? Int, let h = p[kCGImagePropertyPixelHeight] as? Int else { return true }
         let wanted = Double(min(maxPixel, max(w, h)))
-        let isRAW = (CGImageSourceGetType(src) as String?).flatMap { UTType($0) }?.conforms(to: .rawImage) ?? false
-        return Double(max(preview.width, preview.height)) >= wanted * (isRAW ? 0.5 : 0.95)
+        return Double(max(preview.width, preview.height)) >= wanted * (isRAW(src) ? 0.5 : 0.95)
     }
 
     /// Dekodiert das Bild in voller Auflösung (mit korrekter EXIF-Ausrichtung) für die 100-%-Schärfekontrolle.
@@ -271,4 +289,34 @@ public enum Thumbnail {
 
 extension String {
     var nilIfEmpty: String? { isEmpty ? nil : self }
+}
+
+extension PhotoInfo {
+    /// Felder, die erst später dazukamen, dürfen fehlen: Sonst ließen sich ältere Varianten nicht mehr öffnen.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            url: try c.decode(URL.self, forKey: .url),
+            date: try c.decodeIfPresent(Date.self, forKey: .date),
+            width: try c.decode(Int.self, forKey: .width),
+            height: try c.decode(Int.self, forKey: .height),
+            orientation: try c.decode(Int.self, forKey: .orientation),
+            camera: try c.decodeIfPresent(String.self, forKey: .camera),
+            lens: try c.decodeIfPresent(String.self, forKey: .lens),
+            focalLength: try c.decodeIfPresent(Double.self, forKey: .focalLength),
+            exposureTime: try c.decodeIfPresent(Double.self, forKey: .exposureTime),
+            fNumber: try c.decodeIfPresent(Double.self, forKey: .fNumber),
+            iso: try c.decodeIfPresent(Double.self, forKey: .iso),
+            exposureBias: try c.decodeIfPresent(Double.self, forKey: .exposureBias),
+            embeddedRating: try c.decodeIfPresent(Int.self, forKey: .embeddedRating),
+            focalLength35: try c.decodeIfPresent(Double.self, forKey: .focalLength35),
+            program: try c.decodeIfPresent(String.self, forKey: .program),
+            focusMode: try c.decodeIfPresent(String.self, forKey: .focusMode),
+            whiteBalance: try c.decodeIfPresent(String.self, forKey: .whiteBalance),
+            meteringMode: try c.decodeIfPresent(Int.self, forKey: .meteringMode),
+            flashFired: try c.decodeIfPresent(Bool.self, forKey: .flashFired),
+            hasGPS: try c.decodeIfPresent(Bool.self, forKey: .hasGPS),
+            isVideo: try c.decodeIfPresent(Bool.self, forKey: .isVideo) ?? false,
+            duration: try c.decodeIfPresent(TimeInterval.self, forKey: .duration))
+    }
 }

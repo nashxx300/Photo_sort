@@ -42,8 +42,8 @@ public struct DKEmptyState: View {
 private struct DKEmptyStatePreview: View {
     var body: some View {
         HStack(spacing: 0) {
-            DKEmptyState(symbol: "photo.on.rectangle", title: "Keine Sitzung geöffnet",
-                         message: "Öffne eine Sitzung, um Fotos zu sichten.", action: ("Sitzung öffnen", {}))
+            DKEmptyState(symbol: "photo.on.rectangle", title: "Keine Session geöffnet",
+                         message: "Öffne eine Session, um Fotos zu sichten.", action: ("Session öffnen", {}))
             DKEmptyState(symbol: "magnifyingglass", title: "Keine Treffer")
         }
         .frame(width: 560, height: 240).background(DK.Surface.panel)

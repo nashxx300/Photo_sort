@@ -218,14 +218,14 @@ public struct BrowserTab: Identifiable, Equatable, Sendable {
             return L("\(list.count) Ordner in diesem Tab:\n\(lines)")
         case .allSessionImages:
             if let s = session {
-                return L("Alle Bilder der Sitzung „\(s.name)“\n\(s.root.standardizedFileURL.path)")
+                return L("Alle Bilder der Session „\(s.name)“\n\(s.root.standardizedFileURL.path)")
             }
-            return L("Alle Bilder der Sitzung")
+            return L("Alle Bilder der Session")
         case .album(let id):
             if let a = session?.manifest.albums.first(where: { $0.id == id }) {
-                return L("Sitzungsalbum „\(a.name)“ (\(a.files.count) Bilder)")
+                return L("Session-Album „\(a.name)“ (\(a.files.count) Bilder)")
             }
-            return L("Sitzungsalbum")
+            return L("Session-Album")
         case .smartAlbum(let id):
             if let a = session?.manifest.smartAlbums.first(where: { $0.id == id }) {
                 return L("Intelligentes Album „\(a.name)“")

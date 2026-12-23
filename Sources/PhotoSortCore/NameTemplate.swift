@@ -39,7 +39,7 @@ public enum NameTemplate {
         (["{importnr}", "{iseq}"], L("Importzähler, +1 pro Import")),
         (["{zähler}"], L("Laufende Nummer im Zielordner (4-stellig)")),
         (["{bildnr}", "{frame}"], L("Bildnummer der Kamera aus dem Dateinamen")),
-        (["{session}"], L("Name der Sitzung")),
+        (["{session}"], L("Name der Session")),
         (["{event}"], L("IPTC Event")),
         (["{stadt}", "{city}"], L("IPTC Stadt")),
         (["{ort}", "{location}"], L("IPTC Ort (Sublocation)")),

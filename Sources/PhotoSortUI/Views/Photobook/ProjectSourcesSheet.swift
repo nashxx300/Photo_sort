@@ -78,7 +78,7 @@ struct ProjectSourcesPicker: View {
 
     var body: some View {
         DKSheet(
-            title: L("Sitzungen & Ordner"),
+            title: L("Sessions & Ordner"),
             help: { HelpCenter.open(help) },
             primary: .init(L("Übernehmen"), help: Tip.Photobook.pickApply,
                            disabledReason: startsEmpty && working.sources.isEmpty ? Tip.Photobook.pickNothing : nil, run: { onApply(working) }),
@@ -122,7 +122,7 @@ struct ProjectSourcesPicker: View {
     }
 
     private var intro: String {
-        if working.sources.isEmpty { return L("Welche Sitzungen und Ordner gehören ins Projekt? Unterordner zählen mit, ein Überordner genügt.") }
+        if working.sources.isEmpty { return L("Welche Sessions und Ordner gehören ins Projekt? Unterordner zählen mit, ein Überordner genügt.") }
         return L("Häkchen entfernen, wenn die Fotos eines Unterordners nicht ins Projekt sollen.")
             + (available.isEmpty ? "" : L(" Vorschläge links mit + hinzufügen."))
     }
@@ -296,7 +296,7 @@ struct ProjectSourcesPicker: View {
         p.canChooseFiles = false
         p.allowsMultipleSelection = true
         p.prompt = L("Hinzufügen")
-        p.message = L("Sitzungen oder Ordner wählen (⇧/⌘ für mehrere)")
+        p.message = L("Sessions oder Ordner wählen (⇧/⌘ für mehrere)")
         if p.runModal() == .OK { add(p.urls) }
     }
 }

@@ -9,7 +9,7 @@ extension PhotoSortSidebarView {
     // MARK: Sitzungsordner
 
     func sessionFoldersSection(_ s: Session) -> some View {
-        DKSidebarSection(L("Sitzungsordner"), id: "sessionFolders", trailing: {
+        DKSidebarSection(L("Session-Ordner"), id: "sessionFolders", trailing: {
             HStack(spacing: DK.Space.xs) {
                 DKSidebarIconButton("plus", help: Tip.Sidebar.newSubfolder) {
                     createFolderAndRename(in: selectedSessionSubfolder(in: s) ?? s.url(.capture))
@@ -170,11 +170,11 @@ extension PhotoSortSidebarView {
         Divider()
         if session != nil {
             if isFavorite {
-                Button("Aus Sitzungsfavoriten entfernen") {
+                Button("Aus Session-Favoriten entfernen") {
                     removeFavorite(folder)
                 }
             } else {
-                Button("Zu Sitzungsfavoriten hinzufügen") {
+                Button("Zu Session-Favoriten hinzufügen") {
                     addFavorite(folder)
                 }
             }

@@ -11,7 +11,10 @@ import XCTest
 final class HandbuchBilder: XCTestCase {
     private var out: URL!
     private let base = URL(filePath: "/tmp/Beispielfotos/Madeira 2026", directoryHint: .isDirectory)
-    private let size = CGSize(width: 1440, height: 900)
+    private var size = CGSize(width: 1440, height: 900)
+    private var appearance = NSAppearance.Name.darkAqua
+    /// Nur Aufnahmen mit diesen Namensanfängen (kommagetrennt in `HANDBUCH_NUR`), zum Ausprobieren.
+    private var only: [String] = []
 
     func testBilder() async throws {
         let env = ProcessInfo.processInfo.environment
@@ -20,6 +23,7 @@ final class HandbuchBilder: XCTestCase {
         }
         out = URL(filePath: path, directoryHint: .isDirectory)
         UserDefaults.standard.set(false, forKey: "sidebar.systemFolders")
+        only = env["HANDBUCH_NUR"]?.split(separator: ",").map(String.init) ?? []
         let urls = try makePhotos()
 
         try await shot("start", browser()) { _ in }
@@ -60,6 +64,8 @@ final class HandbuchBilder: XCTestCase {
         let n = browser()
         try await shot("assistent-fenster", n, crops: ["assistent": CGRect(x: 0.79, y: 0.058, width: 0.21, height: 0.916)], keepFull: false) { _ in
             n.selectSource(.folder(self.base)); try await Task.sleep(for: .seconds(1))
+            // Der Inspektor gehört zum Expertenmodus.
+            n.photobook.assistantPreference = .memory(false)
             n.startPhotobookProject()
             n.photobook.projectName = "Madeira 2026"
         }
@@ -68,7 +74,7 @@ final class HandbuchBilder: XCTestCase {
         let d = browser()
         try await shot("dichte-0", d) { _ in d.selectSource(.folder(self.base)); d.thumbDensity = .allCases[0] }
         for k in 1..<3 { try await shot("dichte-\(k)", d) { _ in d.thumbDensity = .allCases[k] } }
-        try stackRows((0..<3).map { "dichte-\($0)" }, rows: CGRect(x: 0.167, y: 0.135, width: 0.625, height: 0.182), as: "dichten")
+        if only.isEmpty { try stackRows((0..<3).map { "dichte-\($0)" }, rows: CGRect(x: 0.167, y: 0.135, width: 0.625, height: 0.182), as: "dichten") }
 
         let p = browser()
         var store = p.collectionStore
@@ -93,6 +99,64 @@ final class HandbuchBilder: XCTestCase {
             f.selectSource(.folder(self.base)); try await Task.sleep(for: .seconds(1))
             f.curation.exportPhotobook(title: "Madeira 2026 – Must Have", urls: Array(urls[0..<12]))
         }
+
+        try await assistantShots()
+    }
+
+    /// Jeder Schritt des Assistenten, danach einzelne Schritte im kleinsten Fenster und in Hell.
+    private func assistantShots() async throws {
+        let book = browser()
+        try await shot("assistent-1", book) { _ in
+            book.selectSource(.folder(self.base)); try await Task.sleep(for: .seconds(1))
+            book.startPhotobookProject()
+        }
+        for (i, step) in AssistantStep.book.enumerated().dropFirst() {
+            try await shot("assistent-\(i + 1)", book) { _ in try await self.advance(book, to: step) }
+        }
+
+        let cal = browser()
+        try await shot("kalender-assistent-1", cal) { _ in
+            cal.startCalendarProject()
+            cal.photobook.addSources([self.base])
+            cal.photobook.calendarDraft.sources[0].allFinished = true
+        }
+        for (i, step) in AssistantStep.calendar.enumerated().dropFirst() {
+            try await shot("kalender-assistent-\(i + 1)", cal) { _ in try await self.advance(cal, to: step) }
+        }
+
+        // Nur zum Prüfen, nicht fürs Handbuch: das Projekt danach, das kleinste Fenster und Hell.
+        guard !only.isEmpty else { return }
+        try await shot("assistent-fertig", book) { _ in
+            book.photobook.finishAssistant()
+            try await Task.sleep(for: .seconds(2))
+        }
+        size = CGSize(width: 1000, height: 640)
+        let small = browser()
+        try await shot("klein-1", small) { _ in
+            small.selectSource(.folder(self.base)); try await Task.sleep(for: .seconds(1))
+            small.startPhotobookProject()
+        }
+        for (i, step) in AssistantStep.book.enumerated().dropFirst() {
+            try await shot("klein-\(i + 1)", small) { _ in try await self.advance(small, to: step) }
+        }
+        appearance = .aqua
+        try await shot("hell-themen", small) { _ in small.photobook.assistant?.go(to: .themes) }
+        try await shot("hell-umfang", small) { _ in small.photobook.assistant?.go(to: .size) }
+        let smallCal = browser()
+        try await shot("hell-kalender", smallCal) { _ in
+            smallCal.startCalendarProject()
+            smallCal.photobook.addSources([self.base])
+            smallCal.photobook.calendarDraft.sources[0].allFinished = true
+            for step in AssistantStep.calendar.dropFirst() { try await self.advance(smallCal, to: step) }
+        }
+    }
+
+    private func advance(_ b: BrowserModel, to step: AssistantStep) async throws {
+        let assistant = try XCTUnwrap(b.photobook.assistant)
+        if assistant.visited.contains(step) { assistant.go(to: step) } else { assistant.next() }
+        XCTAssertEqual(assistant.step, step, assistant.blockedReason ?? "")
+        await b.photobook.waitForWork()
+        try await Task.sleep(for: .seconds(1))
     }
 
     private func browser() -> BrowserModel {
@@ -106,10 +170,11 @@ final class HandbuchBilder: XCTestCase {
     /// Nimmt nur das eigene Fenster (oder dessen Dialog) auf, 1440 Punkte breit.
     private func shot(_ name: String, _ b: BrowserModel, crops: [String: CGRect] = [:], keepFull: Bool = true, sheet: Bool = false,
                       _ prepare: (BrowserModel) async throws -> Void) async throws {
+        guard only.isEmpty || only.contains(where: name.hasPrefix) else { return }
         let w = NSWindow(contentRect: NSRect(origin: NSPoint(x: 40, y: 40), size: size),
                          styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView], backing: .buffered, defer: false)
         w.isReleasedWhenClosed = false
-        w.appearance = NSAppearance(named: .darkAqua)
+        w.appearance = NSAppearance(named: appearance)
         w.contentView = NSHostingView(rootView: PhotoSortBrowserView(browser: b))
         w.setFrame(NSRect(origin: w.frame.origin, size: size), display: true)
         w.makeKeyAndOrderFront(nil)

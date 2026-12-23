@@ -8,6 +8,8 @@ public struct PhotoSortSettingsView: View {
     @State private var recordingAction: RatingAction?
     @AppStorage(DKAppearance.storageKey) private var appearance = DKAppearance.dark.rawValue
 
+    @AppStorage(AssistantPreference.key) private var assistantForNewProjects = true
+
     public init() { LanguageSection.rememberLaunchLanguage() }
 
     public var body: some View {
@@ -38,6 +40,13 @@ public struct PhotoSortSettingsView: View {
                 }
                 .pickerStyle(.radioGroup)
                 Text("Fotos werden auf neutralem Grund am besten beurteilt – „Dunkel“ ist daher die Empfehlung.")
+                    .font(DK.Font.micro)
+                    .foregroundStyle(DK.Text.secondary)
+            }
+            Section("Fotobuch & Kalender") {
+                Toggle("Neue Projekte mit Assistent anlegen", isOn: $assistantForNewProjects)
+                    .help(Tip.Assistant.forNewProjects)
+                Text("Der Assistent fragt Schritt für Schritt. Ohne ihn (Expertenmodus) stehen alle Einstellungen rechts neben dem Projekt.")
                     .font(DK.Font.micro)
                     .foregroundStyle(DK.Text.secondary)
             }

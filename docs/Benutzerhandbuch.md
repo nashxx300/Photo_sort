@@ -1,6 +1,6 @@
 # Photo_sort – Benutzerhandbuch
 
-> Stand 22.12.2026 · für Photo_sort ab macOS 26
+> Stand 23.12.2026 · für Photo_sort ab macOS 26
 
 ---
 
@@ -10,7 +10,7 @@
 2. [Das Fenster im Überblick](#2-das-fenster-im-überblick)
 3. [Fotos importieren](#3-fotos-importieren)
 4. [Sichten und bewerten](#4-sichten-und-bewerten)
-5. [Ordnen: Sitzungsordner, Alben, Sammlungen](#5-ordnen-sitzungsordner-alben-sammlungen)
+5. [Ordnen: Session-Ordner, Alben, Sammlungen](#5-ordnen-session-ordner-alben-sammlungen)
 6. [Fotobuch-Vorauswahl mit dem Assistenten](#6-fotobuch-vorauswahl-mit-dem-assistenten)
 7. [Feinschliff: Fotos zwischen den Stufen verschieben](#7-feinschliff-fotos-zwischen-den-stufen-verschieben)
 8. [Schnell-Entwicklung und Export](#8-schnell-entwicklung-und-export)
@@ -25,9 +25,9 @@
 
 Photo_sort hilft, nach einer Reise oder einem Shooting aus Tausenden von Fotos schnell die guten herauszufinden. Ein typischer Ablauf:
 
-1. **Importieren** – von der Speicherkarte in eine Sitzung (Capture-One-Aufbau).
+1. **Importieren** – von der Speicherkarte in eine Session (Capture-One-Aufbau).
 2. **Sichten & bewerten** – mit Sternen und Farbetiketten, per Tastatur.
-3. **Vorauswählen** – der Assistent verteilt alle Fotos automatisch auf vier Stufen: *Must Have*, *Nice*, *Additional* und *Rest*.
+3. **Vorauswählen** – ein Assistent fragt Schritt für Schritt, dann verteilt Photo_sort alle Fotos automatisch auf vier Stufen: *Must Have*, *Nice*, *Additional* und *Rest*.
 4. **Feinschliff** – Fotos per Tastenkürzel zwischen den Stufen verschieben.
 5. **Exportieren** – fertige JPEGs für das Fotobuch oder einzelne Fotos für Web, Druck und Bildschirm.
 
@@ -39,9 +39,9 @@ Photo_sort hilft, nach einer Reise oder einem Shooting aus Tausenden von Fotos s
 
 ### In 5 Schritten zum Fotobuch {#kurzanleitung}
 
-1. **Importieren** (`⌘1`): Karte einlegen, rechts den **Anlass** eintragen und auf **Importieren** klicken. Liegen die Fotos schon auf dem Mac, lassen Sie diesen Schritt aus.
+1. **Importieren** (`⌘1`): Karte einlegen, rechts das **Event** eintragen und auf **Importieren** klicken. Liegen die Fotos schon auf dem Mac, lassen Sie diesen Schritt aus.
 2. **Bewerten** (`⌘2`): Vergeben Sie mit `1` bis `5` Sterne. Das ist freiwillig, hilft aber beim Aussuchen.
-3. **Vorschlag holen** (`⌘3`): **Neues Fotobuch** anklicken, rechts die Ordner wählen, dann **Analysieren** und **Sammlungen anlegen**.
+3. **Vorschlag holen** (`⌘3`): **Neues Fotobuch** anklicken, die Ordner wählen, mit **Weiter** durch die Fragen gehen und am Ende auf **Projekt anlegen** klicken.
 4. **Durchsehen**: Entscheiden Sie Foto für Foto, was ins Buch kommt. `⌘Z` nimmt jeden Schritt zurück.
 5. **Ausgeben**: Klicken Sie oben im Projekt auf **Ausgeben …**.
 
@@ -51,7 +51,7 @@ Einen Jahreskalender beginnen Sie in Schritt 3 mit **Neuer Jahreskalender**.
 
 ## 2. Das Fenster im Überblick {#fenster}
 
-Ist noch nichts geöffnet, fragt die App **Womit anfangen?** und bietet drei Wege an: **Fotos importieren**, **Ordner ansehen** und **Fotobuch oder Jahreskalender**. Beim nächsten Start öffnet sie die letzte Sitzung.
+Ist noch nichts geöffnet, fragt die App **Womit anfangen?** und bietet drei Wege an: **Fotos importieren**, **Ordner ansehen** und **Fotobuch oder Jahreskalender**. Beim nächsten Start öffnet sie die letzte Session.
 
 ![Startbild „Womit anfangen?“](bilder/start.png)
 
@@ -59,7 +59,7 @@ Ist noch nichts geöffnet, fragt die App **Womit anfangen?** und bietet drei Weg
 
 | Bereich | Wozu |
 |---|---|
-| **Seitenleiste** (links, `⌥⌘S`) | Bibliothek, Sitzungsordner (*Capture*, *Selects*, *Output*, *Trash*), Alben, Favoriten, **Projekte** (Fotobücher und Jahreskalender), **Sammlungen**, Ordner, Filter und Schlüsselwörter |
+| **Seitenleiste** (links, `⌥⌘S`) | Bibliothek, Session-Ordner (*Capture*, *Selects*, *Output*, *Trash*), Alben, Favoriten, **Projekte** (Fotobücher und Jahreskalender), **Sammlungen**, Ordner, Filter und Schlüsselwörter |
 | **Werkzeugleiste** | Seitenleiste, Arbeitsbereich, Ansicht (Raster, Lupe, Vergleich, Übersicht), Ordner öffnen, Landscape Post (nur wenn installiert), Exportieren, Inspektor. Importieren und Assistent blenden Sie über **Werkzeugleiste anpassen …** ein. |
 | **Tab-Leiste** (nur im Arbeitsbereich *Sichten*) | Mehrere Ordner gleichzeitig offen halten (`⌘T` neuer Tab, `⌘W` schließen). Ziehen Sie einen Tab auf einen anderen, um beide Ordner gemeinsam anzuzeigen. |
 | **Filterleiste** (nur im Arbeitsbereich *Sichten*) | Sterne, Etikett, Dateityp und Sortierung, siehe unten |
@@ -77,7 +77,7 @@ Photo_sort ist in drei Arbeitsbereiche gegliedert, die den Ablauf von der Karte 
 |---|---|---|
 | `⌘1` | **Import** | Karte oder Ordner ansehen, auswählen und importieren (Kapitel 3) |
 | `⌘2` | **Sichten** | Raster, Lupe, Vergleich und Übersicht; bewerten und ordnen (Kapitel 4 und 5) |
-| `⌘3` | **Fotobuch & Kalender** | Stufen-Bänder, Tages-Streifen und Assistent in einem Fenster (Kapitel 6 und 7) |
+| `⌘3` | **Fotobuch & Kalender** | Assistent, Stufen-Bänder und Tages-Streifen in einem Fenster (Kapitel 6 und 7) |
 
 ![Werkzeugleiste mit den drei Arbeitsbereichen](bilder/werkzeugleiste.png)
 
@@ -113,7 +113,7 @@ Unter der Werkzeugleiste (im Arbeitsbereich *Sichten*) grenzen Sie die angezeigt
 
 ### Der Import-Arbeitsbereich {#import-arbeitsbereich}
 
-Im Arbeitsbereich *Import* steht oben die Quelle und darunter das Raster der Karte. Rechts steht das Nötige: **Wohin**, **Was** und die **Vorschau**. Namen, Metadaten, Umbenennen und Sicherungskopie liegen unter **Weitere Optionen**; zugeklappt steht dort, was eingeschaltet ist; darunter fest die Zusammenfassung (z. B. Anzahl der Aufnahmen und Größe) und der Hauptknopf **Importieren**. Sie sehen also schon beim Einstellen, welche Aufnahmen betroffen sind. Der Haken an einer Miniatur nimmt die Aufnahme in den Import auf oder aus; mit **‹ ›** blättern Sie in der Großansicht. Aufnahmen, die schon importiert wurden, sind abgeblendet und mit **✓** markiert.
+Im Arbeitsbereich *Import* steht oben die Quelle und darunter das Raster der Karte. Rechts steht das Nötige: **Wohin**, **Was** und die **Vorschau**. Namen, Metadaten, Umbenennen und Sicherungskopie liegen unter **Weitere Optionen**; zugeklappt steht dort, was eingeschaltet ist; darunter fest die Zusammenfassung (z. B. Anzahl der Aufnahmen und Größe) und der Hauptknopf **Importieren**. Sie sehen also schon beim Einstellen, welche Aufnahmen betroffen sind. Der Haken an einer Miniatur nimmt die Aufnahme in den Import auf oder aus; mit **‹ ›** blättern Sie in der Großansicht. Aufnahmen, die schon importiert wurden, sind abgeblendet und mit **✓** markiert. Über dem Raster ändert das Menü **Auswählen** die Auswahl anhand der angezeigten Aufnahmen: nur diese (`⌘A`), hinzufügen, abziehen, nur die neuen, umkehren oder keine.
 
 Der Import läuft **im Hintergrund**: Sie können den Arbeitsbereich wechseln und schon sichten. Den Fortschritt sehen Sie in der Statusleiste, am Ende erscheint eine Meldung.
 
@@ -123,8 +123,8 @@ Der Import läuft **im Hintergrund**: Sie können den Arbeitsbereich wechseln un
 
 1. **Quelle wählen.** Unter **Karten** stehen erkannte Speicherkarten. Mit **Wählen …** öffnen Sie einen beliebigen Ordner.
 2. *(Optional)* **Erst sichten …** zeigt die Karte im Arbeitsbereich *Sichten*. Dort können Sie bewerten und auswählen, bevor Sie importieren. Bereits importierte Aufnahmen tragen ein **✓**, neue ein **NEU**.
-3. **Was importieren:** alle Aufnahmen oder nur die ausgewählten, gefiltert nach Sternen und Dateityp. Voreingestellt sind 2 bis 5 Sterne: Fallen dadurch Aufnahmen heraus, meldet das ein Hinweis, und **Trotzdem importieren** nimmt sie mit.
-4. **Wohin:** in eine **neue Sitzung** oder in die geöffnete Sitzung. Bei einer neuen Sitzung tragen Sie den **Anlass** ein, z. B. *Madeira*. Bei **Sitzungen** wählen Sie, ob alles in eine gemeinsame Sitzung kommt (**Eine für alles**) oder jeder Aufnahmetag eine eigene erhält (**Eine je Tag**). Mit **Zweite Kopie anlegen** (unter *Weitere Optionen*) schreiben Sie zusätzlich eine Sicherungskopie, z. B. aufs NAS.
+3. **Was importieren:** alle Aufnahmen oder nur die ausgewählten, gefiltert nach Sternen und Dateityp. Voreingestellt sind 2 bis 5 Sterne. Hat in der Quelle noch keine Aufnahme Sterne, werden stattdessen auch die unbewerteten genommen; Ihre Vorgabe bleibt dabei gespeichert. Fallen ausgewählte Aufnahmen durch den Filter heraus, meldet das ein Hinweis, und **Trotzdem importieren** bzw. **Alle zeigen** nimmt sie mit.
+4. **Wohin:** in eine **neue Session** oder in die geöffnete Session. Bei einer neuen Session tragen Sie das **Event** ein, z. B. *Madeira*. Bei **Sessions** wählen Sie, ob alles in eine gemeinsame Session kommt (**Eine für alles**) oder jeder Aufnahmetag eine eigene erhält (**Eine je Tag**). Mit **Zweite Kopie anlegen** (unter *Weitere Optionen*) schreiben Sie zusätzlich eine Sicherungskopie, z. B. aufs NAS. Ist noch kein Zielordner für neue Sessions festgelegt, schlägt das Formular Ihren Bilder-Ordner vor; **Übernehmen** setzt ihn, angelegt wird dort erst beim Import.
 5. **Umbenennen** (optional, unter *Weitere Optionen*) mit Platzhaltern, z. B. `{datum}_{original}`. Alle Platzhalter zeigt **Variablen …**:
 
    | Platzhalter | Bedeutung |
@@ -133,7 +133,7 @@ Der Import läuft **im Hintergrund**: Sie können den Arbeitsbereich wechseln un
    | `{datum}` / `{datumkurz}` | Aufnahmetag 2026-11-15 / 20261115 |
    | `{zeit}` | Aufnahmezeit HHMMSS |
    | `{nr}` | Bildzähler (läuft über alle Importe weiter) |
-   | `{session}` | Name der Sitzung |
+   | `{session}` | Name der Session |
    | `{stadt}`, `{land}`, `{event}` | aus den IPTC-Metadaten |
 
 6. **Metadaten** (unter *Weitere Optionen*: Urheber, Ort, Stichwörter) über **Vorlage …** setzen.
@@ -147,7 +147,7 @@ Der Import läuft **im Hintergrund**: Sie können den Arbeitsbereich wechseln un
 ## 4. Sichten und bewerten {#bewerten}
 
 ### Ordner öffnen {#ordner-oeffnen}
-Klicken Sie in der Seitenleiste auf eine Sitzung oder einen Ordner, oder nutzen Sie **Ordner / Karte …** in der Werkzeugleiste. Große Ordner erscheinen sofort; Aufnahmedaten und Bewertungen werden im Hintergrund nachgeladen.
+Klicken Sie in der Seitenleiste auf eine Session oder einen Ordner, oder nutzen Sie **Ordner / Karte …** in der Werkzeugleiste. Große Ordner erscheinen sofort; Aufnahmedaten und Bewertungen werden im Hintergrund nachgeladen.
 
 ### Raster und Lupe {#raster-lupe}
 - **Leertaste** oder **Doppelklick** wechselt zwischen Raster und Lupe, **Esc** führt zurück ins Raster.
@@ -184,7 +184,7 @@ Mit **„Nach Bewertung weiter“** im Inspektor (Bereich *Bewertung*) springt d
 
 ### Sterne-Schema {#sterne-schema}
 
-So versteht es auch der Assistent:
+So versteht es auch Photo_sort bei der Vorauswahl:
 
 | Sterne | Bedeutung |
 |---|---|
@@ -198,17 +198,17 @@ Bewertungen aus **Capture One**, **Lightroom/Bridge** (XMP) und **DxO PhotoLab**
 
 ---
 
-## 5. Ordnen: Sitzungsordner, Alben, Sammlungen {#sammlungen}
+## 5. Ordnen: Session-Ordner, Alben, Sammlungen {#sammlungen}
 
 | | Was passiert mit der Datei? | Wofür |
 |---|---|---|
-| **Sitzungsordner** (*Selects*, Unterordner) | wird **verschoben** | dauerhafte Ablage, `⌘J` = nach *Selects* |
-| **Sitzungsalben / Favoriten** | bleibt liegen | Schnellzugriff innerhalb einer Sitzung |
-| **Sammlungen** | bleibt liegen (nur Verweis) | Auswahl über **mehrere Sitzungen** hinweg, z. B. „Fotobuch Madeira“ |
+| **Session-Ordner** (*Selects*, Unterordner) | wird **verschoben** | dauerhafte Ablage, `⌘J` = nach *Selects* |
+| **Session-Alben / Favoriten** | bleibt liegen | Schnellzugriff innerhalb einer Session |
+| **Sammlungen** | bleibt liegen (nur Verweis) | Auswahl über **mehrere Sessions** hinweg, z. B. „Fotobuch Madeira“ |
 
 **In der Seitenleiste öffnen:** Ein Klick zeigt den Ordner, das Album oder die Sammlung im aktuellen Tab. Ein **Doppelklick** öffnet einen zusätzlichen Tab, der bisherige behält seinen Inhalt. Ist der Eintrag schon in einem Tab offen, wechselt Photo_sort dorthin. Aus *Import* oder *Fotobuch* heraus wechselt die App dabei zu *Sichten*; ein offenes Projekt bleibt erhalten, zurück geht es mit `⌘3`.
 
-**Umbenennen:** Zeile anklicken und `⏎` drücken oder Rechtsklick → **Umbenennen**. Die festen Sitzungsordner lassen sich nicht umbenennen.
+**Umbenennen:** Zeile anklicken und `⏎` drücken oder Rechtsklick → **Umbenennen**. Die festen Session-Ordner lassen sich nicht umbenennen.
 
 **Fotos zu einer Sammlung hinzufügen** geht auf drei Wegen:
 
@@ -218,75 +218,153 @@ Bewertungen aus **Capture One**, **Lightroom/Bridge** (XMP) und **DxO PhotoLab**
 
 **Aus einer Sammlung entfernen:** `⌫` entfernt nur den Verweis. Das Original bleibt erhalten.
 
-**Löschen:** `⌘⌫` legt das Foto in den Sitzungs-Papierkorb *Trash* oder, außerhalb einer Sitzung, in den macOS-Papierkorb.
+**Löschen:** `⌘⌫` legt das Foto in den Session-Papierkorb *Trash* oder, außerhalb einer Session, in den macOS-Papierkorb.
 
 ---
 
 ## 6. Fotobuch-Vorauswahl mit dem Assistenten {#assistent}
 
-Der Assistent analysiert alle Fotos lokal auf Ihrem Mac, ohne Cloud. Er verteilt sie auf vier Sammlungen:
+Photo_sort analysiert alle Fotos lokal auf Ihrem Mac, ohne Cloud. Es verteilt sie auf vier Sammlungen:
 
-| Stufe | Gedacht für | Standardgröße („Fotobuch“) |
+| Stufe | Gedacht für | Bei 40 Seiten, gemischt |
 |---|---|---|
 | **Must Have** | das Fotobuch selbst | 100 |
 | **Nice** | Austauschkandidaten | 180 |
 | **Additional** | weitere ordentliche Bilder | 300 |
 | **Rest** | alles andere, inkl. Ausschuss und Screenshots | – |
 
-Ein neues Projekt beginnt mit 80, 150 und 250 Fotos, bei weniger als 1000 Fotos in den Quellen mit entsprechend kleineren Zahlen. Die Größen der Tabelle setzt die Vorgabe **Fotobuch** unter *Zielgrößen*.
+Ein neues Fotobuch (und ein neuer Jahreskalender) beginnt mit dem **Assistenten**. Er stellt eine Frage nach der anderen. Wer alle Einstellungen lieber selbst vornimmt, wählt den [Expertenmodus](#expertenmodus).
 
 ### Schritt für Schritt {#assistent-schritte}
 
-Wechseln Sie mit `⌘3` in den Arbeitsbereich **Fotobuch & Kalender** und klicken Sie auf **Neues Fotobuch**. Dasselbe erreichen Sie über den Zauberstab (✨) im Abschnitt *Projekte* der Seitenleiste. Die Einstellungen des Assistenten stehen rechts.
+Wechseln Sie mit `⌘3` in den Arbeitsbereich **Fotobuch & Kalender** und klicken Sie auf **Neues Fotobuch**. Dasselbe erreichen Sie über den Zauberstab (✨) im Abschnitt *Projekte* der Seitenleiste.
 
-![Einstellungen eines neuen Fotobuchs](bilder/assistent.png)
+**Der Aufbau:**
+
+- **Links** stehen die Schritte mit Ihren Antworten. Ein Klick springt zu einem schon gesehenen Schritt zurück. Dabei geht nichts verloren.
+- **Rechts** steht eine Frage mit kurzer Erklärung. Mehr dazu zeigt **Warum fragt Photo_sort das?**, das **?** öffnet dieses Handbuch.
+- **Unten** führen **Zurück** und **Weiter** durch die Schritte. Die Eingabetaste entspricht **Weiter**. Ist **Weiter** gesperrt, steht daneben, warum.
+- **Links unten** stehen **Expertenmodus** und **Abbrechen**, darüber der Fortschritt der Analyse.
+
+**Weiter** speichert noch nichts. Jeder Schritt hat schon eine Vorgabe. Nur die Ordner müssen Sie angeben. Erst **Projekt anlegen** im letzten Schritt legt die Sammlungen an.
+
+Nach dem Schritt *Fotos* startet die Analyse im Hintergrund. Sie können die nächsten Fragen schon beantworten, die Zahlen füllen sich nach und nach. Beim ersten Mal dauert das einige Minuten pro tausend Fotos. Danach kommen die Werte aus dem Zwischenspeicher.
+
+1. **Fotos – Wo liegen die Fotos?** Die Ordner der offenen Ansicht sind schon eingetragen. Mit **Sessions & Ordner …** (siehe [Sessions und Ordner](#sitzungen-ordner)), **Ordner hinzufügen …** oder durch Ziehen aus dem Finder kommen weitere dazu. Unter **Mehr** stehen **Unterordner einbeziehen**, **Papierkorb & Output überspringen** und **Videos ausschließen**.
+2. **Zeitraum – Welche Tage gehören ins Buch?** Vorgabe ist **Alle Tage**. **Nur bestimmte Tage** ist wählbar, sobald die Aufnahmedaten bekannt sind. Dann stellen Sie **Von** und **Bis** ein oder klicken im Tages-Streifen erst auf den ersten und dann auf den letzten Tag. **Fotos ohne Aufnahmedatum behalten** ist eingeschaltet.
+3. **Umfang – Wie viele Seiten hat das Buch?** Sie wählen die Seitenzahl (10 bis 200, in Zweierschritten) und wie viele **Bilder je Seite** es sein sollen:
+
+   | Bilder je Seite | *Must Have* | Bei 40 Seiten |
+   |---|---|---|
+   | wenige, groß | Seiten × 1,5 | 60 |
+   | gemischt (Vorgabe) | Seiten × 2,5 | 100 |
+   | viele | Seiten × 4 | 160 |
+
+   *Nice* bekommt das 1,8-Fache von *Must Have*, *Additional* das 3-Fache. Vorgeschlagen werden so viele Seiten, dass etwa 15 % der Fotos in *Must Have* kommen, höchstens 40. Reichen die Fotos nicht, werden die Zahlen gekürzt, und der Schritt sagt es. Haben Sie im Expertenmodus eigene Zahlen eingegeben, bleiben sie, bis Sie hier etwas ändern.
+4. **Themen – Was soll im Buch vorkommen?** Ohne Vorgabe richtet sich die Mischung danach, was Sie fotografiert haben. Mit den Reglern legen Sie Anteile fest (siehe [Themen und ihr Anteil](#themen)).
+5. **Feinheiten – Worauf soll Photo_sort achten?** Die Vorgaben passen meist. Sie können die [Auswahl-Regeln](#assistent-regeln) ein- und ausschalten. Gibt es Handyfotos, stellen Sie hier auch ihren [Anteil](#assistent-handyfotos) ein.
+6. **Ergebnis – Passt der Vorschlag?** Sie sehen den Namen, die Zahl der Fotos je Stufe, die Themen in *Must Have* und eine Vorschau (die ersten 60 Fotos von *Must Have*). Ändern Sie bei Bedarf den Namen und klicken Sie auf **Projekt anlegen**. Gibt es den Namen schon, wählen Sie einen anderen oder schalten **Bestehendes Projekt ersetzen** ein. Der Knopf ist erst bedienbar, wenn die Analyse fertig ist.
+
+Danach öffnet sich das Projekt. Ein Hinweis sagt einmal, wie es weitergeht: **Durchsehen** (Kapitel 7), dann **Ausgeben**.
+
+**Abbrechen** verwirft ein neues Projekt und führt zurück zur Projektwahl. Haben Sie schon etwas eingegeben, fragt Photo_sort vorher.
+
+**Bestehendes Projekt mit dem Assistenten ändern:** Öffnen Sie das Projekt, klicken Sie auf den Pfeil neben dem Projekttitel und wählen Sie **Mit Assistent bearbeiten …**. Alle Schritte sind direkt anklickbar. **Projekt aktualisieren** verteilt die vier Stufen neu. Manuelle Verschiebungen gehen dabei verloren, `⌘Z` holt sie zurück. **Abbrechen** lässt das Projekt, wie es war.
+
+### Expertenmodus {#expertenmodus}
+
+Im Expertenmodus gibt es keine Schritte. Alle Einstellungen stehen rechts neben dem Projekt, in beliebiger Reihenfolge.
+
+- **Einschalten:** im Assistenten links unten auf **Expertenmodus** klicken. Neue Projekte beginnen dann auch so.
+- **Zurück zum Assistenten:** bei einem noch nicht gespeicherten Entwurf über den Pfeil neben dem Projekttitel, **Mit Assistent weiter**. Neue Projekte beginnen dann wieder mit dem Assistenten. Bei gespeicherten Projekten: **Mit Assistent bearbeiten …**.
+- **Einstellung:** **Neue Projekte mit Assistent anlegen** unter *Einstellungen ▸ Allgemein ▸ Fotobuch & Kalender*.
+- **Es geht nichts verloren.** Assistent und rechte Spalte bearbeiten dieselben Werte.
+
+Ein geöffnetes, gespeichertes Projekt zeigt die rechte Spalte immer, unabhängig von dieser Einstellung.
+
+![Einstellungen eines neuen Fotobuchs im Expertenmodus; der später dazugekommene Abschnitt „Themen“ fehlt im Bild](bilder/assistent.png)
+
+So legen Sie ein Fotobuch im Expertenmodus an:
 
 1. **Projekt:** Geben Sie einen Namen ein, z. B. „Madeira 2026“.
 2. **Quellen:**
-   - **Sitzungen & Ordner …** öffnet ein Fenster mit allem, was zum Projekt gehört (siehe unten).
+   - **Sessions & Ordner …** öffnet ein Fenster mit allem, was zum Projekt gehört (siehe unten).
    - **Handy / Ordner …** fügt beliebige Ordner hinzu, z. B. die Handyfotos von Mitreisenden.
 3. **Zeitraum** (optional): Grenzt auf die Urlaubstage ein. Das ist nützlich, wenn ein Handy-Ordner auch andere Monate enthält.
-4. **Zielgrößen:** Übernehmen Sie eine Vorgabe (*Kompakt*, *Fotobuch*, *Große Reise*) oder geben Sie eigene Zahlen ein. Sind die Ziele größer als die Zahl der Fotos, bietet der Knopf **Anpassen auf …** passende Zahlen an.
-5. **Analysieren.** Die Analyse läuft im Hintergrund, die Oberfläche bleibt bedienbar. Beim ersten Mal dauert das einige Minuten pro tausend Fotos. Danach kommen die Werte aus dem Zwischenspeicher, und Änderungen wirken sofort.
-6. **Handyfotos:** Standardmäßig bekommen sie automatisch so viel Platz, wie sie Anteil an den **unterschiedlichen Motiven** haben. Schalten Sie **Anteil automatisch (nach Motiven)** aus, erscheint ein Regler von 0 % bis 80 %.
-7. **Auswahl-Regeln** (meist richtig voreingestellt):
-   - **Urlaubstage gleichmäßig abdecken** – kein Tag fällt heraus.
-   - **Ähnliche Motive bündeln** – von einer Serie landet nur das beste Bild in *Must Have*.
-   - **Bestehende Sterne respektieren** – 5★ kommen bevorzugt in *Must Have*, 1★ landen in *Rest*.
-   - **Personen bevorzugen** – Fotos mit erkannten Gesichtern bekommen einen kleinen Bonus.
-   - **Screenshots & Belege nach Rest**
-   - **Kamera-RAW vor Handyfoto** – beim selben Motiv.
-8. **Sammlungen anlegen.** In der Seitenleiste unter *Projekte* erscheint das Projekt mit seinen vier Stufen. Bis dahin ist das Ergebnis nur ein Entwurf.
+4. **Zielgrößen:** Übernehmen Sie eine Vorgabe (*Kompakt*, *Fotobuch*, *Große Reise*) oder geben Sie eigene Zahlen ein. Ein neues Projekt im Expertenmodus beginnt mit 80, 150 und 250 Fotos, bei weniger als 1000 Fotos mit entsprechend kleineren Zahlen. Die Vorgabe *Fotobuch* setzt 100, 180 und 300. Sind die Ziele größer als die Zahl der Fotos, bietet der Knopf **Anpassen auf …** passende Zahlen an.
+5. **Analysieren.** Die Analyse läuft im Hintergrund, die Oberfläche bleibt bedienbar. Änderungen an den Einstellungen wirken danach sofort.
+6. **Handyfotos:** Siehe [Handyfotos](#assistent-handyfotos).
+7. **Themen** (optional): Siehe [Themen und ihr Anteil](#themen).
+8. **Regeln:** Siehe [Auswahl-Regeln](#assistent-regeln).
+9. **Sammlungen anlegen.** In der Seitenleiste unter *Projekte* erscheint das Projekt mit seinen vier Stufen. Bis dahin ist das Ergebnis nur ein Entwurf.
 
-**Sitzungen und Ordner:** Das Fenster ist für Fotobuch und Jahreskalender gleich.
+**Tipp:** Klicken Sie auf eine Abschnitts-Überschrift (*Quellen*, *Zeitraum*, *Zielgrößen*, *Handyfotos*, *Themen*, *Regeln*), um sie auf- oder zuzuklappen. Zugeklappt zeigt sie eine Kurzinfo, bei den Quellen z. B. Anzahl der Ordner und Fotos.
+
+### Sessions und Ordner {#sitzungen-ordner}
+
+Das Fenster ist für Fotobuch und Jahreskalender gleich, im Assistenten und im Expertenmodus.
 
 - **Ordner wählen …** öffnet den Finder-Dialog. Sie können dort mehrere Ordner auf einmal wählen, oder Sie ziehen Ordner aus dem Finder ins Fenster. Weitere kommen mit **Ordner hinzufügen …** dazu.
-- **Links** stehen Vorschläge: Nachbar-Sitzungen, zuletzt geöffnete Sitzungen, offene Ordner und Ordner anderer Projekte. Gibt es keine, fehlt diese Spalte. Mit `⇧` oder `⌘` wählen Sie mehrere, mit `+` kommen sie ins Projekt.
-- **Rechts oben** (*Im Projekt*) sehen Sie die Sitzungen und Ordner des Projekts. Der Pfeil davor klappt die Unterordner auf. Entfernen Sie das Häkchen, wenn die Fotos eines Unterordners nicht ins Projekt sollen.
+- **Links** stehen Vorschläge: Nachbar-Sessions, zuletzt geöffnete Sessions, offene Ordner und Ordner anderer Projekte. Gibt es keine, fehlt diese Spalte. Mit `⇧` oder `⌘` wählen Sie mehrere, mit `+` kommen sie ins Projekt.
+- **Rechts oben** (*Im Projekt*) sehen Sie die Sessions und Ordner des Projekts. Der Pfeil davor klappt die Unterordner auf. Entfernen Sie das Häkchen, wenn die Fotos eines Unterordners nicht ins Projekt sollen.
 - **Rechts unten** (*Ausgeschlossen*) stehen alle ausgeschlossenen Ordner. **Aufnehmen** holt einen Ordner zurück.
 
-Die Zahlen nennen die zuletzt gefundenen Fotos. Beim Fotobuch wirkt eine Änderung erst mit **Analysieren**.
-
-**Tipp:** Klicken Sie auf eine Abschnitts-Überschrift (*Quellen*, *Zeitraum*, *Zielgrößen*, *Handyfotos*, *Regeln*), um sie zuzuklappen. Zugeklappt zeigt sie eine Kurzinfo, bei den Quellen z. B. Anzahl der Ordner und Fotos.
+Die Zahlen nennen die zuletzt gefundenen Fotos. Im Assistenten sucht Photo_sort nach einer Änderung von selbst neu. Im Expertenmodus wirkt sie beim Fotobuch erst mit **Analysieren**.
 
 ### Zeitraum {#assistent-zeitraum}
 
-Der Zeitraum ist optional und grenzt die Analyse auf die Urlaubstage ein. Das ist nützlich, wenn ein Handy-Ordner auch andere Monate enthält. Screenshots haben oft kein Aufnahmedatum: Schalten Sie **Fotos ohne EXIF-Datum behalten** ein, damit sie nicht herausfallen. Mit der Regel *Screenshots & Belege nach Rest* landen sie dann trotzdem in *Rest*.
+Der Zeitraum ist optional und grenzt die Auswahl auf die Urlaubstage ein. Das ist nützlich, wenn ein Handy-Ordner auch andere Monate enthält. Screenshots und Bilder aus Nachrichten-Apps haben oft kein Aufnahmedatum: Lassen Sie **Fotos ohne Aufnahmedatum behalten** (im Expertenmodus **Fotos ohne EXIF-Datum behalten**) eingeschaltet, damit sie nicht herausfallen. Mit der Regel *Screenshots & Belege nach Rest* landen Screenshots und Belege trotzdem in *Rest*.
 
 ### Handyfotos {#assistent-handyfotos}
 
-Handyfotos bekommen standardmäßig automatisch so viel Platz, wie sie Anteil an den **unterschiedlichen Motiven** haben. Schalten Sie **Anteil automatisch** aus, erscheint ein Regler von 0 % bis 80 %. Beim selben Motiv wird das Kamera-RAW dem Handyfoto vorgezogen (Regel **Kamera-RAW vor Handyfoto**).
+Handyfotos bekommen standardmäßig automatisch so viel Platz, wie sie Anteil an den **unterschiedlichen Motiven** haben. Schalten Sie im Assistenten (Schritt *Feinheiten*) **Anteil der Handyfotos automatisch** aus, im Expertenmodus **Anteil automatisch (nach Motiven)**. Dann erscheint ein Regler von 0 % bis 80 %. Beim selben Motiv wird das Kamera-RAW dem Handyfoto vorgezogen (Regel **Kamera-RAW vor Handyfoto**).
 
 ### Auswahl-Regeln {#assistent-regeln}
 
-Die Regeln sind meist richtig voreingestellt: gleichmäßige Abdeckung der Urlaubstage, Bündeln ähnlicher Motive, Respektieren der Sterne sowie Screenshots, Belege und Ausschuss in *Rest*. Einzelheiten stehen in Schritt 7 der Anleitung oben.
+Die Regeln sind meist richtig voreingestellt. Im Assistenten stehen sie im Schritt *Feinheiten*, im Expertenmodus unter *Regeln*.
+
+- **Urlaubstage gleichmäßig abdecken** – kein Tag fällt heraus.
+- **Ähnliche Motive bündeln** – von einer Serie landet nur das beste Bild in *Must Have*.
+- **Bestehende Sterne respektieren** – 5★ kommen bevorzugt in *Must Have*, 1★ landen in *Rest*.
+- **Screenshots & Belege nach Rest**
+- **Kamera-RAW vor Handyfoto** – beim selben Motiv.
+- **Personen bevorzugen** (nur im Expertenmodus) – Fotos mit erkannten Gesichtern bekommen einen kleinen Bonus. Hat das Thema *Menschen* einen festen Anteil, ist der Schalter gesperrt: Dann bestimmt der Regler.
+
+### Themen und ihr Anteil {#themen}
+
+Jedes Foto bekommt ein **Thema**: *Menschen*, *Landschaft*, *Vögel*, *Insekten*, *Andere Tiere*, *Pflanzen & Blumen*, *Stadt & Gebäude* oder *Sonstiges*. Zeigt ein Foto mehreres, zählt meist das, was zuerst kommt: Vögel, Insekten (auch Spinnen), andere Tiere, Menschen, Pflanzen, Landschaft, Stadt. Bestimmen Gebäude das Bild, geht *Stadt & Gebäude* der Landschaft vor. Die Erkennung läuft nur auf Ihrem Mac.
+
+Die Regler stehen im Assistenten im Schritt *Themen*, im Expertenmodus rechts im Abschnitt *Themen*. Für *Sonstiges* gibt es keinen.
+
+- **auto** (Vorgabe): Das Thema hat keinen festen Anteil. Sind alle Themen automatisch, wählt Photo_sort aus, ohne auf Themen zu achten. Der blasse Regler zeigt, wie groß der Anteil in *Must Have* gerade ist.
+- **Fester Anteil:** Bewegen Sie den Regler (in Schritten von 5 %). Ein Klick auf den Regler legt den angezeigten Anteil fest, auch 0 %. 40 % Landschaft bei 100 Fotos in *Must Have* sind 40 Fotos. Der Anteil gilt für jede Stufe. Alle festen Anteile zusammen ergeben höchstens 100 %. Die automatischen Themen teilen sich den Rest.
+- **0 %** heißt „möglichst nicht“: Solche Fotos kommen erst dran, wenn keine anderen mehr da sind.
+- Mit **auto** neben dem Regler wird ein Thema wieder automatisch, mit **Alle automatisch** alle.
+- **Zahlen:** Neben dem Regler steht z. B. *22 (410)*: 22 Fotos dieses Themas sind in *Must Have*, 410 wurden insgesamt gefunden. Die Zahlen erscheinen, sobald die Fotos angesehen sind.
+- **nur N gefunden:** Es gibt weniger Fotos, als der Anteil in *Must Have* braucht. Die freien Plätze gehen an andere Themen. Ein fast gleiches Bild füllt keinen Anteil.
+
+**Was geht vor?**
+
+1. Fotos mit 5 Sternen kommen in *Must Have*, auch über einen Anteil hinaus (mit *Bestehende Sterne respektieren*, beim Fotobuch je Motiv das beste).
+2. Beim Kalender: Jeder Monat bekommt Fotos, auch wenn das Thema dann nicht passt. Die Anteile beziehen sich auf das, was die belegten Monate fassen können.
+3. Die Anteile der Themen.
+4. Der Anteil der Handyfotos.
+5. Die gleichmäßige Abdeckung der Tage.
+
+**Wann wirkt eine Änderung?** Im Assistenten und bei einem gezeigten Entwurf sofort. Bei einem gespeicherten Fotobuch klicken Sie auf **Neu verteilen** und dann auf **Sammlungen aktualisieren**, bei einem Kalender auf **Neu vorschlagen** und **Vorschlag übernehmen**. Das gilt auch für einen Kalender-Entwurf, in dem Sie schon selbst verschoben haben.
+
+**Thema eines Fotos ändern:** Rechtsklick auf ein Foto im geöffneten Projekt → **Thema** → gewünschtes Thema. Das geht auch für mehrere ausgewählte Fotos. Die Wahl gilt für dieses Projekt und bleibt beim Neuverteilen erhalten. `⌘Z` macht sie rückgängig. **Automatisch erkennen** im selben Menü hebt sie wieder auf.
+
+**Wie gut klappt die Erkennung?** *Menschen*, *Vögel* und *Landschaft* klappen meist gut, *Insekten* und *Andere Tiere* meistens auch. *Pflanzen & Blumen* wird nur etwa zur Hälfte erkannt, *Stadt & Gebäude* oft nicht. Prüfen Sie dort die Zahlen und ändern Sie das Thema einzelner Fotos per Rechtsklick.
+
+Fotos, die schon früher analysiert wurden, werden beim ersten Mal noch einmal angesehen, um ihr Thema zu bestimmen.
 
 ### Projekt später ändern {#assistent-projekt-aendern}
 Rechtsklick auf das Projekt in der Seitenleiste:
 
 | Menüpunkt | Wirkung |
 |---|---|
-| **Projekt bearbeiten (Ordner, Zeitraum, Zielgrößen) …** | Öffnet das Projekt im Arbeitsbereich *Fotobuch & Kalender* mit den gespeicherten Einstellungen, z. B. um weitere Ordner oder einen anderen Zeitraum zu wählen. Mit **Sammlungen aktualisieren** werden die Stufen neu verteilt. |
+| **Projekt bearbeiten (Ordner, Zeitraum, Zielgrößen) …** | Öffnet das Projekt im Arbeitsbereich *Fotobuch & Kalender* mit den gespeicherten Einstellungen rechts, z. B. um weitere Ordner oder einen anderen Zeitraum zu wählen. Mit **Sammlungen aktualisieren** werden die Stufen neu verteilt. Schritt für Schritt geht es mit **Mit Assistent bearbeiten …** (siehe [oben](#assistent-schritte)). |
 | **Projekt umbenennen** | Ändert nur den Namen. |
 | **Ganzes Projekt „…“ löschen …** | Entfernt nach einer Rückfrage alle vier Sammlungen. Die Fotos bleiben erhalten, `⌘Z` holt das Projekt zurück. |
 
@@ -324,7 +402,7 @@ Im 4. Schritt, *Rest*, sehen Sie viele kleine Bilder nach Tagen. Ein Klick holt 
 
 **Ähnliche Fotos nebeneinander:** Stehen mehrere Fotos desselben Motivs an, zeigt die App sie zusammen. Klicken Sie an, was ins Buch soll (oder Tasten `1` bis `9`), dann **Weiter** (`⏎`). Unter jedem Foto steht, was damit passiert: *Ins Buch*, *Raus* oder *Bleibt in …*. Die Lupe am Bild zeigt es groß.
 
-- Bei einem einzelnen Foto erscheint unten im Bild zum Beispiel „5 ähnliche Fotos, 1 davon im Buch“. Ein Klick darauf (Taste `V`) zeigt sie aus allen Stufen. So finden Sie ein besseres Bild, das der Assistent in *Rest* gelegt hat.
+- Bei einem einzelnen Foto erscheint unten im Bild zum Beispiel „5 ähnliche Fotos, 1 davon im Buch“. Ein Klick darauf (Taste `V`) zeigt sie aus allen Stufen. So finden Sie ein besseres Bild, das Photo_sort in *Rest* gelegt hat.
 - **Einzeln ansehen** legt die Fotos dieses Motivs nacheinander vor, dann auch mit *Unsicher*.
 - Die Suche nach ähnlichen Fotos läuft im Hintergrund. Sie können sofort beginnen; bis sie fertig ist, kommen alle Fotos einzeln.
 
@@ -339,7 +417,7 @@ Achtung: **Neu verteilen** mit anschließendem **Sammlungen aktualisieren** erse
 
 ### Der Fotobuch-Arbeitsbereich {#fotobuch-arbeitsbereich}
 
-Der Arbeitsbereich **Fotobuch & Kalender** (`⌘3`) bringt den ganzen Ablauf in ein Fenster: Projekt anlegen, analysieren, umsortieren und exportieren. Rechts wechseln Sie zwischen **Projekt** (Quellen, Zielgrößen, Regeln) und **Foto** (Info, Bewertung, Schnell-Entwicklung des gewählten Fotos). `⌥⌘I` blendet die Spalte ein und aus. Vergleich und Übersicht gibt es nur im Arbeitsbereich *Sichten*. Solange noch kein Projekt geöffnet ist, zeigt der Arbeitsbereich die vorhandenen Projekte zur Auswahl und **Neues Fotobuch**.
+Der Arbeitsbereich **Fotobuch & Kalender** (`⌘3`) bringt den ganzen Ablauf in ein Fenster: Projekt anlegen, analysieren, umsortieren und exportieren. Solange der Assistent läuft, füllt er den Arbeitsbereich. Im Projekt und im Expertenmodus wechseln Sie rechts zwischen **Projekt** (Quellen, Zielgrößen, Regeln) und **Foto** (Info, Bewertung, Schnell-Entwicklung des gewählten Fotos). `⌥⌘I` blendet die Spalte ein und aus. Vergleich und Übersicht gibt es nur im Arbeitsbereich *Sichten*. Solange noch kein Projekt geöffnet ist, zeigt der Arbeitsbereich die vorhandenen Projekte zur Auswahl und **Neues Fotobuch**.
 
 ![Fotobuch mit Tages-Streifen und Bändern](bilder/fotobuch.png)
 
@@ -348,7 +426,7 @@ Der Arbeitsbereich **Fotobuch & Kalender** (`⌘3`) bringt den ganzen Ablauf in 
 - **Verschieben per Taste:** Die Leiste über den Bändern nennt die Kürzel. `⌥1` bis `⌥4` verschieben die ausgewählten Fotos in eine bestimmte Stufe, `⌥↑` und `⌥↓` eine Stufe höher oder tiefer. Die Taste einer Stufe steht auch rechts in ihrem Bandkopf. Das gilt genauso für den Jahreskalender.
 - **Tages-Streifen:** Das Balkendiagramm über den Bändern zeigt die Aufnahmetage; der Anteil in *Must Have* ist in der Stufenfarbe eingefärbt. Ein Klick auf einen Tag filtert die Bänder auf diesen Tag, erneutes Klicken (oder der Filter-Chip über den Bändern) hebt den Filter auf. So erkennen Sie Tage, die im Fotobuch zu kurz kommen.
 - **Stapel (Taste S):** Ähnliche Fotos eines Motivs klappen zu einem Stapel zusammen; der Zähler oben links an der Miniatur nennt die Anzahl. **S** klappt alle Stapel auf oder zu, ein Klick auf den Zähler nur den einen.
-- **Neu verteilen:** Ändern Sie im Inspektor Zielgrößen, Zeitraum oder Regeln. Die Fotos werden ohne neue Bildanalyse in Sekunden neu verteilt; manuelle Verschiebungen gehen dabei verloren (`⌘Z` holt sie zurück).
+- **Neu verteilen:** Ändern Sie im Inspektor Zielgrößen, Zeitraum, Themen oder Regeln. Die Fotos werden ohne neue Bildanalyse in Sekunden neu verteilt; manuelle Verschiebungen gehen dabei verloren (`⌘Z` holt sie zurück).
 
 ### Jahreskalender {#jahreskalender}
 
@@ -356,18 +434,26 @@ Ein **Jahreskalender** ist eine eigene Projektart im Arbeitsbereich *Fotobuch & 
 
 Als bearbeitet gilt ein Foto, wenn
 
-- eine fertige Datei (JPEG, TIFF, PNG, HEIC) im Ordner *Output* der Sitzung liegt, auch in Unterordnern, oder
+- eine fertige Datei (JPEG, TIFF, PNG, HEIC) im Ordner *Output* der Session liegt, auch in Unterordnern, oder
 - die Aufnahme das **grüne Etikett** trägt (in Landscape Post: *Fertig*), oder
 - es in einem Ordner liegt, für den Sie **Alle Fotos hier sind bearbeitet** eingeschaltet haben.
 
-**So gehen Sie vor:**
+**Mit dem Assistenten:** Klicken Sie auf **Neuer Jahreskalender**. Aufbau, **Weiter**, **Abbrechen** und **Expertenmodus** sind wie beim [Fotobuch](#assistent-schritte). Die Schritte:
+
+1. **Jahr & Format:** Aus welchem Jahr stammen die Fotos, wie groß wird der Kalender? Vorgabe ist das laufende Jahr und A3 quer.
+2. **Fotos:** Wo liegen die fertigen Fotos? Eine offene Session ist schon eingetragen. Fügen Sie mit **Sessions & Ordner …**, **Ordner hinzufügen …** oder durch Ziehen aus dem Finder hinzu, was durchsucht werden soll. Ein Überordner mit vielen Sessions genügt auch. Hier schalten Sie auch je Ordner **Alle Fotos hier sind bearbeitet** und **Grün markierte Fotos ohne fertige Datei** ein oder aus.
+3. **Umfang:** 3 bis 6 Fotos je Monat, Vorgabe 4. Dazu kommt ein Titelbild.
+4. **Themen:** Siehe [Themen und ihr Anteil](#themen).
+5. **Ergebnis:** Monats-Streifen, Hinweise (z. B. leere Monate oder zu kleine Dateien) und Name. Dann **Projekt anlegen**.
+
+**Im Expertenmodus:**
 
 1. Klicken Sie auf **Neuer Jahreskalender**.
-2. Das Fenster **Sitzungen & Ordner** öffnet sich. Fügen Sie mit **Ordner wählen …** oder aus den Vorschlägen links hinzu, was durchsucht werden soll, und nehmen Sie rechts das Häkchen von Unterordnern weg, die nicht zählen. Eine offene Sitzung ist schon eingetragen, ein Überordner mit vielen Sitzungen genügt auch. Mit **Übernehmen** geht es weiter. Das Fenster erreichen Sie später jederzeit über **Sitzungen & Ordner …**.
+2. Das Fenster **Sessions & Ordner** öffnet sich (nur im Expertenmodus). Fügen Sie mit **Ordner wählen …** oder aus den Vorschlägen links hinzu, was durchsucht werden soll, und nehmen Sie rechts das Häkchen von Unterordnern weg, die nicht zählen. Mit **Übernehmen** geht es weiter. Das Fenster erreichen Sie später jederzeit über **Sessions & Ordner …**.
 3. Wählen Sie rechts **Jahr** und **Format** und klicken Sie auf **Fotos suchen**. Sie sehen einen Vorschlag; gespeichert ist noch nichts.
 4. Klicken Sie auf **Sammlungen anlegen**.
 
-**Ordner ausschließen:** Das Fenster **Sitzungen & Ordner …** ist dasselbe wie beim Fotobuch (siehe [Sitzungen und Ordner](#assistent-schritte)). Entfernen Sie dort das Häkchen bei Sitzungen oder Unterordnern, die nicht in den Kalender sollen. Schneller geht es im Rechtsklick-Menü eines Fotos mit **Ordner „…“ ausschließen**. Die Änderung wirkt mit der nächsten Suche, bei einem gespeicherten Kalender mit **Aktualisieren**. Dabei verlassen die Fotos dieser Ordner das Projekt, auch aus *Must Have*; die Dateien bleiben unberührt. `⌘Z` holt sie zurück.
+**Ordner ausschließen:** Das Fenster **Sessions & Ordner …** ist dasselbe wie beim Fotobuch (siehe [Sessions und Ordner](#sitzungen-ordner)). Entfernen Sie dort das Häkchen bei Sessions oder Unterordnern, die nicht in den Kalender sollen. Schneller geht es im Rechtsklick-Menü eines Fotos mit **Ordner „…“ ausschließen**. Die Änderung wirkt mit der nächsten Suche, bei einem gespeicherten Kalender mit **Aktualisieren**. Dabei verlassen die Fotos dieser Ordner das Projekt, auch aus *Must Have*; die Dateien bleiben unberührt. `⌘Z` holt sie zurück.
 
 **Monats-Streifen:** Alles in *Must Have* kommt in den Kalender, und zwar in den Monat der Aufnahme. Unter jedem Monat steht z. B. *4/21*: 4 von 21 Fotos dieses Monats sind im Kalender. Ein Klick zeigt nur diese Fotos, ein weiterer Klick wieder alle.
 
@@ -428,7 +514,7 @@ Die Schnell-Entwicklung ist ein Bereich im **Inspektor** (`⌥⌘I`, Überschrif
 ### Bearbeiten mit DxO PhotoLab oder Luminar Neo {#bearbeiten-mit}
 Wählen Sie ein oder mehrere Fotos aus und dann **Ablage ▸ Bearbeiten mit ▸ DxO PhotoLab** oder **Luminar Neo**. Der Befehl steht auch im Kontextmenü des Rasters. Nicht installierte Programme sind abgeblendet.
 
-1. Photo_sort öffnet das Original im gewählten Programm und legt den Pfad des Ordners **Output** in die Zwischenablage. Gehört das Foto zur geöffneten Sitzung, ist das deren Output-Ordner, sonst ein Ordner *Output* neben dem Foto.
+1. Photo_sort öffnet das Original im gewählten Programm und legt den Pfad des Ordners **Output** in die Zwischenablage. Gehört das Foto zur geöffneten Session, ist das deren Output-Ordner, sonst ein Ordner *Output* neben dem Foto.
 2. Bearbeiten Sie das Foto dort und **exportieren** Sie es in diesen Ordner. Im Ordnerdialog öffnet `⇧⌘G` das Pfadfeld, `⌘V` fügt den Pfad ein.
 3. Der Dateiname muss mit dem Namen des Originals beginnen. Ein Zusatz ist erlaubt, etwa `IMG_1234_DxO.jpg`. So machen es beide Programme von sich aus.
 4. Sobald Sie zu Photo_sort zurückkehren, erkennt es die neue Datei und legt sie als **Variante** zum Original. Sterne und Farbetikett des Originals werden übernommen.
@@ -445,7 +531,7 @@ Mit diesem Export schreiben Sie ausgewählte Fotos in einem oder mehreren Format
 
 1. Wählen Sie die Fotos aus und dann **Ablage ▸ Exportieren …** (`⇧⌘E`). Der Befehl steht auch im Kontextmenü und in der Werkzeugleiste. Ohne Auswahl gilt das fokussierte Foto. Im Arbeitsbereich *Import* ist er nicht verfügbar.
 2. Haken Sie links die **Rezepte** an, die geschrieben werden sollen. Jedes angehakte Rezept ergibt je Foto eine Datei. Ist keines angehakt, gilt das markierte Rezept.
-3. Prüfen Sie den **Zielordner**. Vorgeschlagen wird *Output* der geöffneten Sitzung, sonst der geöffnete Ordner. Mit **Ordner wählen …** nehmen Sie einen anderen.
+3. Prüfen Sie den **Zielordner**. Vorgeschlagen wird *Output* der geöffneten Session, sonst der geöffnete Ordner. Mit **Ordner wählen …** nehmen Sie einen anderen.
 4. Klicken Sie auf **Exportieren**. Mit **Abbrechen** hören Sie nach dem laufenden Foto auf, bereits geschriebene Dateien bleiben erhalten.
 
 ![Dialog „Fotos exportieren“](bilder/export.png)
@@ -464,7 +550,7 @@ Rechts ändern Sie das markierte Rezept: Name, Format (TIFF, JPEG, HEIC, PNG), F
 Gut zu wissen:
 - Vorhandene Dateien werden **nie überschrieben**. Die neue Datei bekommt stattdessen einen anderen Namen.
 - Die Schnell-Entwicklung wird immer angewendet. Fotos werden nur verkleinert, nie vergrößert.
-- Metadaten aus der XMP-Datei, etwa Stichwörter, und die Aufnahmezeit kommen in die exportierte Datei. Felder, die beim Foto fehlen, ergänzt Photo_sort aus den Metadaten der Sitzung.
+- Metadaten aus der XMP-Datei, etwa Stichwörter, und die Aufnahmezeit kommen in die exportierte Datei. Felder, die beim Foto fehlen, ergänzt Photo_sort aus den Metadaten der Session.
 - Für ein Fotobuch mit nummerierten Dateien nehmen Sie den Fotobuch-Export. Er hat eigene Rezepte.
 
 ### Fotobuch-Export {#export}
@@ -506,7 +592,7 @@ Photo_sort gibt es auf Deutsch und Englisch. Unter **Allgemein ▸ Sprache** wä
 | Taste | Funktion |
 |---|---|
 | `⌘1` / `⌘2` / `⌘3` | Arbeitsbereich Import / Sichten / Fotobuch |
-| `⇧⌘O` / `⌘O` | Sitzung öffnen / Ordner oder Karte öffnen |
+| `⇧⌘O` / `⌘O` | Session öffnen / Ordner oder Karte öffnen |
 | `⇧⌘I` | Importieren |
 | `⌘T` / `⌘W` | Neuer Tab / Tab schließen |
 | `⌥⌘S` / `⌥⌘I` | Seitenleiste / Inspektor ein- oder ausblenden |
@@ -553,14 +639,23 @@ Bei sehr großen Sammlungen erscheinen die Fotos sofort, und die Daten werden im
 **„Quellordner nicht erreichbar (Laufwerk getrennt?)“**
 Die Fotos liegen auf einem NAS oder einer externen Platte, die gerade nicht verbunden ist. Verbinden Sie das Laufwerk und öffnen Sie die Sammlung erneut. Die Sammlung selbst geht dabei nicht verloren.
 
-**Im Assistenten landen zu viele ähnliche Fotos in Must Have.**
-Prüfen Sie, ob **Ähnliche Motive bündeln** eingeschaltet ist. Serien sollten mit 2★/4★ markiert sein, dann erkennt der Assistent sie zuverlässig.
+**Zu viele ähnliche Fotos landen in Must Have.**
+Prüfen Sie, ob **Ähnliche Motive bündeln** eingeschaltet ist (Schritt *Feinheiten* oder *Regeln*). Serien sollten mit 2★/4★ markiert sein, dann erkennt Photo_sort sie zuverlässig.
 
 **Zu viele oder zu wenige Handyfotos.**
-Schalten Sie im Abschnitt *Handyfotos* **Anteil automatisch** aus und stellen Sie den Regler ein.
+Schalten Sie den automatischen Anteil aus (Schritt *Feinheiten* oder Abschnitt *Handyfotos*) und stellen Sie den Regler ein, siehe [Handyfotos](#assistent-handyfotos).
 
 **Der Zeitraum-Filter wirft meine Handy-Screenshots heraus.**
-Screenshots haben oft kein Aufnahmedatum. Schalten Sie **Fotos ohne EXIF-Datum behalten** ein. Mit der Regel *Screenshots & Belege nach Rest* landen sie dann trotzdem in *Rest*.
+Screenshots haben oft kein Aufnahmedatum. Schalten Sie **Fotos ohne Aufnahmedatum behalten** (im Expertenmodus **Fotos ohne EXIF-Datum behalten**) ein. Mit der Regel *Screenshots & Belege nach Rest* landen sie dann trotzdem in *Rest*.
+
+**Wo sind die Einstellungen rechts geblieben?**
+Neue Projekte beginnen mit dem Assistenten. Er füllt den ganzen Arbeitsbereich. Mit **Expertenmodus** links unten erscheint die rechte Spalte, alle Antworten bleiben. Dauerhaft stellen Sie das unter *Einstellungen ▸ Allgemein* mit **Neue Projekte mit Assistent anlegen** ein. Ein gespeichertes Projekt zeigt die Spalte nach dem Anlegen wieder. Ist sie ausgeblendet, hilft `⌥⌘I`.
+
+**Warum wird meine Blume nicht als Pflanze erkannt?**
+Die Erkennung von macOS trifft bei Blumen nur etwa jedes zweite Foto, bei Gebäuden noch weniger. Manche Blumenfotos gelten als Insekt, Landschaft oder Sonstiges. Ändern Sie das Thema per Rechtsklick → **Thema**, siehe [Themen und ihr Anteil](#themen).
+
+**Ein Regler zeigt „nur N gefunden“.**
+Es gibt weniger Fotos dieses Themas, als der Anteil braucht. Senken Sie den Anteil, fügen Sie Ordner hinzu oder ordnen Sie Fotos von Hand dem Thema zu.
 
 **Ich habe aus Versehen etwas gelöscht oder verschoben.**
 Drücken Sie **⌘Z**. Das gilt auch für gelöschte Projekte und Sammlungen. Fotos, die im macOS-Papierkorb liegen, holen Sie im Finder zurück: Papierkorb öffnen, Rechtsklick auf das Foto, **Zurücklegen**.

@@ -303,11 +303,11 @@ public enum PhotoFileOperations {
 
         if let s = session {
             if std == s.root.standardizedFileURL {
-                return forRename ? nil : L("Aktuell geöffnete Sitzung")
+                return forRename ? nil : L("Aktuell geöffnete Session")
             }
             for role in SessionFolderRole.allCases {
                 if std == s.baseURL(role).standardizedFileURL || std == s.url(role).standardizedFileURL {
-                    return L("Aktiver Sitzungsordner (\(role.title))")
+                    return L("Aktiver Session-Ordner (\(role.title))")
                 }
             }
         }

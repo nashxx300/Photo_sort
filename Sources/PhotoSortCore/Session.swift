@@ -250,12 +250,12 @@ public struct Session: Equatable, Sendable {
     /// Legt `parent/NAME/` mit allen Ordnern an.
     public static func create(name: String, in parent: URL, template: SessionTemplate = .standard) throws -> Session {
         let clean = NameTemplate.safe(name)
-        guard !clean.isEmpty else { throw PhotoSortError.message(L("Name der Sitzung fehlt")) }
+        guard !clean.isEmpty else { throw PhotoSortError.message(L("Name der Session fehlt")) }
         let root = parent.appendingPathComponent(clean, isDirectory: true)
         let fm = FileManager.default
         if fm.fileExists(atPath: root.path),
            let items = try? fm.contentsOfDirectory(atPath: root.path), items.contains(where: { $0.hasSuffix("." + fileExtension) }) {
-            throw PhotoSortError.message(L("In \(root.path) liegt schon eine Sitzung"))
+            throw PhotoSortError.message(L("In \(root.path) liegt schon eine Session"))
         }
         var folders: [SessionFolderRole: String] = [:]
         for r in SessionFolderRole.allCases {
@@ -288,7 +288,7 @@ public struct Session: Equatable, Sendable {
             } else if let c1 = CaptureOne.database(in: url) {
                 return try adoptCaptureOne(root: url, name: c1.deletingPathExtension().lastPathComponent)
             } else {
-                throw PhotoSortError.message(L("\(url.lastPathComponent) ist keine Sitzung (keine .\(fileExtension)-Datei)"))
+                throw PhotoSortError.message(L("\(url.lastPathComponent) ist keine Session (keine .\(fileExtension)-Datei)"))
             }
         } else if url.pathExtension.lowercased() == CaptureOne.databaseExtension {
             // Datenbank von Capture One gewählt: deren Ordner öffnen (übernimmt ihn beim ersten Mal).
@@ -796,7 +796,7 @@ public struct Session: Equatable, Sendable {
     public mutating func emptyTrash() throws -> Int {
         let fm = FileManager.default
         guard isSafeTrash(url(.trash)) else {
-            throw PhotoSortError.message(L("Der Papierkorb-Ordner dieser Sitzung liegt außerhalb oder enthält andere Sitzungsordner. Es wurde nichts gelöscht."))
+            throw PhotoSortError.message(L("Der Papierkorb-Ordner dieser Session liegt außerhalb oder enthält andere Session-Ordner. Es wurde nichts gelöscht."))
         }
         let items = (try? fm.contentsOfDirectory(at: url(.trash), includingPropertiesForKeys: nil, options: [.skipsHiddenFiles])) ?? []
         for i in items { try fm.trashItem(at: i, resultingItemURL: nil) }

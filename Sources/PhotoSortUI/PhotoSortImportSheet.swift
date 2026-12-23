@@ -60,6 +60,7 @@ public struct PhotoSortImportSheet: View {
         .task {
             guard model == nil else { return }
             let m = makeModel(context)
+            m.preferOpenSession = true
             m.onStarsChanged = onStarsChanged
             m.onFinished = { [weak m] result in
                 onImportFinished?(result)

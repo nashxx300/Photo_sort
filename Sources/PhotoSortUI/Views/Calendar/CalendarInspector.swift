@@ -23,10 +23,12 @@ public struct CalendarDraft: Equatable, Sendable {
     public var additionalTarget: Int
     /// Ordner in den Quellen, deren Fotos nicht zählen.
     public var excluded: [URL]
+    public var themeShares: ThemeShares
 
     public init(projectName: String = "", year: Int?, paper: CalendarPaper = .a3Landscape, sources: [Source] = [],
                 includeMarked: Bool = true, mustHaveTarget: Int = CalendarSlot.defaultPhotoCount, niceTarget: Int = 24, additionalTarget: Int = 36,
-                excluded: [URL] = []) {
+                excluded: [URL] = [], themeShares: ThemeShares = ThemeShares()) {
+        self.themeShares = themeShares
         self.excluded = excluded
         self.projectName = projectName
         self.year = year
@@ -86,11 +88,14 @@ public struct CalendarInspectorInfo: Equatable, Sendable {
     public var hints: [CalendarInspectorHint]
     /// Offener Vorschlag: „Sammlungen anlegen“ bzw. beim bestehenden Projekt „Vorschlag übernehmen“.
     public var hasProposal: Bool
+    /// Fotos je Thema in den gezeigten Stufen; `nil` = noch nichts analysiert.
+    public var themeSummary: ThemeSummary?
 
     public init(isExistingProject: Bool = false, nameWarning: String? = nil, availableYears: [Int] = [],
                 sourceCounts: [URL: Int] = [:], unreachableSources: Set<URL> = [], isSearching: Bool = false,
                 progressText: String? = nil, findings: CalendarInspectorFindings? = nil, hints: [CalendarInspectorHint] = [],
-                hasProposal: Bool = false) {
+                hasProposal: Bool = false, themeSummary: ThemeSummary? = nil) {
+        self.themeSummary = themeSummary
         self.isExistingProject = isExistingProject
         self.nameWarning = nameWarning
         self.availableYears = availableYears
@@ -140,6 +145,7 @@ public struct CalendarInspector: View {
 
     @AppStorage("calendar.inspector.sourcesOpen") private var sourcesOpen = true
     @AppStorage("calendar.inspector.targetsOpen") private var targetsOpen = true
+    @AppStorage("calendar.inspector.themesOpen") private var themesOpen = false
     @State private var showAllSources = false
     @State private var dropTargeted = false
     @FocusState private var nameFocused: Bool
@@ -238,6 +244,10 @@ public struct CalendarInspector: View {
             targetRow(.nice, value: $draft.niceTarget)
             targetRow(.additional, value: $draft.additionalTarget)
         }
+        section(L("Themen"), summary: ThemeMix.summaryText(draft.themeShares), isOpen: $themesOpen) {
+            ThemeMixView(shares: $draft.themeShares, summary: info.themeSummary,
+                         targets: [.mustHave: draft.mustHaveTarget, .nice: draft.niceTarget, .additional: draft.additionalTarget])
+        }
     }
 
     @ViewBuilder private var sources: some View {
@@ -261,7 +271,7 @@ public struct CalendarInspector: View {
             .help(showAllSources ? Tip.Calendar.showFewerSources : Tip.Calendar.showAllSources)
         }
         VStack(alignment: .leading, spacing: DK.Space.s) {
-            Button(action: actions.onPickSessions) { Label("Sitzungen & Ordner …", systemImage: "rectangle.stack.badge.plus") }
+            Button(action: actions.onPickSessions) { Label("Sessions & Ordner …", systemImage: "rectangle.stack.badge.plus") }
                 .help(Tip.Photobook.pickSessions)
             HStack(spacing: DK.Space.s) {
                 Button(action: actions.onAddSource) { Label("Ordner hinzufügen …", systemImage: "folder.badge.plus") }

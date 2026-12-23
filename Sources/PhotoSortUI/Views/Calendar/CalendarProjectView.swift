@@ -95,8 +95,10 @@ struct CalendarProjectView: View {
     @ViewBuilder private var notice: some View {
         let message = model.isAnalyzing ? nil : model.calendarNotice
         let showPending = model.pendingTiers != nil && !model.isAnalyzing
-        if message != nil || showPending || model.selectedMonth != nil {
+        let finished = model.assistantFinishedGroup != nil && model.assistantFinishedGroup == model.selectedGroup
+        if message != nil || showPending || model.selectedMonth != nil || finished {
             VStack(alignment: .leading, spacing: DK.Space.s) {
+                if finished { AssistantNextStepsBanner(model: model) }
                 if let message { DKBanner(.warning, message) }
                 if showPending {
                     if model.selectedGroup != nil {
@@ -125,14 +127,14 @@ struct CalendarProjectView: View {
             PhotobookSkeleton(cellSize: 120).padding(DK.Space.m).frame(maxHeight: .infinity, alignment: .top)
         } else if model.calendarDraft.sources.isEmpty {
             DKEmptyState(symbol: "calendar", title: L("Wo liegen die fertigen Fotos?"),
-                         message: L("Die Sitzungen und Ordner des Jahres wählen, gern auch einen Überordner. Photo_sort sucht darin alle bearbeiteten Fotos."),
-                         action: (L("Sitzungen & Ordner …"), { model.showsCalendarSources = true }),
+                         message: L("Die Sessions und Ordner des Jahres wählen, gern auch einen Überordner. Photo_sort sucht darin alle bearbeiteten Fotos."),
+                         action: (L("Sessions & Ordner …"), { model.showsCalendarSources = true }),
                          secondAction: (L("Ordner hinzufügen …"), { showFolderImporter = true }))
         } else {
             DKEmptyState(symbol: "calendar", title: L("Bereit zur Suche"),
                          message: CalendarUIText.searchScope(model.projectSources) + L(" Gesucht werden fertige Dateien im Ordner „Output“ und Fotos mit grünem Etikett. Daraus entsteht ein Vorschlag für Titel und zwölf Monate."),
                          action: (L("Fotos suchen"), { model.searchCalendar() }),
-                         secondAction: (L("Sitzungen & Ordner …"), { model.showsCalendarSources = true }))
+                         secondAction: (L("Sessions & Ordner …"), { model.showsCalendarSources = true }))
         }
     }
 

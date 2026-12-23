@@ -33,7 +33,7 @@ Import-Dialog (`PhotoSortImportSheet`) sind gelöscht.
 | Raster | `Views/Grid/ThumbGrid.swift` + `ThumbCell.swift` auf **`LazyVGrid`** (Messung: `docs/Messung-Raster.md`), Dichte `J`, Stapel `S`, Zustandsmatrix aus Kap. 6 |
 | Inspektor | Info mit Histogramm, Bewertung (Sterne, Etikett, Stufe, „gemischt“, Auto-Weiter), Schnell-Entwicklung mit `DKValueSlider` (`Views/Inspector/`) |
 | Lupe, Vergleich, Übersicht | Lupe mit Filmstreifen unten (`F`), Info-Einblendung (`I`), Zoom an der Maus, Vorladen der Nachbarn; Vergleich `C` (`⏎` fixiert den Kandidaten, `⌥⏎` tauscht die Stufen), Übersicht `N` (`Views/Compare/`) |
-| Fotobuch | Arbeitsbereich mit Projektwahl, Bändern (`TierBandsView`), Tages-Streifen (`DayStripChart`, Swift Charts), Stapel, Assistent als Inspektor (`PhotobookInspector`), kein modaler Dialog |
+| Fotobuch | Arbeitsbereich mit Projektwahl, Bändern (`TierBandsView`), Tages-Streifen (`DayStripChart`, Swift Charts), Stapel, Einstellungen in der rechten Spalte (`PhotobookInspector`, Expertenmodus), geführter Assistent (`Views/Assistant/`, Kap. 7.3.1), Themen-Regler (`ThemeMixView`, Kap. 7.3.2), kein modaler Dialog |
 | Import | Arbeitsbereich mit Quelle, Raster und Inspektor (`ImportWorkspaceView`, `ImportInspector`, `ImportModel`); der Import läuft im Hintergrund weiter (Statusleiste/`ActivityCenter`, Toast am Ende) |
 | Export | `DKSheet`-basierter Export-Dialog mit **Export-Rezepten** (`ExportRecipes`); Umbenennen/Neue Sammlung als `TextPromptSheet` bzw. `DKSheet`; Bestätigungen als `confirmationDialog` |
 | Hilfe | Help Book aus `docs/Benutzerhandbuch.md` (`scripts/md2help.swift`, `scripts/build-help.sh`), Hilfe-Menü (`HelpCommands`), `HelpAnchor`/`HelpCenter`, ?-Knopf in den `DKSheet`s |
@@ -366,6 +366,20 @@ Layout wie Konzept Kap. 12 (umgesetzt in `Views/Photobook/`). Ergänzungen:
 - Drag & Drop zwischen Bändern = Stufe ändern; Drop-Ziel-Band bekommt `dropTarget`-Fläche.
 - Tages-Streifen: Balkendiagramm aus Swift Charts (`BarMark`, Höhe 64 pt), MH-Anteil als Stufenfarbe im Balken. Klick = Tagesfilter (Chip in der Filterleiste erscheint). **Umgesetzt** als `DayStripChart`.
 - Neu verteilen läuft als Aufgabe im `ActivityCenter`; während der Analyse bleibt die UI bedienbar, Bänder zeigen Lade-Skeleton.
+
+#### 7.3.1 Assistent (seit 1.5.0)
+- Neue Fotobücher und Kalender beginnen mit dem Assistenten (`AssistantView`), solange „Neue Projekte mit Assistent anlegen“ eingeschaltet ist. Er füllt den Arbeitsbereich; die rechte Spalte und die Bänder sind solange nicht zu sehen.
+- Links (200 pt) die Schritte mit Kurzantwort, darunter Analyse-Fortschritt, „Expertenmodus“ und „Abbrechen“. Rechts eine Frage mit Erklärung, „Warum fragt Photo_sort das?“ und ?-Knopf, Inhalt höchstens 640 pt breit. Unten „Zurück“ und „Weiter“ bzw. „Projekt anlegen“ / „Projekt aktualisieren“; ein gesperrter Knopf nennt den Grund.
+- Schritte Fotobuch: Fotos · Zeitraum · Umfang · Themen · Feinheiten · Ergebnis. Kalender: Jahr & Format · Fotos · Umfang · Themen · Ergebnis.
+- Die Analyse läuft nach dem Schritt „Fotos“ im Hintergrund. Gespeichert wird erst am Ende.
+- Keine eigenen Einstellungen: Der Assistent bearbeitet `draft` bzw. `calendarDraft` wie die rechte Spalte (`ProjectAssistant`). „Mit Assistent bearbeiten …“ und „Mit Assistent weiter“ stehen im Projektmenü am Titel.
+- Tasten wirken im Assistenten nicht auf Fotos; nur der Wechsel des Arbeitsbereichs gilt.
+
+#### 7.3.2 Themen-Regler (seit 1.5.0)
+- `ThemeMixView`: eine Zeile je Thema (Menschen, Landschaft, Vögel, Insekten, Andere Tiere, Pflanzen & Blumen, Stadt & Gebäude), Symbol, Regler 0–100 % in 5-%-Schritten, Wert bzw. „auto“, „auto“-Knopf, Zahl in Must Have (gefunden).
+- Ohne festen Anteil zeigt der Regler blass den tatsächlichen Anteil. Zusammen höchstens 100 %. „nur N gefunden“ mit Warnzeichen, wenn der Vorrat nicht reicht.
+- Zwei Formen: schmal in den Inspektoren (Abschnitt „Themen“, anfangs zu), breit im Assistenten.
+- Kontextmenü eines Fotos im Projekt: „Thema“ (auch Mehrfachauswahl, ⌘Z), „Automatisch erkennen“ nach einer eigenen Wahl.
 
 ### 7.4 Arbeitsbereich Import
 - Mitte: Quelle im Raster (`ImportGridView` mit eigenem `LazyVGrid`; **nicht** auf `ThumbCell` umgestellt; Badge `NEU` / `✓ Importiert`).

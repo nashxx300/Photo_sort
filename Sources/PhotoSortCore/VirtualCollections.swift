@@ -154,9 +154,17 @@ public struct CurationGroupSettings: Codable, Equatable, Sendable {
     /// Fotobuch: Ordner in den Quellen, deren Fotos nicht zählen (Standard-Pfade, optional wie `calendar`).
     /// Beim Jahreskalender stehen sie in `CalendarSettings.excludedFolders`.
     public var excludedFolders: [String]?
+    /// Von Hand gewählte Themen: Dateipfad → `PhotoTheme.rawValue` (optional wie `calendar`). Lesen über `themeOverrides`.
+    private var themes: [String: String]?
+    /// Von Hand gewählte Themen je Dateipfad (Fotobuch und Kalender).
+    public var themeOverrides: [String: PhotoTheme] {
+        get { (themes ?? [:]).compactMapValues(PhotoTheme.init) }
+        set { themes = newValue.isEmpty ? nil : newValue.mapValues(\.rawValue) }
+    }
 
     public init(folders: [URL], options: CurationOptions, skipSessionTrashAndOutput: Bool = true, calendar: CalendarSettings? = nil,
-                excludedFolders: [URL] = []) {
+                excludedFolders: [URL] = [], themeOverrides: [String: PhotoTheme] = [:]) {
+        self.themes = themeOverrides.isEmpty ? nil : themeOverrides.mapValues(\.rawValue)
         self.calendar = calendar
         self.excludedFolders = excludedFolders.isEmpty ? nil : excludedFolders.map { $0.standardizedFileURL.path }
         self.folders = folders.map { $0.standardizedFileURL.path }
@@ -461,12 +469,13 @@ public struct VirtualCollectionStore: Codable, Equatable, Sendable {
 
     public func isCalendar(group: String) -> Bool { groupSettings?[group]?.calendar != nil }
 
-    /// Führt Pfade in Kalenderprojekten und in Fotobüchern mit ausgeschlossenen Ordnern nach. Die Quellordner gehören dazu,
+    /// Führt Pfade in Kalenderprojekten und in Fotobüchern mit ausgeschlossenen Ordnern nach, dazu von Hand gewählte Themen. Die Quellordner gehören dazu,
     /// weil `allFinishedFolders` und `excludedFolders` sich auf sie beziehen.
     private mutating func remapSettings(_ map: (String) -> String) {
         groupSettings = groupSettings?.mapValues { settings in
-            guard settings.calendar != nil || settings.excludedFolders != nil else { return settings }
             var s = settings
+            s.themeOverrides = Dictionary(s.themeOverrides.map { (map($0.key), $0.value) }, uniquingKeysWith: { a, _ in a })
+            guard s.calendar != nil || s.excludedFolders != nil else { return s }
             s.folders = s.folders.map(map)
             s.excludedFolders = s.excludedFolders?.map(map)
             guard var cal = s.calendar else { return s }

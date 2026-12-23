@@ -124,7 +124,7 @@ public final class BrowserModel {
     public var scanning = false
     public var importedURLs: Set<URL> = []
     public var activeTotalBytes: Int64?
-    public var status = L("Sitzung, Karte oder Ordner zum Sichten öffnen")
+    public var status = L("Session, Karte oder Ordner zum Sichten öffnen")
 
     // MARK: Einstellungen & Entwicklung
 
@@ -600,7 +600,7 @@ public final class BrowserModel {
             UTType(filenameExtension: CaptureOne.databaseExtension) ?? .data,
             .folder,
         ]
-        p.message = L("Sitzung (.lpsession, Capture One .cosessiondb oder Sitzungsordner) wählen")
+        p.message = L("Session (.lpsession, Capture One .cosessiondb oder Session-Ordner) wählen")
         if let root = session?.root { p.directoryURL = root.deletingLastPathComponent() }
         if p.runModal() == .OK, let u = p.url {
             openSession(at: u)
@@ -815,7 +815,7 @@ public final class BrowserModel {
             guard let s = activeSess else { scanning = false; finishLoadActivity(activityID); return }
             folder = s.url(.capture)
             cardRatings = nil
-            status = L("Lade alle Bilder der Sitzung …")
+            status = L("Lade alle Bilder der Session …")
             loadTask = Task.detached(priority: .userInitiated) {
                 let known = Self.fillingFromCache(Self.addingVariants(Library.fastStubs(for: s.allImages()), variants))
                 guard !Task.isCancelled else { return }
@@ -1028,7 +1028,8 @@ public final class BrowserModel {
             self.importedURLs = imported
         }
         self.scanning = false
-        if let first = self.visiblePhotos.first {
+        // Im Assistenten sieht man die Fotos nicht: Menübefehle sollen keines davon treffen.
+        if let first = self.visiblePhotos.first, photobook.assistant == nil {
             selection.select(only: first.url)
         }
         self.status = L("\(scanned.count) Aufnahmen geladen")

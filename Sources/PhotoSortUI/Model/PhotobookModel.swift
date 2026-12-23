@@ -50,7 +50,7 @@ public final class PhotobookModel {
     @ObservationIgnored var baseOptions = CurationOptions()
     @ObservationIgnored private var suppressDraftChange = false
     /// Zuletzt von selbst gesetzte Zielgrößen eines neuen Projekts.
-    @ObservationIgnored private var automaticTargets = PhotobookSettingsDraft.Targets.standard
+    @ObservationIgnored private(set) var automaticTargets = PhotobookSettingsDraft.Targets.standard
     public var draft = PhotobookSettingsDraft() {
         didSet {
             guard !suppressDraftChange, !isCalendar, draft != oldValue else { return }
@@ -59,7 +59,7 @@ public final class PhotobookModel {
                 rescanSources()
             }
             // Ohne offenen Vorschlag gilt ein neues Must-Have-Ziel sofort, auch für den geführten Durchgang.
-            if draft.mustHaveTarget != oldValue.mustHaveTarget, pendingTiers == nil, let g = selectedGroup {
+            if draft.mustHaveTarget != oldValue.mustHaveTarget, pendingTiers == nil, assistant == nil, let g = selectedGroup {
                 browser.setMustHaveTarget(draft.mustHaveTarget, forGroup: g)
             }
             draftDidChange()
@@ -74,6 +74,15 @@ public final class PhotobookModel {
     public private(set) var photosWithoutDate = 0
     @ObservationIgnored private var sourceByName: [String: URL] = [:]
     public internal(set) var sourceCounts: [URL: Int] = [:]
+
+    // MARK: Assistent (Logik in `ProjectAssistant.swift`)
+
+    /// `nil` = Expertenmodus.
+    public internal(set) var assistant: ProjectAssistant?
+    @ObservationIgnored var assistantPreference = AssistantPreference.standard
+    /// Gerade mit dem Assistenten gespeichert: einmalig „So geht es weiter“.
+    var assistantFinishedGroup: String?
+    var proposalInputs: ProposalInputs?
 
     // MARK: Jahreskalender (Logik in `PhotobookModel+Calendar.swift`)
 
@@ -119,7 +128,20 @@ public final class PhotobookModel {
     /// Fotos/s, Restzeit und Cache-Treffer der laufenden Analyse (`nil` = keine Analyse).
     public private(set) var analysisProgress: AnalysisProgressInfo?
     /// Datensätze der letzten Analyse (Zwischenspeicher für schnelles Umverteilen).
-    public private(set) var records: [PhotoCurationRecord] = []
+    public private(set) var records: [PhotoCurationRecord] = [] {
+        didSet { recordThemes = nil; themeRevision &+= 1 }
+    }
+    // Themen (Logik in `PhotobookModel+Themes.swift`)
+    /// Von Hand gewählte Themen eines neuen Projekts; beim gespeicherten stehen sie in den Einstellungen.
+    var draftThemeOverrides: [String: PhotoTheme] = [:]
+    @ObservationIgnored var themeDraftID = UUID()
+    /// Aus der Bilderkennung bzw. dem Zwischenspeicher, je Dateipfad (nur Kalender).
+    var calendarThemes: [String: PhotoTheme] = [:] {
+        didSet { themeRevision &+= 1 }
+    }
+    @ObservationIgnored var themeRevision = 0
+    @ObservationIgnored var recordThemes: [String: PhotoTheme]?
+    @ObservationIgnored var themeSummaryCache: (key: ThemeSummaryKey, summary: ThemeSummary)?
     @ObservationIgnored private(set) var recordsKey: AnalysisKey?
     public private(set) var result: CurationResult?
     /// Tages-Schlüssel je Foto (für Tagesfilter und Tages-Streifen).
@@ -133,7 +155,10 @@ public final class PhotobookModel {
     @ObservationIgnored var redistributeTask: Task<Void, Never>?
     @ObservationIgnored private var redistributeGeneration = 0
     /// Anzahl echter Bildanalysen (Tests prüfen, dass Umverteilen keine auslöst).
-    @ObservationIgnored private(set) var analysisRuns = 0
+    @ObservationIgnored var analysisRuns = 0
+    /// Eingaben der laufenden Analyse und ob ihr Ergebnis als Vorschlag gilt.
+    @ObservationIgnored private(set) var runningKey: AnalysisKey?
+    @ObservationIgnored var adoptsRunningResult = false
 
     @ObservationIgnored var scanner: Scanner = { dirs, recursive, noVideos, skip in
         await Task.detached(priority: .userInitiated) {
@@ -181,7 +206,8 @@ public final class PhotobookModel {
             folders: folders.map { $0.standardizedFileURL.path }.sorted(), excluded: photobookExcluded.map(\.path),
             recursive: draft.includeSubfolders, excludeVideos: draft.excludeVideos,
             skipTrashAndOutput: skipSessionTrashAndOutput,
-            faces: draft.preferFaces, featurePrint: draft.clusterSimilarMotifs
+            // Im Assistenten gleich vollständig: Umschalten darf dort keine neue Analyse verlangen.
+            faces: draft.preferFaces || assistant != nil, featurePrint: draft.clusterSimilarMotifs || assistant != nil
         )
     }
 
@@ -258,6 +284,7 @@ public final class PhotobookModel {
 
     /// Neues Projekt: Ordner der aktiven Quelle vorschlagen, Standard-Einstellungen.
     public func startNewProject() {
+        abandonAssistant()
         commitCalendarName()
         resetProjectState()
         isDrafting = true
@@ -270,6 +297,7 @@ public final class PhotobookModel {
         refreshSources()
         rescanSources()
         loadSuggestedFolders()
+        if assistantPreference.isOn() { beginAssistant() }
     }
 
     /// Bestehendes Projekt öffnen (Bearbeiten-Modus wie im Assistenten): gespeicherte Ordner und Einstellungen,
@@ -277,6 +305,7 @@ public final class PhotobookModel {
     public func openProject(_ group: String) {
         // Ein noch offener neuer Name des Kalenders gilt; wird derselbe Kalender geöffnet, unter dem neuen Namen.
         let isSame = group == selectedGroup
+        abandonAssistant()
         commitCalendarName()
         let group = isSame ? selectedGroup ?? group : group
         if browser.collectionStore.isCalendar(group: group) { openCalendar(group); return }
@@ -320,11 +349,15 @@ public final class PhotobookModel {
     }
 
     public func closeProject() {
+        abandonAssistant()
         commitCalendarName()
         resetProjectState()
     }
 
     func resetProjectState() {
+        assistant = nil
+        assistantFinishedGroup = nil
+        proposalInputs = nil
         showsPhotoPanel = false
         cancelAnalysis()
         redistributeTask?.cancel()
@@ -347,7 +380,16 @@ public final class PhotobookModel {
         photoDateBounds = nil
         photosWithoutDate = 0
         projectName = ""
+        draftThemeOverrides = [:]
+        themeDraftID = UUID()
         resetCalendarState()
+    }
+
+    func setAutomaticTargets(_ t: PhotobookSettingsDraft.Targets) {
+        automaticTargets = t
+        suppressDraftChange = true
+        draft.targets = t
+        suppressDraftChange = false
     }
 
     private func setDraft(_ d: PhotobookSettingsDraft) {
@@ -500,20 +542,19 @@ public final class PhotobookModel {
 
     private func adopt(_ scan: SourceScan, folders dirs: [URL], excluded: [String]) {
         guard !isCalendar, folders == dirs, photobookExcluded.map(\.path) == excluded else { return }
+        let previousCount = draft.photoCount
         sourceCounts = scan.counts
         photobookFolderCounts = scan.folderCounts
         refreshSources()
         fitTargetsOfNewProject()
+        assistant?.photoCountDidChange(from: previousCount)
     }
 
     /// Neues Projekt: Zielgrößen folgen der Fotozahl, bis der Benutzer sie selbst ändert.
     private func fitTargetsOfNewProject() {
         guard isDrafting, selectedGroup == nil, draft.photoCount > 0, draft.targets == automaticTargets else { return }
-        let fitting = PhotobookSettingsDraft.Targets.fitting(photoCount: draft.photoCount)
-        automaticTargets = fitting
-        suppressDraftChange = true
-        draft.targets = fitting
-        suppressDraftChange = false
+        let n = draft.photoCount
+        setAutomaticTargets(assistant == nil ? .fitting(photoCount: n) : BookSize.suggested(photoCount: n).targets(photoCount: n))
     }
 
     // MARK: - Analyse
@@ -540,6 +581,8 @@ public final class PhotobookModel {
         let dirs = folders, d = draft, skip = skipSessionTrashAndOutput, excluded = photobookExcluded.map(\.path)
         let scanner = self.scanner, analyzer = self.analyzer
         isAnalyzing = true
+        runningKey = key
+        adoptsRunningResult = adoptResult
         analysisProgress = nil
         let id = browser.activity.begin(title: L("Fotobuch „\(title)“ analysieren"), progress: 0) { [weak self] in
             self?.cancelAnalysis(notifyActivity: false)
@@ -553,7 +596,7 @@ public final class PhotobookModel {
                 let scan = await Self.without(excluded, in: scanner(dirs, d.includeSubfolders, d.excludeVideos, skip))
                 guard !Task.isCancelled else { return }
                 let started = Date()
-                recs = await analyzer(scan.urls, d.preferFaces, d.clusterSimilarMotifs) { done, total, hits in
+                recs = await analyzer(scan.urls, key.faces, key.featurePrint) { done, total, hits in
                     guard total > 0 else { return }
                     let info = AnalysisProgressInfo(done: done, total: total, cacheHits: hits,
                                                     elapsed: Date().timeIntervalSince(started))
@@ -567,11 +610,19 @@ public final class PhotobookModel {
                 self?.analysisRuns += 1
             }
             guard let self else { return }
-            let out = await Self.compute(records: recs, options: self.options)
+            var inputs = ProposalInputs(options: self.options, themes: self.themeOverrides)
+            var out = await Self.compute(records: recs, options: inputs.options, themes: inputs.themes)
+            // Während der Analyse Geändertes (`draftDidChange` verteilt dann nicht) kommt so noch an.
+            while !Task.isCancelled, inputs != ProposalInputs(options: self.options, themes: self.themeOverrides) {
+                inputs = ProposalInputs(options: self.options, themes: self.themeOverrides)
+                out = await Self.compute(records: recs, options: inputs.options, themes: inputs.themes)
+            }
             guard !Task.isCancelled else { return }
             if !reuse { self.records = recs; self.recordsKey = key }
             self.adoptDateBounds()
-            self.finishAnalysis(out, adopt: adoptResult)
+            let adopt = self.adoptsRunningResult
+            if adopt { self.proposalInputs = ProposalInputs(options: self.options, themes: inputs.themes) }
+            self.finishAnalysis(out, adopt: adopt)
         }
     }
 
@@ -629,9 +680,10 @@ public final class PhotobookModel {
         browser.status = L("Fotobuch „\(title)“: \(n(.mustHave)) Must Have · \(n(.nice)) Nice · \(n(.additional)) Additional")
     }
 
-    nonisolated static func compute(records: [PhotoCurationRecord], options: CurationOptions) async -> Computed {
+    nonisolated static func compute(records: [PhotoCurationRecord], options: CurationOptions,
+                                    themes: [String: PhotoTheme] = [:]) async -> Computed {
         await Task.detached(priority: .userInitiated) {
-            let r = CurationEngine.curate(records: records, options: options)
+            let r = CurationEngine.curate(records: applying(themes, to: records), options: options)
             var keys: [URL: String] = [:]
             var stars: [URL: Int] = [:]
             keys.reserveCapacity(records.count)
@@ -672,24 +724,27 @@ public final class PhotobookModel {
         }
     }
 
-    private func draftDidChange() {
+    func draftDidChange() {
         // Live-Umverteilen nur, solange ein Vorschlag angezeigt wird und keine neue Bildanalyse nötig ist.
         guard pendingTiers != nil, !isAnalyzing, canRedistributeWithoutAnalysis else { return }
         scheduleRedistribute(adopt: true)
     }
 
-    private func scheduleRedistribute(adopt: Bool) {
+    func scheduleRedistribute(adopt: Bool) {
         redistributeTask?.cancel()
         redistributeGeneration += 1
         let generation = redistributeGeneration
-        let recs = records, opts = options
+        let recs = records, opts = options, themes = themeOverrides
         redistributeTask = Task { [weak self] in
-            let out = await Self.compute(records: recs, options: opts)
+            let out = await Self.compute(records: recs, options: opts, themes: themes)
             guard let self, !Task.isCancelled, generation == self.redistributeGeneration else { return }
             self.result = out.result
             self.dayKeys = out.dayKeys
             self.recordStars = out.stars
-            if adopt { self.pendingTiers = out.result.tiers }
+            if adopt {
+                self.proposalInputs = ProposalInputs(options: opts, themes: themes)
+                self.pendingTiers = out.result.tiers
+            }
         }
     }
 
@@ -800,7 +855,7 @@ public final class PhotobookModel {
         if isCalendar { commitCalendar(); return }
         guard createDisabledReason == nil, let tiers = pendingTiers else { return }
         let settings = CurationGroupSettings(folders: folders, options: options, skipSessionTrashAndOutput: skipSessionTrashAndOutput,
-                                             excludedFolders: photobookExcluded)
+                                             excludedFolders: photobookExcluded, themeOverrides: themeOverrides)
         let created = browser.curation.createCollections(
             editingGroup: selectedGroup, projectName: title, tiers: tiers,
             replaceExisting: true, settings: settings, openMustHaveTab: false

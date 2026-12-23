@@ -12,6 +12,7 @@ public enum CalendarEngine {
         let month: Int
         let stars: Int
         let featurePrint: Data?
+        let theme: PhotoTheme
         let score: Double
         /// Wie `score`, aber für das ganzseitige Titelbild: Dort zählen auch Ausrichtung und volle Druckgröße.
         let titleScore: Double
@@ -27,24 +28,38 @@ public enum CalendarEngine {
     ///   Fotos. Leere Monate werden nicht mit Fotos aus anderen aufgefüllt.
     /// - Der Zeitraum in `options` gilt hier nicht, das Jahr filtert schon die Suche. Sterne kommen vom `FinishedPhoto`.
     /// - Fotos ohne Analyse-Datensatz zählen mit mittleren Werten.
+    /// - Anteile je Thema gelten über die ganze Stufe. 5★, belegte Monate und die Mindestzahl je Monat gehen vor.
     public static func propose(photos: [FinishedPhoto], records: [PhotoCurationRecord], options: CurationOptions,
                                paper: CalendarPaper, calendar: Calendar = .current) -> CalendarProposal {
-        let metrics = Dictionary(records.map { ($0.url.path, $0.metrics) }, uniquingKeysWith: { first, _ in first })
+        let analyzed = Dictionary(records.map { ($0.url.path, $0) }, uniquingKeysWith: { first, _ in first })
         var seen = Set<String>()
         let items = photos
-            .compactMap { item($0, metrics: metrics, options: options, paper: paper, calendar: calendar) }
+            .compactMap { item($0, records: analyzed, options: options, paper: paper, calendar: calendar) }
             .filter { seen.insert($0.path).inserted }
             .sorted(by: chronological)
 
         var pool = items.filter { !$0.toRest }.sorted(by: better)
         var mustHave: [Item] = []
         var slots: [Int: [String]] = [:]
+        var themes: ThemeQuota?
         func take(_ it: Item, slot: Int) {
+            themes?.take(it.theme)
             mustHave.append(it)
             pool.removeAll { $0.path == it.path }
             slots[slot, default: []].append(it.path)
         }
         func isFresh(_ it: Item) -> Bool { !mustHave.contains { similar($0, it, options) } }
+        /// 0 % = „möglichst nicht“.
+        func isUnwanted(_ it: Item) -> Bool { options.themeShares.percent(it.theme) == 0 }
+        /// Das beste neue Motiv, das in seinen Anteil passt; sonst nach `fallbackRanks`. Ähnliches nur, wenn nichts neu ist.
+        func preferred(_ open: [Item]) -> Item? {
+            guard let quota = themes else { return open.first(where: isFresh) ?? open.first }
+            let fresh = open.filter(isFresh)
+            let choice = fresh.isEmpty ? open : fresh
+            // `min` nimmt bei Gleichstand das erste, also das bessere Foto.
+            return choice.first { quota.fits($0.theme) }
+                ?? choice.min { quota.fallbackRank($0.theme) < quota.fallbackRank($1.theme) }
+        }
 
         // Monate: Reicht die Obergrenze nicht für alle, zählen die mit den besten Fotos.
         let limit = max(0, options.mustHaveCount)
@@ -58,13 +73,19 @@ public enum CalendarEngine {
                 if x[0].isTop != y[0].isTop { return x[0].isTop }
                 return x.count != y.count ? x.count < y.count : a < b
             }
+        // Anteile beziehen sich auf das, was Must Have höchstens fassen kann: leere und dünne Monate zählen nicht mit.
+        let inMonths = byMonth.values.reduce(0) { $0 + min($1.count, CalendarSlot.photosPerMonth.upperBound) }
+        themes = ThemeQuota(options.themeShares, size: min(limit, inMonths + (pool.count > inMonths ? 1 : 0)))
         for m in months {
-            // Gibt es nur Ähnliches, ist das besser als ein leeres Feld.
-            take(byMonth[m]!.first(where: isFresh) ?? byMonth[m]![0], slot: m)
+            // Gibt es nur Ähnliches, ist das besser als ein leeres Feld. 5★ gehen den Anteilen vor.
+            let open = byMonth[m]!
+            take(open.first { $0.isTop && isFresh($0) } ?? preferred(open) ?? open[0], slot: m)
         }
         // Titelbild: nur ein Motiv, das nicht schon in einem Monat vorkommt.
         if mustHave.count < limit {
-            let title = pool.filter(isFresh).min { a, b in
+            let fresh = pool.filter(isFresh), wanted = fresh.filter { !isUnwanted($0) }
+            let fitting = wanted.filter { $0.isTop || themes?.fits($0.theme) ?? true }
+            let title = ([fitting, wanted].first { !$0.isEmpty } ?? fresh).min { a, b in
                 if a.isTop != b.isTop { return a.isTop }
                 return a.titleScore != b.titleScore ? a.titleScore > b.titleScore : better(a, b)
             }
@@ -74,13 +95,24 @@ public enum CalendarEngine {
         for _ in 1..<CalendarSlot.photosPerMonth.lowerBound {
             for m in months where mustHave.count < limit {
                 let open = pool.filter { $0.month == m }
-                if let next = open.first(where: isFresh) ?? open.first { take(next, slot: m) }
+                if let next = preferred(open) { take(next, slot: m) }
             }
         }
         // Dann die besten übrigen. Was jetzt schon zu ähnlich ist, bleibt es: Ein Durchgang genügt.
-        for it in pool where mustHave.count < limit && it.month > 0 {
-            if slots[it.month, default: []].count < CalendarSlot.photosPerMonth.upperBound, isFresh(it) { take(it, slot: it.month) }
+        func fillUp(_ accepts: (Item) -> Bool) {
+            for it in pool where mustHave.count < limit && it.month > 0 {
+                if slots[it.month, default: []].count < CalendarSlot.photosPerMonth.upperBound, accepts(it), isFresh(it) {
+                    take(it, slot: it.month)
+                }
+            }
         }
+        if themes != nil {
+            // Gesetzte Themen zuerst: Sonst belegen die übrigen die höchstens sechs Plätze ihrer Monate.
+            fillUp { $0.isTop || themes!.hasOwnPlace($0.theme) }
+            fillUp { themes!.fits($0.theme) }
+            for level in ThemeQuota.fallbackRanks { fillUp { themes!.fallbackRank($0.theme) == level } }
+        }
+        fillUp { _ in true }
 
         let nice = spread(&pool, count: options.niceCount, options: options)
         let additional = spread(&pool, count: options.additionalCount, options: options)
@@ -98,10 +130,11 @@ public enum CalendarEngine {
         ], slots: slots)
     }
 
-    private static func item(_ photo: FinishedPhoto, metrics: [String: PhotoAnalysisMetrics], options: CurationOptions,
+    private static func item(_ photo: FinishedPhoto, records: [String: PhotoCurationRecord], options: CurationOptions,
                              paper: CalendarPaper, calendar: Calendar) -> Item? {
         guard let path = photo.displayPath else { return nil }
-        let m = metrics[path] ?? PhotoAnalysisMetrics()
+        let record = records[path]
+        let m = record?.metrics ?? PhotoAnalysisMetrics()
         // Nur die Aufnahmezeit zählt; das Dateidatum ist meist der Tag der Ausgabe.
         let date = photo.hasEXIFDate ? photo.date : nil
         // Reihen-Sterne (2★/4★) sind bei fertigen Fotos kein Nachteil: werten wie 3★.
@@ -122,7 +155,8 @@ public enum CalendarEngine {
         let rejected = options.respectRatings && CurationOptions.isRejectRating(photo.stars)
         let utility = options.utilityToRest && m.isUtility && !(options.respectRatings && photo.stars >= 2)
         return Item(path: path, date: date, month: date.map { calendar.component(.month, from: $0) } ?? 0,
-                    stars: photo.stars, featurePrint: m.featurePrintData, score: score, titleScore: titleScore,
+                    stars: photo.stars, featurePrint: m.featurePrintData, theme: record?.theme ?? .other,
+                    score: score, titleScore: titleScore,
                     isTop: options.respectRatings && photo.stars >= 5, toRest: rejected || utility)
     }
 
@@ -155,16 +189,28 @@ public enum CalendarEngine {
         var chosen: [Item] = []
         var taken = Set<String>()
         var perMonth: [Int: Int] = [:]
+        var themes = ThemeQuota(options.themeShares, size: count)
+        // Ohne Anteile ein Durchgang über alles; sonst zuerst, was in seinen Anteil passt, dann nach `fallbackRanks`.
+        let levels: [Int?] = themes == nil ? [nil] : [nil] + ThemeQuota.fallbackRanks.map { $0 }
         for avoidSimilar in [true, false] {
-            var open = pool.filter { !taken.contains($0.path) }
-            // `min` nimmt bei Gleichstand das erste, also das bessere Foto.
-            while chosen.count < count,
-                  let i = open.indices.min(by: { perMonth[open[$0].month, default: 0] < perMonth[open[$1].month, default: 0] }) {
-                let it = open.remove(at: i)
-                if avoidSimilar, chosen.contains(where: { similar($0, it, options) }) { continue }
-                perMonth[it.month, default: 0] += 1
-                chosen.append(it)
-                taken.insert(it.path)
+            for level in levels {
+                func accepts(_ it: Item) -> Bool {
+                    guard let themes else { return true }
+                    return level.map { themes.fallbackRank(it.theme) == $0 } ?? themes.fits(it.theme)
+                }
+                var open = pool.filter { !taken.contains($0.path) && accepts($0) }
+                // `min` nimmt bei Gleichstand das erste, also das bessere Foto.
+                while chosen.count < count,
+                      let i = open.indices.min(by: { perMonth[open[$0].month, default: 0] < perMonth[open[$1].month, default: 0] }) {
+                    let it = open.remove(at: i)
+                    if avoidSimilar, chosen.contains(where: { similar($0, it, options) }) { continue }
+                    perMonth[it.month, default: 0] += 1
+                    chosen.append(it)
+                    taken.insert(it.path)
+                    themes?.take(it.theme)
+                    // Ist der Anteil dieses Themas voll, fällt der Rest davon aus diesem Durchgang.
+                    if !accepts(it) { open.removeAll { !accepts($0) } }
+                }
             }
         }
         pool.removeAll { taken.contains($0.path) }

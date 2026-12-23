@@ -26,4 +26,5 @@ public enum HelpAnchor: String, CaseIterable, Sendable {
     case erscheinungsbild = "erscheinungsbild"
     case jahreskalender = "jahreskalender"
     case kalenderAusgabe = "kalender-ausgabe"
+    case themen = "themen"
 }

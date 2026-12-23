@@ -24,7 +24,8 @@ extension PhotobookSettingsDraft {
             respectRatings: o.respectRatings,
             preferFaces: o.preferFaces,
             utilityToRest: o.utilityToRest,
-            preferRAWOverJPEG: o.preferRAWOverJPEG
+            preferRAWOverJPEG: o.preferRAWOverJPEG,
+            themeShares: o.themeShares
         )
     }
 
@@ -49,6 +50,7 @@ extension PhotobookSettingsDraft {
         o.preferFaces = preferFaces
         o.utilityToRest = utilityToRest
         o.preferRAWOverJPEG = preferRAWOverJPEG
+        o.themeShares = themeShares
         return o
     }
 }

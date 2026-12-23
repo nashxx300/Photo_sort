@@ -251,6 +251,8 @@ public struct ImportGridView: View {
     @Binding public var fileTypes: SessionImport.FileTypes
     @Binding public var starsFilter: Set<Int>
     @Binding public var onlyNew: Bool
+    /// Wirksame Sterne je Aufnahme; fehlt eine, gelten Sichten oder Kamera.
+    private let ratings: [URL: Int]
 
     @State private var thumbSize: Double = 130
     @State private var lastFocusedIndex: Int?
@@ -273,8 +275,10 @@ public struct ImportGridView: View {
         cardRatings: CardRatings?,
         fileTypes: Binding<SessionImport.FileTypes>,
         starsFilter: Binding<Set<Int>>,
-        onlyNew: Binding<Bool>
+        onlyNew: Binding<Bool>,
+        ratings: [URL: Int] = [:]
     ) {
+        self.ratings = ratings
         self.photos = photos
         self._selectedURLs = selectedURLs
         self.alreadyImportedURLs = alreadyImportedURLs
@@ -362,6 +366,25 @@ public struct ImportGridView: View {
         photos.filter { alreadyImportedURLs.contains($0.url) && selectedURLs.contains($0.url) }.map(\.url)
     }
 
+    private var effectiveRatings: [URL: Int] {
+        Dictionary(photos.map { ($0.url, rating(for: $0)) }, uniquingKeysWith: { a, _ in a })
+    }
+
+    private var newStatus: ImportRules.NewStatus {
+        ImportRules.newStatus(photos, selected: selectedURLs, imported: alreadyImportedURLs, ratings: effectiveRatings,
+                              stars: starsFilter, fileTypes: fileTypes)
+    }
+
+    /// Warum das Raster leer ist: Lässt schon der Importfilter (Sterne, Dateityp) nichts durch, sagt die Meldung das.
+    private var emptyGridReason: String {
+        let all = ImportRules.counts(photos, selected: Set(photos.map(\.url)), imported: [], ratings: effectiveRatings,
+                                     stars: starsFilter, fileTypes: fileTypes)
+        if all.passing > 0 { return L("Keine Aufnahmen entsprechen dem aktuellen Filter") }
+        if all.wrongStars == 0 { return L("Keine Aufnahme passt zum Dateityp „\(fileTypes.title)“.") }
+        if starsFilter.isEmpty { return L("Bei den Sternen ist nichts gewählt.") }
+        return L("Keine Aufnahme passt zum Sterne-Filter (\(ImportRules.starsText(starsFilter))).")
+    }
+
     // MARK: - Kombinierte Filterung
 
     private var hasActiveLocalFilter: Bool {
@@ -378,10 +401,7 @@ public struct ImportGridView: View {
         return photos.filter { p in
             guard fileTypes.accepts(p.url) else { return false }
 
-            let r = rating(for: p)
-            if !(p.isVideo && r == 0 && !starsFilter.isEmpty) {
-                guard starsFilter.contains(r) else { return false }
-            }
+            guard ImportRules.passesStars(isVideo: p.isVideo, rating: rating(for: p), stars: starsFilter) else { return false }
 
             let isImp = alreadyImportedURLs.contains(p.url)
             let isSel = selectedURLs.contains(p.url)
@@ -433,6 +453,7 @@ public struct ImportGridView: View {
     }
 
     private func rating(for p: PhotoInfo) -> Int {
+        if let r = ratings[p.url] { return r }
         if let lookup = cardRatings?.lookup, let r = lookup(p) { return r }
         return p.embeddedRating ?? 0
     }
@@ -525,14 +546,24 @@ public struct ImportGridView: View {
                     .controlSize(.mini)
                     .help("Alle \(openNew.count) noch offenen neuen Aufnahmen zur Auswahl hinzufügen")
                 }
-            } else if !photos.isEmpty && totalNewCount > 0 {
-                Label("Alle neuen ausgewählt", systemImage: "checkmark.seal.fill")
-                    .font(DK.Font.micro)
-                    .foregroundStyle(DK.Feedback.success)
-            } else if !photos.isEmpty && totalNewCount == 0 {
-                Label("Alles bereits importiert", systemImage: "checkmark.circle.fill")
-                    .font(DK.Font.micro)
-                    .foregroundStyle(DK.Feedback.success)
+            } else {
+                switch newStatus {
+                case .filtered(let n):
+                    Label(n == 1 ? L("1 ausgewählte fällt durch den Filter") : L("\(n) ausgewählte fallen durch den Filter"),
+                          systemImage: "exclamationmark.triangle.fill")
+                        .font(DK.Font.micro)
+                        .foregroundStyle(DK.Feedback.warning)
+                case .allSelected:
+                    Label("Alle neuen ausgewählt", systemImage: "checkmark.seal.fill")
+                        .font(DK.Font.micro)
+                        .foregroundStyle(DK.Feedback.success)
+                case .allImported:
+                    Label("Alles bereits importiert", systemImage: "checkmark.circle.fill")
+                        .font(DK.Font.micro)
+                        .foregroundStyle(DK.Feedback.success)
+                case .none, .open:
+                    EmptyView()
+                }
             }
 
             let selImp = selectedImportedURLs
@@ -692,47 +723,36 @@ public struct ImportGridView: View {
 
     private var selectionBar: some View {
         HStack(spacing: 6) {
-            Button("Gefilterte") {
-                selectedURLs = Set(visiblePhotos.map(\.url))
+            Menu("Auswählen") {
+                Button("Nur die angezeigten", action: selectVisible)
+                    .keyboardShortcut("a", modifiers: .command)
+                Button("Angezeigte hinzufügen") {
+                    selectedURLs.formUnion(visiblePhotos.map(\.url))
+                }
+                Button("Angezeigte abziehen") {
+                    selectedURLs.subtract(visiblePhotos.map(\.url))
+                }
+                Button("Nur die neuen angezeigten") {
+                    selectedURLs = Set(visiblePhotos.map(\.url).filter { !alreadyImportedURLs.contains($0) })
+                }
+                Button("Angezeigte umkehren") {
+                    selectedURLs.formSymmetricDifference(visiblePhotos.map(\.url))
+                }
+                Divider()
+                Button("Keine") {
+                    selectedURLs.removeAll()
+                }
             }
             .controlSize(.small)
-            .keyboardShortcut("a", modifiers: .command)
-            .help("Auswahl durch alle aktuell angezeigten \(visiblePhotos.count) Aufnahmen ersetzen")
-
-            Button("+ Hinzufügen") {
-                selectedURLs.formUnion(visiblePhotos.map(\.url))
+            .fixedSize()
+            .help("Auswahl ersetzen, ergänzen, abziehen oder umkehren; ⌘A wählt nur die angezeigten")
+            // ⌘A gilt auch bei geschlossenem Menü.
+            .background {
+                Button("", action: selectVisible)
+                    .keyboardShortcut("a", modifiers: .command)
+                    .opacity(0)
+                    .accessibilityHidden(true)
             }
-            .controlSize(.small)
-            .help("Aktuell angezeigte Aufnahmen zur bestehenden Auswahl hinzufügen (zum Kombinieren)")
-
-            Button("− Abziehen") {
-                selectedURLs.subtract(visiblePhotos.map(\.url))
-            }
-            .controlSize(.small)
-            .help("Aktuell angezeigte Aufnahmen aus der Auswahl entfernen")
-
-            Button("Nur neue") {
-                let unimported = visiblePhotos.filter { !alreadyImportedURLs.contains($0.url) }.map(\.url)
-                selectedURLs = Set(unimported)
-            }
-            .controlSize(.small)
-            .help("Alle noch nicht importierten unter den angezeigten Aufnahmen auswählen")
-
-            Button("Umkehren") {
-                let visible = Set(visiblePhotos.map(\.url))
-                let currentlySelected = visible.intersection(selectedURLs)
-                let currentlyUnselected = visible.subtracting(selectedURLs)
-                selectedURLs.subtract(currentlySelected)
-                selectedURLs.formUnion(currentlyUnselected)
-            }
-            .controlSize(.small)
-            .help("Auswahl innerhalb der angezeigten Aufnahmen umkehren")
-
-            Button("Keine") {
-                selectedURLs.removeAll()
-            }
-            .controlSize(.small)
-            .help(Tip.Import.selectNone)
 
             Divider().frame(height: 16)
 
@@ -760,6 +780,10 @@ public struct ImportGridView: View {
         .background(.bar)
     }
 
+    private func selectVisible() {
+        selectedURLs = Set(visiblePhotos.map(\.url))
+    }
+
     // MARK: - Raster-Inhalt
 
     @ViewBuilder private var gridContent: some View {
@@ -781,10 +805,12 @@ public struct ImportGridView: View {
                 Image(systemName: "line.3.horizontal.decrease.circle")
                     .font(.largeTitle)
                     .foregroundStyle(DK.Text.tertiary)
-                Text("Keine Aufnahmen entsprechen dem aktuellen Filter")
+                Text(emptyGridReason)
                     .font(DK.Font.meta)
                     .foregroundStyle(DK.Text.secondary)
-                Button("Filter zurücksetzen", action: resetFilters)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, DK.Space.l)
+                Button("Alle zeigen", action: resetFilters)
                     .controlSize(.small)
                 Spacer()
             }

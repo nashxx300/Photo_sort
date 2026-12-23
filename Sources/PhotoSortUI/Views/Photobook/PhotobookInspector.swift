@@ -34,6 +34,8 @@ public struct PhotobookSettingsDraft: Equatable, Sendable {
     public var preferFaces: Bool
     public var utilityToRest: Bool
     public var preferRAWOverJPEG: Bool
+    // Themen
+    public var themeShares: ThemeShares
 
     public init(sources: [Source] = [], includeSubfolders: Bool = true, excludeVideos: Bool = true,
                 limitToDateRange: Bool = false, dateRangeStart: Date = .now, dateRangeEnd: Date = .now,
@@ -41,7 +43,8 @@ public struct PhotobookSettingsDraft: Equatable, Sendable {
                 mustHaveTarget: Int = 80, niceTarget: Int = 150, additionalTarget: Int = 250,
                 phoneShareAutomatic: Bool = true, phoneShare: Double = 0.25,
                 balanceByDay: Bool = true, clusterSimilarMotifs: Bool = true, respectRatings: Bool = true,
-                preferFaces: Bool = true, utilityToRest: Bool = true, preferRAWOverJPEG: Bool = true) {
+                preferFaces: Bool = true, utilityToRest: Bool = true, preferRAWOverJPEG: Bool = true,
+                themeShares: ThemeShares = ThemeShares()) {
         self.sources = sources
         self.includeSubfolders = includeSubfolders
         self.excludeVideos = excludeVideos
@@ -60,6 +63,7 @@ public struct PhotobookSettingsDraft: Equatable, Sendable {
         self.preferFaces = preferFaces
         self.utilityToRest = utilityToRest
         self.preferRAWOverJPEG = preferRAWOverJPEG
+        self.themeShares = themeShares
     }
 
     var activeRuleCount: Int {
@@ -142,6 +146,8 @@ public struct PhotobookInspectorActions {
     public var photosWithoutDate = 0
     /// Automatisch ermittelter Handy-Anteil (Startwert, wenn man auf „manuell“ wechselt).
     public var automaticPhoneShare: Double?
+    /// Fotos je Thema in den gezeigten Stufen; `nil` = noch nichts analysiert.
+    public var themeSummary: ThemeSummary?
     public var excludedFolders: [URL] = []
     public var onPickSessions: () -> Void = {}
     public var onClearSources: () -> Void = {}
@@ -151,7 +157,7 @@ public struct PhotobookInspectorActions {
 
 /// Abschnitte des Inspektors; der Einklappzustand wird als kommaseparierte Liste gespeichert.
 enum PhotobookInspectorField: String, CaseIterable, Hashable {
-    case sources, range, targets, phone, rules
+    case sources, range, targets, phone, themes, rules
 
     static let defaultOpen: Set<PhotobookInspectorField> = [.sources, .targets]
 
@@ -272,7 +278,7 @@ public struct PhotobookInspector: View {
                     }
                     if let actions {
                         VStack(alignment: .leading, spacing: DK.Space.s) {
-                            Button(action: actions.onPickSessions) { Label("Sitzungen & Ordner …", systemImage: "rectangle.stack.badge.plus") }
+                            Button(action: actions.onPickSessions) { Label("Sessions & Ordner …", systemImage: "rectangle.stack.badge.plus") }
                                 .help(Tip.Photobook.pickSessions)
                             HStack(spacing: DK.Space.s) {
                                 Button(action: actions.onAddSource) { Label("Handy / Ordner …", systemImage: "folder.badge.plus") }
@@ -388,6 +394,10 @@ public struct PhotobookInspector: View {
                         }
                     }
                 }
+                field(.themes, L("Themen"), summary: ThemeMix.summaryText(draft.themeShares)) {
+                    ThemeMixView(shares: $draft.themeShares, summary: actions?.themeSummary,
+                                 targets: [.mustHave: draft.mustHaveTarget, .nice: draft.niceTarget, .additional: draft.additionalTarget])
+                }
                 field(.rules, L("Regeln"), summary: "\(draft.activeRuleCount)/\(PhotobookSettingsDraft.ruleCount)") {
                     Toggle("Urlaubstage gleichmäßig abdecken", isOn: $draft.balanceByDay)
                         .help(Tip.Wizard.coverDays)
@@ -402,7 +412,7 @@ public struct PhotobookInspector: View {
                         InfoButton(Tip.Wizard.respectStarsInfo) { HelpCenter.open(.assistent) }
                     }
                     Toggle("Personen bevorzugen", isOn: $draft.preferFaces)
-                        .help(Tip.Wizard.preferFaces)
+                        .help(Tip.Wizard.preferFaces, disabledReason: draft.themeShares.percent(.people) == nil ? nil : Tip.Photobook.preferFacesLocked)
                     Toggle("Screenshots & Belege nach Rest", isOn: $draft.utilityToRest)
                         .help(Tip.Wizard.excludeJunk)
                     Toggle("Kamera-RAW vor Handyfoto", isOn: $draft.preferRAWOverJPEG)

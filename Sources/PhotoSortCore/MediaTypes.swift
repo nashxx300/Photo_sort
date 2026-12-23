@@ -2,7 +2,12 @@ import Foundation
 
 /// Unterstützte Bild- und Video-Dateiendungen für Sichten und Import.
 public enum MediaTypes {
-    public static let rawExtensions: Set<String> = ["nef", "nrw", "cr2", "cr3", "arw", "dng", "raf", "orf", "rw2", "pef"]
+    /// RAW-Endungen, die macOS lesen kann. Ob ein Kameramodell dabei ist, entscheidet macOS erst beim Öffnen.
+    /// `ori` ist die Einzelaufnahme, die Olympus/OM System neben eine High-Res-Datei legt.
+    public static let rawExtensions: Set<String> = [
+        "nef", "nrw", "cr2", "cr3", "crw", "arw", "dng", "raf", "orf", "ori", "rw2", "rwl", "pef",
+        "3fr", "fff", "iiq", "srw",
+    ]
     public static let supportedExtensions = rawExtensions.union(["jpg", "jpeg", "tif", "tiff", "png", "heic"])
     public static let videoExtensions: Set<String> = ["mov", "mp4", "m4v"]
     public static let allMediaExtensions = supportedExtensions.union(videoExtensions)

@@ -43,6 +43,8 @@ public final class ImportModel {
         var targets: [URL: URL]
         var ratings: CardRatings?
         var readOnly: Bool
+        /// Wirksame Sterne je Aufnahme (Sichten, sonst Sidecar oder Kamera).
+        var stars: [URL: Int]
     }
 
     public typealias Scanner = @Sendable (URL) -> [PhotoInfo]
@@ -74,6 +76,8 @@ public final class ImportModel {
     /// `true`, sobald die Kartensuche mindestens einmal durchgelaufen ist.
     public private(set) var cardsLoaded = false
     public private(set) var cardRatings: CardRatings?
+    /// Sterne je Aufnahme der Quelle; Plan, Zähler, Hinweise und Raster rechnen alle damit.
+    public private(set) var ratings: [URL: Int] = [:]
     /// Quelle liegt auf einem schreibgeschützten Volume (Originale lassen sich nicht löschen).
     public private(set) var sourceReadOnly = false
 
@@ -94,6 +98,12 @@ public final class ImportModel {
     @ObservationIgnored private var cachedSource: URL?
     @ObservationIgnored private var hasInitializedSelection = false
     @ObservationIgnored private var activityID: UUID?
+    /// Dialog der Host-App: ohne Zielordner die offene Session vorwählen.
+    @ObservationIgnored var preferOpenSession = false
+    /// Sterne-Filter, den das Modell für eine unbewertete Quelle gesetzt hat, und die Vorgabe davor.
+    private var autoStars: (preferred: Set<Int>, applied: Set<Int>)?
+    @ObservationIgnored private var programmaticStars: Set<Int>?
+    @ObservationIgnored private var userChoseStars = false
     /// Für Tests: wartet auf Planung bzw. Lauf.
     @ObservationIgnored public private(set) var planTask: Task<Void, Never>?
     @ObservationIgnored public private(set) var runTask: Task<Void, Never>?
@@ -147,7 +157,8 @@ public final class ImportModel {
     /// Übernimmt Vorgaben der Sitzung, sucht Karten (im Hintergrund), wählt die Quelle und plant.
     public func begin() async {
         applySessionDefaults()
-        newSession = true
+        newSession = ImportRules.startsInNewSession(hasSession: hasSession, primary: settings.primary,
+                                                    preferOpenSession: preferOpenSession)
         await refreshCards()
         if source == nil { chooseInitialSource() }
         onlySelection = context.initialSelection.count > 1 && context.preferOnlySelection
@@ -158,6 +169,7 @@ public final class ImportModel {
     public func reset(context: Context) {
         self.context = context
         source = nil
+        userChoseStars = false
         clearSourceState()
         planTask?.cancel()
         plan = nil
@@ -183,12 +195,15 @@ public final class ImportModel {
     }
 
     public var hasSession: Bool { context.activeSession != nil }
+    /// Neue Session ohne Zielordner: Import noch nicht möglich.
+    var needsTarget: Bool { source != nil && newSession && settings.primary == nil }
     public var cardSelection: Int { context.initialSelection.count }
 
     // MARK: Quelle & Auswahl
 
     public func selectSource(_ url: URL) {
         source = url
+        userChoseStars = false
         clearSourceState()
         replan()
     }
@@ -201,7 +216,29 @@ public final class ImportModel {
         importedTargets = [:]
         hasInitializedSelection = false
         cardRatings = nil
+        ratings = [:]
         sourceReadOnly = false
+        restorePreferredStars()
+    }
+
+    private func setStars(_ stars: Set<Int>) {
+        programmaticStars = stars
+        settings.stars = stars
+    }
+
+    private func restorePreferredStars() {
+        if let auto = autoStars, settings.stars == auto.applied { setStars(auto.preferred) }
+        autoStars = nil
+    }
+
+    /// Die Quelle hat keine Sterne, deshalb gilt gerade nicht die eigene Vorgabe.
+    public var ignoresStarPreference: Bool { autoStars.map { settings.stars == $0.applied } ?? false }
+
+    /// Einstellungen zum Sichern: Der selbst gesetzte Filter ersetzt nicht die Vorgabe.
+    public var persistentSettings: IngestSettings {
+        var s = settings
+        if let auto = autoStars, s.stars == auto.applied { s.stars = auto.preferred }
+        return s
     }
 
     /// Quelle neu einlesen (z. B. nach einem Import, damit „Importiert“-Markierungen stimmen).
@@ -224,16 +261,42 @@ public final class ImportModel {
 
     /// Gibt es Hinweise (Banner) zum aktuellen Zustand?
     public var hasBanners: Bool {
-        !error.isEmpty || sourceReadOnly || (!running && filteredCount > 0) || !selectedAlreadyImported.isEmpty
-            || (source != nil && newSession && settings.primary == nil)
+        !error.isEmpty || sourceReadOnly || (!running && (filteredCount > 0 || reimportCount > 0 || (nothingToImportReason != nil && !selectedURLs.isEmpty)))
             || (settings.useSecondary && settings.secondary == nil)
     }
 
-    /// Ausgewählte Aufnahmen, die Sterne- oder Dateityp-Filter weglassen. Unbewertete fallen mit der Vorgabe 2–5 ★ darunter.
-    public var filteredCount: Int { plan?.filtered ?? 0 }
+    /// Ausgewählte Aufnahmen, die Sterne- oder Dateityp-Filter weglassen.
+    public var filteredCount: Int { counts.filtered }
+
+    var counts: ImportRules.Counts {
+        ImportRules.counts(cachedInfos ?? [], selected: selectedURLs,
+                           imported: settings.onlyNew ? alreadyImportedURLs : [], ratings: ratings,
+                           stars: settings.stars, fileTypes: settings.fileTypes)
+    }
+
+    /// Ausgewählte, schon importierte Aufnahmen, die erneut kopiert würden.
+    public var reimportCount: Int {
+        guard !settings.onlyNew else { return 0 }
+        return ImportRules.counts(cachedInfos ?? [], selected: selectedURLs.intersection(alreadyImportedURLs),
+                                  imported: [], ratings: ratings, stars: settings.stars,
+                                  fileTypes: settings.fileTypes).passing
+    }
+
+    /// Warum der Plan leer ist; `nil`, solange er etwas kopiert oder noch nicht feststeht.
+    public var nothingToImportReason: String? {
+        guard !planning, let plan, plan.toCopy == 0, cachedInfos?.isEmpty == false else { return nil }
+        return ImportRules.nothingReason(counts, stars: settings.stars, fileTypes: settings.fileTypes)
+    }
+
+    /// Vorschlag für den Zielordner; angelegt wird dort erst beim Import.
+    public var suggestedPrimary: String {
+        FileManager.default.urls(for: .picturesDirectory, in: .userDomainMask)[0].path
+    }
 
     /// Filter aufheben: alles Ausgewählte importieren.
     public func takeAll() {
+        userChoseStars = true
+        autoStars = nil
         settings.stars = IngestSettings.allStars
         settings.fileTypes = .all
     }
@@ -289,7 +352,8 @@ public final class ImportModel {
         if source == nil { return Tip.Import.needSource }
         if planning { return Tip.Import.planning }
         guard let plan else { return Tip.Import.needSource }
-        if plan.toCopy == 0 || selectedURLs.isEmpty { return Tip.Import.nothingSelected }
+        if selectedURLs.isEmpty { return Tip.Import.nothingSelected }
+        if plan.toCopy == 0 { return nothingToImportReason ?? Tip.Import.nothingSelected }
         if newSession && settings.primary == nil { return Tip.Import.needPrimary }
         if settings.useSecondary && settings.secondary == nil { return Tip.Import.needSecondary }
         return nil
@@ -314,7 +378,8 @@ public final class ImportModel {
         var o = SessionImport.Options()
         o.only = selectedURLs
         o.stars = settings.stars
-        o.ratingLookup = cardRatings?.lookup
+        let known = ratings, card = cardRatings?.lookup
+        o.ratingLookup = { known[$0.url] ?? card?($0) }
         o.fileTypes = settings.fileTypes
         o.name = settings.rename ? settings.fileName : "{original}"
         o.seqn = settings.seqn
@@ -348,6 +413,11 @@ public final class ImportModel {
 
     public func starsChanged(old: Set<Int>, new: Set<Int>) {
         guard old != new else { return }
+        // Vom Modell selbst gesetzt: keine Wahl des Nutzers, die Host-App erfährt nichts davon.
+        if new == programmaticStars { programmaticStars = nil; return }
+        programmaticStars = nil
+        autoStars = nil
+        userChoseStars = true
         onStarsChanged?(new)
     }
 
@@ -377,7 +447,10 @@ public final class ImportModel {
                     for info in infos { if let t = log.target(info) { targets[info.url] = t } }
                     let ratings = givenRatings ?? CardRatings.forSource(src)
                     let readOnly = (try? src.resourceValues(forKeys: [.volumeIsReadOnlyKey]))?.volumeIsReadOnly ?? false
-                    return SourceScan(infos: infos, targets: targets, ratings: ratings, readOnly: readOnly)
+                    let lookup = ratings?.lookup
+                    let stars = Dictionary(zip(infos, Library.ratings(for: infos)).map { ($0.url, lookup?($0) ?? $1.stars) },
+                                           uniquingKeysWith: { a, _ in a })
+                    return SourceScan(infos: infos, targets: targets, ratings: ratings, readOnly: readOnly, stars: stars)
                 }.value
                 guard let self, gen == self.generation, !Task.isCancelled else { return }
                 self.adopt(scan, for: src)
@@ -406,6 +479,15 @@ public final class ImportModel {
         cachedSource = src
         cachedInfos = scan.infos
         cardRatings = scan.ratings
+        ratings = scan.stars
+        if !userChoseStars {
+            restorePreferredStars()
+            let start = ImportRules.startStars(preferred: settings.stars, ratings: scan.stars.values)
+            if start != settings.stars {
+                autoStars = (settings.stars, start)
+                setStars(start)
+            }
+        }
         sourceReadOnly = scan.readOnly
         importedTargets = scan.targets
         alreadyImportedURLs = Set(scan.targets.keys)
@@ -518,7 +600,7 @@ public final class ImportModel {
         if settings.rename { settings.seqn = plan.nextSeqn }
         meta.noteUsed()
         if persist {
-            let s = settings, m = meta
+            let s = persistentSettings, m = meta
             Task.detached(priority: .utility) { try? s.save(); try? m.save() }
         }
         running = false

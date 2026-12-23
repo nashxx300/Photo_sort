@@ -76,7 +76,7 @@ extension FileActionService {
     /// Legt ein Album der Sitzung an (Manifest wird im Hintergrund gespeichert). Liefert die Album-ID.
     func createAlbum(named name: String) async -> UUID? {
         let r = await Self.offMain(session: browser.session) { s -> UUID in
-            guard s != nil else { throw PhotoSortError.message(L("Keine Sitzung geöffnet")) }
+            guard s != nil else { throw PhotoSortError.message(L("Keine Session geöffnet")) }
             return try s!.addAlbum(name).id
         }
         switch r {
@@ -101,7 +101,7 @@ extension FileActionService {
 
     private func applyAlbumName(id: UUID, name: String) async -> Bool {
         let r = await Self.offMain(session: browser.session) { s in
-            guard s != nil else { throw PhotoSortError.message(L("Keine Sitzung geöffnet")) }
+            guard s != nil else { throw PhotoSortError.message(L("Keine Session geöffnet")) }
             try s!.renameAlbum(id, to: name)
         }
         switch r {

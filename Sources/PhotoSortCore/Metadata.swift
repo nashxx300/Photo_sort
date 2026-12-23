@@ -7,7 +7,7 @@ public enum MetaField: String, Codable, CaseIterable, Sendable {
 
     public var title: String {
         switch self {
-        case .event: L("Anlass")
+        case .event: L("Event")
         case .keywords: L("Stichwörter")
         case .description: L("Beschreibung")
         case .sublocation: L("Ort")

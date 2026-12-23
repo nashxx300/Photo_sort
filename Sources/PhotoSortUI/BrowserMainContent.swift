@@ -151,10 +151,10 @@ struct BrowserEmptyState: View {
             }
             .frame(maxWidth: 460)
             VStack(spacing: DK.Space.s) {
-                Text("Eine Sitzung ist der Ordner zu einem Anlass, z. B. einer Reise. Der Import legt sie an.")
+                Text("Eine Session ist der Ordner zu einem Event, z. B. einer Reise. Der Import legt sie an.")
                     .font(DK.Font.meta).foregroundStyle(DK.Text.secondary).multilineTextAlignment(.center)
                 HStack(spacing: DK.Space.l) {
-                    Button("Sitzung öffnen …") { browser.chooseSession() }.help(Tip.Sidebar.openSession)
+                    Button("Session öffnen …") { browser.chooseSession() }.help(Tip.Sidebar.openSession)
                     Button("Erste Schritte") { HelpCenter.open(.kurzanleitung) }.help(Tip.Browser.startHelp)
                 }
                 .buttonStyle(.link)

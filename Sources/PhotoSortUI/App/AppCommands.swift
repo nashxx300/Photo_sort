@@ -31,7 +31,7 @@ public struct AppCommands: Commands {
 
     public var body: some Commands {
         CommandGroup(after: .newItem) {
-            Button("Sitzung öffnen …") { browser?.chooseSession() }
+            Button("Session öffnen …") { browser?.chooseSession() }
                 .keyboardShortcut("o", modifiers: [.command, .shift])
                 .disabled(browser == nil)
 

@@ -39,6 +39,8 @@ struct CalendarCandidates: Sendable {
     var photos: [FinishedPhoto]
     /// Im Projekt, aber nicht Teil der Suche (anderes Jahr, Quelle entfernt, von Hand dazugelegt): kommen in den Rest.
     var others: [String] = []
+    /// Fotos, die im Projekt jetzt unter neuem Pfad stehen: alt → neu.
+    var pathChanges: [String: String] = [:]
     /// Angaben für die Projekteinstellungen, auch zu Fotos, die der Nutzer aus dem Projekt entfernt hat.
     var infos: [String: CalendarPhoto]
 }
@@ -64,6 +66,8 @@ struct CalendarFileState: Sendable {
     var own: [String: Rating] = [:]
     var original: [String: Rating] = [:]
     var missing: Set<String> = []
+    /// Themen aus dem Zwischenspeicher der Analyse.
+    var themes: [String: PhotoTheme] = [:]
     var unreachable: [URL] = []
 }
 
@@ -128,11 +132,12 @@ extension PhotobookModel {
                        excluded: Set(calendarDraft.excluded.map(\.path)))
     }
 
-    private var calendarOptions: CurationOptions {
+    var calendarOptions: CurationOptions {
         var o = baseOptions
         o.mustHaveCount = calendarDraft.mustHaveTarget
         o.niceCount = calendarDraft.niceTarget
         o.additionalCount = calendarDraft.additionalTarget
+        o.themeShares = calendarDraft.themeShares
         return o
     }
 
@@ -185,6 +190,7 @@ extension PhotobookModel {
     /// Neuer Jahreskalender: Fotos dieses Jahres für den Kalender des nächsten. Vorgeschlagen ist die offene Sitzung;
     /// welche Sitzungen und Ordner durchsucht werden, wählt der Nutzer gleich im Fenster „Sitzungen & Ordner“.
     public func startNewCalendar() {
+        abandonAssistant()
         commitCalendarName()
         resetProjectState()
         isDrafting = true
@@ -194,7 +200,7 @@ extension PhotobookModel {
         setCalendarDraft(CalendarDraft(projectName: Self.calendarName(year: year), year: year,
                                        sources: Self.sources([browser.session?.root].compactMap { $0 }, keeping: [])))
         loadSuggestedFolders()
-        showsCalendarSources = true
+        if assistantPreference.isOn() { beginAssistant() } else { showsCalendarSources = true }
     }
 
     static func calendarName(year: Int?) -> String {
@@ -225,6 +231,7 @@ extension PhotobookModel {
         calendarFilesTask?.cancel()
         calendarFiles = CalendarFileState()
         calendarCollectionIDs = []
+        calendarThemes = [:]
     }
 
     private func setCalendarDraft(_ d: CalendarDraft) {
@@ -241,7 +248,8 @@ extension PhotobookModel {
             sources: s.folderURLs.map { .init(url: $0, allFinished: finished.contains($0.path)) },
             includeMarked: s.calendar?.includeMarked ?? true,
             mustHaveTarget: s.options.mustHaveCount, niceTarget: s.options.niceCount, additionalTarget: s.options.additionalCount,
-            excluded: (s.calendar?.excludedFolders ?? []).map { URL(filePath: $0, directoryHint: .isDirectory) })
+            excluded: (s.calendar?.excludedFolders ?? []).map { URL(filePath: $0, directoryHint: .isDirectory) },
+            themeShares: s.options.themeShares)
     }
 
     private static func sources(_ urls: [URL], keeping old: [CalendarDraft.Source]) -> [CalendarDraft.Source] {
@@ -271,7 +279,7 @@ extension PhotobookModel {
         // Beim gespeicherten Projekt gelten Einstellungen sofort; der Name erst nach der Eingabe (`commitCalendarName`).
         saveCalendarOptions()
         let redistributes = d.mustHaveTarget != old.mustHaveTarget || d.niceTarget != old.niceTarget
-            || d.additionalTarget != old.additionalTarget || d.paper != old.paper
+            || d.additionalTarget != old.additionalTarget || d.paper != old.paper || d.themeShares != old.themeShares
         if redistributes, let p = pendingCalendar, !p.edited { redistributeCalendar(undoName: nil) }
     }
 
@@ -307,6 +315,7 @@ extension PhotobookModel {
 
     /// Die Sammlungen wurden geändert (auch außerhalb des Arbeitsbereichs oder mit ⌘Z): Name und Einstellungen nachziehen.
     func collectionsDidChange() {
+        endAssistantIfProjectVanished()
         guard isCalendar, let group = selectedGroup else { return }
         let store = browser.collectionStore
         guard let name = store.collections.first(where: { calendarCollectionIDs.contains($0.id) })?.groupName else {
@@ -440,14 +449,19 @@ extension PhotobookModel {
             }
         }
         guard !Task.isCancelled else { return }
+        analysisRuns += 1
+        calendarThemes.merge(Self.detected(records)) { _, new in new }
         // Das Projekt kann sich während der Analyse geändert haben; Zielgrößen und Format ebenso.
         while true {
             let base = selectedGroup.flatMap { CalendarState(group: $0, in: browser.collectionStore) }
             let d = calendarDraft
             let c = candidates(scan)
-            let out = await Self.distribute(c, records: records, options: calendarOptions, paper: d.paper)
+            carryThemes(c.pathChanges)
+            let themes = themeOverrides
+            let out = await Self.distribute(c, records: records, options: calendarOptions, paper: d.paper, themes: themes)
             guard !Task.isCancelled else { return }
-            guard base == selectedGroup.flatMap({ CalendarState(group: $0, in: browser.collectionStore) }), d == calendarDraft else { continue }
+            guard base == selectedGroup.flatMap({ CalendarState(group: $0, in: browser.collectionStore) }), d == calendarDraft, themes == themeOverrides else { continue }
+            proposalInputs = ProposalInputs(options: calendarOptions, themes: themes, paper: d.paper)
             pendingTiers = out.tiers
             pendingCalendar = CalendarPending(assigned: Self.assigned(out), candidates: c, records: records, search: search, base: base)
             browser.status = L("Kalender „\(title)“: \(BrowserModel.fotos(out.tiers.values.map(\.count).reduce(0, +))) gefunden, ")
@@ -462,9 +476,9 @@ extension PhotobookModel {
     }
 
     nonisolated static func distribute(_ c: CalendarCandidates, records: [PhotoCurationRecord], options: CurationOptions,
-                                       paper: CalendarPaper) async -> CalendarProposal {
+                                       paper: CalendarPaper, themes: [String: PhotoTheme] = [:]) async -> CalendarProposal {
         await Task.detached(priority: .userInitiated) {
-            var out = CalendarEngine.propose(photos: c.photos, records: records, options: options, paper: paper)
+            var out = CalendarEngine.propose(photos: c.photos, records: applying(themes, to: records), options: options, paper: paper)
             out.tiers[.rest, default: []] += c.others.map { URL(filePath: $0, directoryHint: .notDirectory) }
             return out
         }.value
@@ -482,7 +496,7 @@ extension PhotobookModel {
     nonisolated static func candidates(_ scan: FinishedPhotoScanner.Result, state: CalendarState, settings: CalendarSettings) -> CalendarCandidates {
         let merged = CalendarRefresh.merge(scan: scan.photos, tiers: state.tiers, settings: settings)
         let found = Dictionary(scan.photos.map { ($0.key, $0) }, uniquingKeysWith: { a, _ in a })
-        var out = CalendarCandidates(photos: [], infos: merged.settings.photos)
+        var out = CalendarCandidates(photos: [], pathChanges: merged.pathChanges, infos: merged.settings.photos)
         for path in CurationTier.allCases.flatMap({ merged.tiers[$0] ?? [] }) {
             // Ist nur das Laufwerk nicht da, nimmt das Foto weiter am Vorschlag teil.
             guard let info = merged.settings.photos[path],
@@ -508,15 +522,16 @@ extension PhotobookModel {
     }
 
     /// Verteilt die Fotos des offenen Vorschlags neu, ohne Suche.
-    private func redistributeCalendar(undoName: String?) {
+    func redistributeCalendar(undoName: String?) {
         guard let p = pendingCalendar else { return }
         redistributeTask?.cancel()
-        let options = calendarOptions, paper = calendarDraft.paper
+        let options = calendarOptions, paper = calendarDraft.paper, themes = themeOverrides
         redistributeTask = Task { [weak self] in
-            let out = await Self.distribute(p.candidates, records: p.records, options: options, paper: paper)
+            let out = await Self.distribute(p.candidates, records: p.records, options: options, paper: paper, themes: themes)
             guard let self, !Task.isCancelled, var now = self.pendingCalendar, now.id == p.id, undoName != nil || !now.edited else { return }
             now.assigned = Self.assigned(out)
             now.edited = false
+            self.proposalInputs = ProposalInputs(options: options, themes: themes, paper: paper)
             if let undoName {
                 self.setPending(out.tiers, calendar: now, name: undoName)
             } else {
@@ -554,7 +569,8 @@ extension PhotobookModel {
             folders: p.search.folders, options: calendarOptions,
             calendar: CalendarSettings(year: d.year, paper: d.paper, includeMarked: d.includeMarked,
                                        allFinishedFolders: p.search.allFinished.sorted(), assignedSlots: assigned, photos: p.candidates.infos,
-                                       excludedFolders: p.search.excluded.sorted()))
+                                       excludedFolders: p.search.excluded.sorted()),
+            themeOverrides: themeOverrides)
         // Wird ein vorhandenes Projekt ersetzt, holt ⌘Z es zurück.
         guard let created = browser.curation.createCollections(
             editingGroup: nameCollides ? title : nil, projectName: title, tiers: tiers,
@@ -577,17 +593,32 @@ extension PhotobookModel {
         guard let state = CalendarState(group: g, in: store), let cal = store.settings(forGroup: g)?.calendar else { return }
         let o = CalendarRefresh.merge(scan: scan.photos, tiers: state.tiers, settings: cal)
         let message = CalendarUIText.refreshed(o, unreachable: scan.unreachableFolders)
+        for (old, new) in o.pathChanges where calendarThemes[new] == nil { calendarThemes[new] = calendarThemes[old] }
         if o.tiers == state.tiers {
             // Nur Angaben zu den Fotos (z. B. „neu“ entfällt): kein eigener Schritt für ⌘Z.
             store.applyCalendarRefresh(o, inGroup: g)
+            store.carryThemeOverrides(o.pathChanges, inGroup: g)
             if store != previous { browser.saveCollections(store) }
             browser.announce(message)
         } else {
             browser.ratings.changeCalendar(g, name: L("Kalender aktualisieren"), message: message) { s in
                 s.restoreMissingTiers(inGroup: g)
                 s.applyCalendarRefresh(o, inGroup: g)
+                s.carryThemeOverrides(o.pathChanges, inGroup: g)
             }
         }
+    }
+
+    /// Fotos unter neuem Pfad behalten ihr Thema, beim gespeicherten Projekt wie beim Entwurf.
+    private func carryThemes(_ changes: [String: String]) {
+        for (old, new) in changes where calendarThemes[new] == nil { calendarThemes[new] = calendarThemes[old] }
+        guard let g = selectedGroup else {
+            for (old, new) in changes { if let t = draftThemeOverrides[old] { draftThemeOverrides[new] = t } }
+            return
+        }
+        var store = browser.collectionStore
+        store.carryThemeOverrides(changes, inGroup: g)
+        if store != browser.collectionStore { browser.saveCollections(store) }
     }
 
     // MARK: - Felder und Fassungen
@@ -646,6 +677,7 @@ extension PhotobookModel {
             browser.announce(L("Diese Fassung liegt schon als eigenes Foto im Kalender"))
             return
         }
+        calendarThemes[new.path] = calendarThemes[url.path]
         let name = L("Fassung wählen"), message = L("Fassung gewählt: \(new.lastPathComponent), \(version.width) × \(version.height) px")
         if let tiers = pendingTiers, var p = pendingCalendar {
             if let slot = p.assigned.removeValue(forKey: url.path) { p.assigned[new.path] = slot }
@@ -660,10 +692,14 @@ extension PhotobookModel {
                                                      metrics: r.metrics, hasEXIFDate: r.hasEXIFDate))
             }
             p.edited = true
+            carryThemes([url.path: new.path])
             setPending(tiers.mapValues { $0.map { $0 == url ? new : $0 } }, calendar: p, name: name)
             browser.announce(message, undoable: true)
         } else if let g = selectedGroup {
-            browser.ratings.changeCalendar(g, name: name, message: message) { $0.chooseCalendarVersion(of: url, version: version, inGroup: g) }
+            browser.ratings.changeCalendar(g, name: name, message: message) {
+                $0.chooseCalendarVersion(of: url, version: version, inGroup: g)
+                $0.carryThemeOverrides([url.path: new.path], inGroup: g)
+            }
         }
         loadCalendarFiles()
         // Die Auswahl hängt am Pfad.
@@ -683,7 +719,8 @@ extension PhotobookModel {
             isExistingProject: selectedGroup != nil, nameWarning: nameCollides ? L("Ein anderes Projekt heißt schon so.") : nil,
             availableYears: Array((year - 9)...year), sourceCounts: sourceCounts,
             unreachableSources: Set(calendarFiles.unreachable), isSearching: isAnalyzing, progressText: calendarProgressText,
-            findings: findings(current), hints: calendarHints, hasProposal: pendingTiers != nil)
+            findings: findings(current), hints: calendarHints, hasProposal: pendingTiers != nil,
+            themeSummary: shownThemeSummary)
     }
 
     private func findings(_ scan: FinishedPhotoScanner.Result?) -> CalendarInspectorFindings? {
@@ -796,11 +833,20 @@ extension PhotobookModel {
                         s.original[path] = Library.rating(for: info)
                     }
                 }
+                // Schon analysierte Dateien: Thema ohne neue Analyse. Ohne vorhandene Datei bleibt der Speicher ungelesen.
+                let present = shown.filter { !s.missing.contains($0) }
+                if !present.isEmpty {
+                    let cache = PhotoAnalysisCache()
+                    for path in present {
+                        s.themes[path] = cache.get(for: URL(filePath: path, directoryHint: .notDirectory))?.theme
+                    }
+                }
                 return s
             }
             let state = await withTaskCancellationHandler { await work.value } onCancel: { work.cancel() }
             guard let self, let state, !Task.isCancelled else { return }
             self.calendarFiles = state
+            self.calendarThemes.merge(state.themes) { current, _ in current }
         }
     }
 }

@@ -97,28 +97,37 @@ struct ImportSourceBar: View {
 /// Hinweise zum aktuellen Importzustand (statt Statustext): doppelte Auswahl, fehlendes Ziel, schreibgeschützte Karte, Fehler.
 struct ImportBanners: View {
     @Bindable var model: ImportModel
+    /// Nur wenn das Formular ausgeblendet ist; sonst steht der fehlende Zielordner dort.
+    var showsTargetWarning = false
 
     var body: some View {
         VStack(spacing: DK.Space.xs) {
-            if !model.running, !model.settings.onlyNew, !model.selectedAlreadyImported.isEmpty {
-                let n = model.selectedAlreadyImported.count
+            if !model.running, model.reimportCount > 0 {
+                let n = model.reimportCount
                 DKBanner(.warning,
                          n == 1 ? L("1 ausgewählte Aufnahme wurde bereits importiert und würde erneut kopiert.")
                              : L("\(n) ausgewählte Aufnahmen wurden bereits importiert und würden erneut kopiert."),
                          action: (L("Bereits importierte abwählen"), { model.deselectAlreadyImported() }),
                          actionHelp: Tip.Import.deselectImported)
             }
-            if model.source != nil, model.newSession, model.settings.primary == nil {
+            if showsTargetWarning, model.needsTarget {
                 DKBanner(.warning, Tip.Import.needPrimary,
-                         action: (L("Wählen …"), { ImportPanels.chooseFolder(model, \.primary, L("Ordner, in dem neue Sitzungen entstehen")) }))
+                         action: (L("Wählen …"), { ImportPanels.chooseFolder(model, \.primary, L("Ordner, in dem neue Sessions entstehen")) }))
             }
             if model.settings.useSecondary, model.settings.secondary == nil {
                 DKBanner(.warning, Tip.Import.needSecondary,
                          action: (L("Wählen …"), { ImportPanels.chooseFolder(model, \.secondary, L("Ordner für die Sicherungskopie")) }))
             }
-            if !model.running, model.filteredCount > 0 {
+            if !model.running, let reason = model.nothingToImportReason, !model.selectedURLs.isEmpty {
+                if model.filteredCount > 0 {
+                    DKBanner(.warning, reason,
+                             action: (L("Alle zeigen"), { model.takeAll() }), actionHelp: Tip.Import.takeAll)
+                } else {
+                    DKBanner(.info, reason)
+                }
+            } else if !model.running, model.filteredCount > 0 {
                 let n = model.filteredCount
-                DKBanner(model.plan?.toCopy == 0 ? .warning : .info, n == 1 ? L("1 ausgewählte Aufnahme fällt durch den Filter für Sterne oder Dateityp heraus und wird nicht importiert.")
+                DKBanner(.info, n == 1 ? L("1 ausgewählte Aufnahme fällt durch den Filter für Sterne oder Dateityp heraus und wird nicht importiert.")
                              : L("\(n) ausgewählte Aufnahmen fallen durch den Filter für Sterne oder Dateityp heraus und werden nicht importiert."),
                          action: (L("Trotzdem importieren"), { model.takeAll() }), actionHelp: Tip.Import.takeAll)
             }
@@ -182,22 +191,22 @@ struct ImportOptionsForm: View {
         Section("Wohin") {
             if model.hasSession, let session = model.context.activeSession {
                 Picker("Importieren in", selection: $model.newSession) {
-                    Text("Neue Sitzung").tag(true)
-                    Text("„\(session.name)“").tag(false)
+                    Text("Neue Session").tag(true)
+                    Text("Offene Session „\(session.name)“").tag(false)
                 }
                 .pickerStyle(.radioGroup)
                 .help(Tip.Import.importInto)
             }
             if model.newSession {
                 if model.usedFields.contains(.event) {
-                    TextField("Anlass", text: Binding(
+                    TextField("Event", text: Binding(
                         get: { model.meta[.event] },
                         set: { model.meta[.event] = $0; if !$0.isEmpty { model.meta.enabled.insert(.event) } }),
                               prompt: Text("z. B. Madeira"))
                         .help(Tip.Import.occasion)
                 }
                 if SessionImport.nameContainsDay(model.settings.sessionName) {
-                    Picker("Sitzungen", selection: $model.settings.sessionPerDay) {
+                    Picker("Sessions", selection: $model.settings.sessionPerDay) {
                         Text("Eine für alles").tag(false)
                         Text("Eine je Tag").tag(true)
                     }
@@ -206,9 +215,20 @@ struct ImportOptionsForm: View {
                 LabeledContent("Ablegen in") {
                     HStack {
                         Text(model.settings.primary ?? L("nicht festgelegt")).lineLimit(1).truncationMode(.head)
-                            .foregroundStyle(DK.Text.secondary)
-                        Button("Wählen …") { ImportPanels.chooseFolder(model, \.primary, L("Ordner, in dem neue Sitzungen entstehen")) }
+                            .foregroundStyle(model.settings.primary == nil ? DK.Feedback.warning : DK.Text.secondary)
+                        Button("Wählen …") { ImportPanels.chooseFolder(model, \.primary, L("Ordner, in dem neue Sessions entstehen")) }
                             .help(Tip.Import.primaryTarget)
+                    }
+                }
+                if model.settings.primary == nil {
+                    LabeledContent("Vorschlag") {
+                        HStack {
+                            Text((model.suggestedPrimary as NSString).abbreviatingWithTildeInPath)
+                                .lineLimit(1).truncationMode(.head)
+                                .foregroundStyle(DK.Text.secondary)
+                            Button("Übernehmen") { model.settings.primary = model.suggestedPrimary }
+                                .help(Tip.Import.useSuggestion)
+                        }
                     }
                 }
             } else {
@@ -233,6 +253,10 @@ struct ImportOptionsForm: View {
                 StarFilterPicker(stars: $model.settings.stars)
             }
             .help(Tip.Import.stars)
+            if model.ignoresStarPreference {
+                Text("Keine Sterne in der Quelle: Unbewertete werden mitimportiert.")
+                    .font(DK.Font.micro).foregroundStyle(DK.Text.secondary)
+            }
             if model.cardRatings != nil {
                 Text("Sterne aus dem Sichten (in der App gespeichert)").font(DK.Font.micro).foregroundStyle(DK.Text.secondary)
             }
@@ -248,7 +272,7 @@ struct ImportOptionsForm: View {
     // MARK: Weitere Optionen
 
     private var sessionNameSection: some View {
-        Section("Name der Sitzung") {
+        Section("Name der Session") {
             TextField("Muster", text: $model.settings.sessionName)
                 .help(Tip.Import.sessionName)
             TextField("Nächste Importnummer {iseq}", text: $model.settings.iseq)
@@ -306,7 +330,7 @@ struct ImportOptionsForm: View {
             }
         } footer: {
             if !model.usedFields.isEmpty {
-                Text("Fett: kommt im Sitzungs- oder Dateinamen vor.").font(DK.Font.micro).foregroundStyle(DK.Text.secondary)
+                Text("Fett: kommt im Session- oder Dateinamen vor.").font(DK.Font.micro).foregroundStyle(DK.Text.secondary)
             }
         }
     }
@@ -368,25 +392,25 @@ struct ImportPreview: View {
                 ? L("\(plan.toCopy) Dateien (\(BrowserModel.fotos(pics)), \(vids) → Videos/)")
                 : L("\(plan.toCopy) Aufnahmen")
             Text("\(mediaSummary) · \(plan.bytes.formatted(.byteCount(style: .file)))"
-                 + (plan.filtered > 0 ? " · " + L("\(plan.filtered) weggelassen") : "")
+                 + (model.filteredCount > 0 ? " · " + L("\(model.filteredCount) weggelassen") : "")
                  + (plan.items.count > plan.toCopy ? " · " + L("\(plan.items.count - plan.toCopy) schon importiert") : ""))
             if !plan.joinedSessionRoots.isEmpty {
                 let names = plan.joinedSessionRoots.map(\.lastPathComponent).joined(separator: ", ")
                 let fresh = plan.newSessionRoots.count
-                Text((fresh == 0 ? "" : (fresh == 1 ? L("1 neue Sitzung") : L("\(fresh) neue Sitzungen")) + " · ")
-                     + L("Nachzügler in die Sitzung ihres Tages: \(names)"))
+                Text((fresh == 0 ? "" : (fresh == 1 ? L("1 neue Session") : L("\(fresh) neue Sessions")) + " · ")
+                     + L("Nachzügler in die Session ihres Tages: \(names)"))
                     .font(DK.Font.section)
             } else if plan.newSessionRoots.count > 1 {
                 let first = plan.newSessionRoots.first!.lastPathComponent
                 let last = plan.newSessionRoots.last!.lastPathComponent
-                Text("\(plan.newSessionRoots.count) Sitzungen (je Tag): \(first) … \(last)")
+                Text("\(plan.newSessionRoots.count) Sessions (je Tag): \(first) … \(last)")
                     .font(DK.Font.section)
                 if plan.sessionNameTaken {
                     Text("Mindestens ein Ordner gab es schon, deshalb mit Nummer.")
                         .font(DK.Font.micro).foregroundStyle(DK.Feedback.warning)
                 }
             } else if let root = plan.newSessionRoot {
-                Text("Sitzung: \(root.lastPathComponent)").font(DK.Font.section)
+                Text("Session: \(root.lastPathComponent)").font(DK.Font.section)
                 if plan.sessionNameTaken {
                     Text("Ordner gab es schon, deshalb mit Nummer.")
                         .font(DK.Font.micro).foregroundStyle(DK.Feedback.warning)
@@ -459,7 +483,7 @@ struct ImportPresetTools: View {
                     let n = presetName.trimmingCharacters(in: .whitespaces)
                     askPreset = false
                     guard !n.isEmpty else { return }
-                    do { try IngestPreset(settings: model.settings, metadata: model.meta).save(as: n) } catch { model.error = "\(error)" }
+                    do { try IngestPreset(settings: model.persistentSettings, metadata: model.meta).save(as: n) } catch { model.error = "\(error)" }
                 },
                 onCancel: { askPreset = false }
             )

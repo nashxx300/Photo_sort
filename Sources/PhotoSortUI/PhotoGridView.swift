@@ -280,6 +280,7 @@ struct PhotoContextMenu: View {
             if targets.count == 1 {
                 if model.isCalendar { CalendarPhotoMenu(url: targets[0]) } else { ExcludeFolderButton(url: targets[0]) }
             }
+            ThemeMenu(targets: targets, countLabel: countLabel)
             if let up = tier.promoted {
                 Button("Hochstufen → \(up.title)\(browser.keyHint(.tierPromote))\(countLabel)") { model.shift(targets, promote: true) }
                     .help(Tip.Browser.tierUp)
@@ -348,7 +349,7 @@ struct PhotoContextMenu: View {
         }
         Divider()
         if session != nil && !browser.isViewingSessionTrash {
-            Button("In den Sitzungs-Papierkorb\(browser.keyHint(.trashSelection))\(countLabel)", role: .destructive) {
+            Button("In den Session-Papierkorb\(browser.keyHint(.trashSelection))\(countLabel)", role: .destructive) {
                 Task { await browser.files.trashPhotos(targets, preferSessionTrash: true) }
             }
         } else {

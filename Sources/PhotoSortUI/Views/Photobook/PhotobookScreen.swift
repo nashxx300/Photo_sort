@@ -10,7 +10,9 @@ struct PhotobookScreen: View {
     var body: some View {
         if let model = browser.photobook {
             Group {
-                if model.hasProject, model.isCalendar {
+                if let assistant = model.assistant, model.hasProject {
+                    AssistantView(model: model, assistant: assistant)
+                } else if model.hasProject, model.isCalendar {
                     CalendarProjectView(model: model)
                         .accessibilityHidden(browser.projectLoupe != nil)
                 } else if model.hasProject {
@@ -51,6 +53,15 @@ struct PhotobookProjectMenu: View {
                 Button(name, systemImage: browser.collectionStore.projectSymbol(name)) { model.openProject(name) }.help(Tip.Photobook.openProject)
             }
             if !model.projects.isEmpty { Divider() }
+            if model.assistant == nil, model.selectedGroup != nil {
+                Button("Mit Assistent bearbeiten …", systemImage: "list.number") { model.editWithAssistant() }
+                    .help(Tip.Assistant.edit)
+                Divider()
+            } else if model.assistant == nil, model.isDrafting {
+                Button("Mit Assistent weiter", systemImage: "list.number") { model.resumeWithAssistant() }
+                    .help(Tip.Assistant.resume)
+                Divider()
+            }
             NewProjectButtons(browser: browser)
             Divider()
             Button("Projekt schließen") { model.closeProject() }
@@ -226,6 +237,7 @@ struct PhotobookProjectView: View {
         a.photoDateBounds = model.photoDateBounds
         a.photosWithoutDate = model.photosWithoutDate
         a.automaticPhoneShare = model.result?.automaticPhoneShare
+        a.themeSummary = model.shownThemeSummary
         a.excludedFolders = model.photobookExcluded
         a.onPickSessions = { showSessionPicker = true }
         a.onClearSources = { model.removeAllSources() }
@@ -266,8 +278,10 @@ struct PhotobookProjectView: View {
 
     @ViewBuilder private var notice: some View {
         let showPending = model.pendingTiers != nil && !model.isAnalyzing
-        if showPending || model.selectedDay != nil {
+        let finished = model.assistantFinishedGroup != nil && model.assistantFinishedGroup == model.selectedGroup
+        if showPending || model.selectedDay != nil || finished {
             VStack(alignment: .leading, spacing: DK.Space.s) {
+                if finished { AssistantNextStepsBanner(model: model) }
                 if showPending {
                     if model.selectedGroup != nil {
                         DKBanner(.info, L("Neuer Vorschlag – die gespeicherten Sammlungen sind noch unverändert."),

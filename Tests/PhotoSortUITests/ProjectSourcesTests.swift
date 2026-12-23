@@ -46,6 +46,7 @@ final class ProjectSourcesTests: XCTestCase {
         b.persistCollections = { _ in }
         b.collectionStore = VirtualCollectionStore()
         let m = b.photobook!
+        m.assistantPreference = .memory(false)
         let urls = (1...4).map { file("/tmp/ps-src/Rom/Capture/Tag\($0 % 2)/\($0).jpg") }
         m.scanner = { dirs, _, _, _ in (urls, Dictionary(uniqueKeysWithValues: dirs.map { ($0, urls.count) })) }
         m.analyzer = { urls, _, _, _ in urls.map { PhotoCurationRecord(url: $0, date: .now, camera: "Canon", isRAW: false, userStars: 3,

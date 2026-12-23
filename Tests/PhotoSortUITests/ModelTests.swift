@@ -472,6 +472,7 @@ final class SidebarDoubleClickTests: XCTestCase {
 
     private func browser(showing source: LibrarySource?) -> BrowserModel {
         let b = BrowserModel()
+        b.photobook.assistantPreference = .memory(false)
         b.persistCollections = { _ in }
         if let source { b.selectSource(source) }
         return b

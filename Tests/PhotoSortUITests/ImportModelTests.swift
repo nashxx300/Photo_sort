@@ -56,10 +56,12 @@ final class ImportModelTests: XCTestCase {
 
     /// Vorgabe 2–5 ★: Unbewertete fallen heraus. Das muss sichtbar sein und sich mit einem Klick aufheben lassen.
     func testUnratedPhotosFilteredByDefaultAreReported() async {
+        // Eine Aufnahme hat Sterne: Die Vorgabe gilt, die beiden unbewerteten fallen heraus.
+        try? Library.setRating(Rating(stars: 3), for: files[0])
         let m = makeModel()
         m.settings.stars = IngestSettings().stars
         await ready(m)
-        XCTAssertEqual(m.filteredCount, 3)
+        XCTAssertEqual(m.filteredCount, 2)
         XCTAssertTrue(m.hasBanners)
         m.takeAll()
         m.replan()
@@ -68,11 +70,55 @@ final class ImportModelTests: XCTestCase {
         XCTAssertEqual(m.plan?.toCopy, 3)
     }
 
+    /// Ohne Sterne in der Quelle zählt alles, die gesicherte Vorgabe bleibt aber „ab 2 ★“.
+    func testUnratedSourceStartsWithAllWithoutChangingPreference() async {
+        let m = makeModel()
+        m.settings.stars = IngestSettings().stars
+        var told = false
+        m.onStarsChanged = { _ in told = true }
+        await ready(m)
+        XCTAssertEqual(m.settings.stars, IngestSettings.allStars)
+        XCTAssertEqual(m.plan?.toCopy, 3)
+        XCTAssertEqual(m.filteredCount, 0)
+        XCTAssertEqual(m.persistentSettings.stars, IngestSettings().stars)
+        m.starsChanged(old: IngestSettings().stars, new: m.settings.stars)
+        XCTAssertFalse(told, "keine Wahl des Nutzers")
+        m.settings.stars = [5]
+        m.starsChanged(old: IngestSettings.allStars, new: [5])
+        XCTAssertTrue(told)
+        XCTAssertEqual(m.persistentSettings.stars, [5])
+    }
+
+    func testEmptyPlanSaysWhy() async {
+        try? Library.setRating(Rating(stars: 1), for: files[0])
+        let m = makeModel()
+        m.settings.primary = dir.path
+        m.settings.stars = IngestSettings().stars
+        await ready(m)
+        XCTAssertEqual(m.plan?.toCopy, 0)
+        XCTAssertEqual(m.nothingToImportReason, "Keine ausgewählte Aufnahme passt zum Sterne-Filter (ab 2 ★).")
+        XCTAssertEqual(m.importBlockReason, m.nothingToImportReason)
+    }
+
+    func testHostDialogPrefersOpenSessionOnlyWithoutTarget() async throws {
+        let session = try Session.create(name: "Offen", in: dir)
+        for (primary, expected) in [(nil, false), (dir.path, true)] as [(String?, Bool)] {
+            let m = makeModel()
+            m.context.activeSession = session
+            m.context.initialSource = dir.appendingPathComponent("DCIM")
+            m.settings.primary = primary
+            m.preferOpenSession = true
+            await m.begin()
+            await m.planTask?.value
+            XCTAssertEqual(m.newSession, expected)
+        }
+    }
+
     func testEmptyFieldIsNamedInPlainWords() {
         let m = makeModel()
         m.settings.sessionName = "{datesortdash}_{event}"
         m.meta[.event] = ""
-        XCTAssertTrue(m.emptyFields.contains("Anlass"), "\(m.emptyFields)")
+        XCTAssertTrue(m.emptyFields.contains("Event"), "\(m.emptyFields)")
     }
 
     func testOptionsSummaryNamesWhatIsSwitchedOn() {

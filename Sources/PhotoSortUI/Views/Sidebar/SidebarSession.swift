@@ -6,10 +6,10 @@ import SwiftUI
 extension PhotoSortSidebarView {
 
     var sessionSection: some View {
-        DKSidebarSection(L("Sitzung"), id: "session", trailing: {
+        DKSidebarSection(L("Session"), id: "session", trailing: {
             Menu {
-                Button("Sitzung öffnen …", action: browser.chooseSession)
-                Button("Neue Sitzung …") {
+                Button("Session öffnen …", action: browser.chooseSession)
+                Button("Neue Session …") {
                     newSessionName = ""
                     showNewSessionSheet = true
                 }
@@ -18,10 +18,10 @@ extension PhotoSortSidebarView {
                     if s.hasCaptureOneDatabase {
                         Button("Capture-One-Alben übernehmen", action: browser.syncCaptureOneAlbums)
                     }
-                    Button("Sitzung im Finder zeigen") {
+                    Button("Session im Finder zeigen") {
                         NSWorkspace.shared.activateFileViewerSelecting([s.root])
                     }
-                    Button("Sitzung schließen") {
+                    Button("Session schließen") {
                         session = nil
                     }
                 }
@@ -36,7 +36,7 @@ extension PhotoSortSidebarView {
             .menuIndicator(.hidden)
             .fixedSize()
             .help(Tip.Sidebar.sessionMenu)
-            .accessibilityLabel("Sitzungsmenü")
+            .accessibilityLabel("Session-Menü")
         }) {
             sessionPickerRow
             if session == nil { noSessionHint }
@@ -62,20 +62,20 @@ extension PhotoSortSidebarView {
                     }
                     Divider()
                 }
-                Button("Sitzung öffnen …", systemImage: "folder", action: browser.chooseSession)
+                Button("Session öffnen …", systemImage: "folder", action: browser.chooseSession)
                     .help(Tip.Sidebar.openSession)
-                Button("Neue Sitzung …", systemImage: "plus") {
+                Button("Neue Session …", systemImage: "plus") {
                     newSessionName = ""
                     showNewSessionSheet = true
                 }
                 .help(Tip.Sidebar.newSession)
                 if session != nil {
                     Divider()
-                    Button("Ohne Sitzung arbeiten") { session = nil }
+                    Button("Ohne Session arbeiten") { session = nil }
                 }
             } label: {
                 HStack(spacing: DK.Space.xs) {
-                    Text(session.map { "Sitzung: \($0.name)" } ?? "Sitzung wählen …")
+                    Text(session.map { "Session: \($0.name)" } ?? "Session wählen …")
                         .font(DK.Font.body)
                         .lineLimit(1)
                         .truncationMode(.tail)
@@ -107,7 +107,7 @@ extension PhotoSortSidebarView {
 
     private var noSessionHint: some View {
         VStack(alignment: .leading, spacing: DK.Space.s) {
-            Text("Keine Sitzung geöffnet")
+            Text("Keine Session geöffnet")
                 .font(DK.Font.micro)
                 .foregroundStyle(DK.Text.secondary)
             HStack(spacing: DK.Space.s) {
@@ -131,7 +131,7 @@ extension PhotoSortSidebarView {
     var newSessionSheet: some View {
         let clean = newSessionName.trimmingCharacters(in: .whitespacesAndNewlines)
         return DKSheet(
-            title: L("Neue Sitzung"), help: { HelpCenter.open(.start) },
+            title: L("Neue Session"), help: { HelpCenter.open(.start) },
             primary: .init(L("Anlegen"), help: Tip.Sidebar.newSession,
                            disabledReason: clean.isEmpty ? L("Zuerst einen Namen eingeben") : nil) {
                 showNewSessionSheet = false

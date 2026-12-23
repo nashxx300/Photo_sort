@@ -5,7 +5,9 @@ import XCTest
 @MainActor
 final class WorkspaceTests: XCTestCase {
     private func browser() -> BrowserModel {
-        BrowserModel(initialFolder: nil)
+        let b = BrowserModel(initialFolder: nil)
+        b.photobook.assistantPreference = .memory(false)
+        return b
     }
 
     func testDefaultWorkspaceIsLibrary() {

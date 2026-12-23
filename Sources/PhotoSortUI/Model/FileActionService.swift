@@ -108,8 +108,8 @@ public final class FileActionService {
         case .success(let (trashed, s)):
             if let s { browser.session = s }
             if preferSessionTrash && browser.session != nil && !trashed.isEmpty {
-                registerMoveUndo(MoveRecord(map: trashed), name: L("\(BrowserModel.fotos(trashed.count)) in den Sitzungs-Papierkorb legen"))
-                browser.announce(L("\(trashed.count) Foto(s) in den Sitzungs-Papierkorb verschoben"), undoable: true)
+                registerMoveUndo(MoveRecord(map: trashed), name: L("\(BrowserModel.fotos(trashed.count)) in den Session-Papierkorb legen"))
+                browser.announce(L("\(trashed.count) Foto(s) in den Session-Papierkorb verschoben"), undoable: true)
             } else {
                 browser.announce(L("\(trashed.count) Foto(s) in den macOS-Papierkorb gelegt"))
             }

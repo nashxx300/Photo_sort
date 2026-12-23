@@ -211,6 +211,13 @@ public struct PhotoSortBrowserView: View {
             if press.phase == .down { review.handleKey(KeyToken.normalize(keyToken(press))) }
             return .handled
         }
+        // Assistent: Fotos sind nicht zu sehen. Nur der Wechsel des Arbeitsbereichs gilt, alles andere bleibt den Bedienelementen.
+        if isPhotobookWorkspace, browser.photobook.assistant != nil {
+            guard press.phase == .down, mods.contains(.command),
+                  let action = KeyRouter(settings: browser.shortcutSettings).route(key: keyToken(press), modifiers: mods, context: keyContext),
+                  [.workspaceImport, .workspaceBrowse, .workspacePhotobook].contains(action) else { return .ignored }
+            return perform(action) ? .handled : .ignored
+        }
         // Leertaste loslassen: Antippen schaltet um (Aktion bis jetzt aufgeschoben), Halten/Ziehen war das Hand-Werkzeug.
         if press.phase == .up {
             guard press.key == .space, let outcome = browser.spaceHand.release(at: ProcessInfo.processInfo.systemUptime)

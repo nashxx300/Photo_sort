@@ -175,7 +175,7 @@ extension PhotoSortSidebarView {
         let p = NSOpenPanel()
         p.canChooseDirectories = true
         p.canChooseFiles = false
-        p.message = L("Ordner als Sitzungsfavorit hinzufügen")
+        p.message = L("Ordner als Session-Favorit hinzufügen")
         if let root = session?.root { p.directoryURL = root }
         if p.runModal() == .OK, let u = p.url {
             addFavorite(u)

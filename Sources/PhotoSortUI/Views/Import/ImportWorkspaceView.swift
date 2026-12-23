@@ -13,9 +13,10 @@ struct ImportWorkspaceView: View {
         VStack(spacing: 0) {
             sourceBar(model)
             Divider().overlay(DK.Line.separator)
-            ImportBanners(model: model)
-                .padding(.horizontal, model.hasBanners ? DK.Space.m : 0)
-                .padding(.vertical, model.hasBanners ? DK.Space.s : 0)
+            let targetBanner = !browser.showInspector && model.needsTarget
+            ImportBanners(model: model, showsTargetWarning: !browser.showInspector)
+                .padding(.horizontal, model.hasBanners || targetBanner ? DK.Space.m : 0)
+                .padding(.vertical, model.hasBanners || targetBanner ? DK.Space.s : 0)
             ImportSourceGrid(model: model)
             if model.running {
                 Divider().overlay(DK.Line.separator)
@@ -86,7 +87,8 @@ struct ImportSourceGrid: View {
                 cardRatings: model.cardRatings,
                 fileTypes: $model.settings.fileTypes,
                 starsFilter: $model.settings.stars,
-                onlyNew: $model.settings.onlyNew
+                onlyNew: $model.settings.onlyNew,
+                ratings: model.ratings
             )
         }
     }
