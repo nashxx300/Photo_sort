@@ -166,6 +166,13 @@ swift run -c release GridBench --folder ~/Pictures/EinOrdnerMitFotos
 
 ---
 
+## Unterstützen
+
+Photo_sort ist kostenlos und bleibt es. Wer sich bedanken möchte, kann mir gerne einen
+[Kaffee spendieren](https://ko-fi.com/nashxx300) ☕. Genauso freue ich mich über Wünsche und Fehlermeldungen.
+
+---
+
 ## Lizenz
 
 MIT, siehe [LICENSE](LICENSE).

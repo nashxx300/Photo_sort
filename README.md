@@ -82,6 +82,11 @@ open build/Photo_sort.app
 
 Bug reports and ideas are welcome as [issues](../../issues), in English or German. This is a hobby project, so replies may take a while.
 
+## Support
+
+Photo_sort is free and will stay free. If you would like to say thanks, you are welcome to
+[buy me a coffee](https://ko-fi.com/nashxx300) ☕. Ideas and bug reports are just as welcome.
+
 ## License
 
 MIT, see [LICENSE](LICENSE).
