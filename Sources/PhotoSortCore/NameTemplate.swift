@@ -115,7 +115,7 @@ public enum NameTemplate {
             .filter { !$0.isEmpty }.joined(separator: "/")
     }
 
-    /// Entfernt leere Platzhalter samt ihrer Trenner: `Hag_␁_2026` → `Hag_2026`, `Hag_2026_␁` → `Hag_2026`.
+    /// Entfernt leere Platzhalter samt ihrer Trenner: `Reise_␁_2026` → `Reise_2026`, `Reise_2026_␁` → `Reise_2026`.
     static func dropEmpty(_ s: String) -> String {
         guard s.contains(marker) else { return s }
         var out: [Character] = []
@@ -190,6 +190,7 @@ public enum IngestSequence {
     /// Wert `n` Schritte nach dem Startwert, im selben Format.
     public static func advance(_ s: String, by n: Int) -> String {
         let p = parse(s)
-        return p.prefix + String(format: "%0\(p.width)d", p.value + n)
+        let (next, overflow) = p.value.addingReportingOverflow(n)
+        return p.prefix + String(format: "%0\(p.width)ld", overflow ? p.value : next)
     }
 }

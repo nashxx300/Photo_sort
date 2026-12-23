@@ -22,8 +22,7 @@ struct PhotoInfoPopoverView: View {
         if t >= 1 {
             return String(format: "%.1f s", t)
         }
-        let denom = Int(round(1.0 / t))
-        return "1/\(max(denom, 1)) s"
+        return PhotoInfo.exposureTimeText(t)
     }
 
     var body: some View {

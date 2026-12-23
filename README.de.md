@@ -166,6 +166,24 @@ swift run -c release GridBench --folder ~/Pictures/EinOrdnerMitFotos
 
 ---
 
+## Sicherheit und Datenschutz
+
+Eine App, die Fotos verschieben und löschen kann, muss besonders sorgfältig sein. Darauf achte ich:
+
+- **Alles bleibt auf deinem Mac.** Die Bildanalyse läuft mit Apples Vision auf dem Mac. Die App lädt nichts hoch, sammelt keine Daten, braucht kein Konto und baut selbst keine Verbindung ins Internet auf.
+- **Löschen heißt Papierkorb.** Gelöschte Fotos und Ordner kommen in den Papierkorb der Sitzung oder von macOS, nie sofort ganz weg. RAW-Dateien werden nie verändert.
+- **Vorbereitet auf fremde Dateien.** Dateien und Dateinamen aus fremden Ordnern können keine Programme starten und keine Befehle einschleusen. Der Quelltext wird gezielt auf solche Lücken durchgesehen, Funde werden behoben und mit Tests abgesichert.
+- **Offen und nachprüfbar.** Der ganze Quelltext steht hier. Wer der fertigen App nicht vertraut, kann sie selbst bauen.
+
+**Download prüfen (freiwillig):** So siehst du, ob dein ZIP genau die Datei von hier ist und unterwegs nicht beschädigt oder ausgetauscht wurde.
+
+1. Im Terminal eingeben: `shasum -a 256 ~/Downloads/Photo_sort-<Version>.zip`
+2. Die lange Zeichenfolge mit der vergleichen, die unter [Releases](https://github.com/nashxx300/Photo_sort/releases/latest) neben der Datei steht (`sha256:…`). Stimmen beide überein, ist alles in Ordnung. Vor einem übernommenen GitHub-Konto schützt das nicht.
+
+**Sicherheitslücke gefunden?** Bitte nicht öffentlich als Issue melden, sondern vertraulich, wie in [SECURITY.md](SECURITY.md) beschrieben.
+
+---
+
 ## Unterstützen
 
 Photo_sort ist kostenlos und bleibt es. Wer sich bedanken möchte, kann mir gerne einen

@@ -39,7 +39,7 @@ public struct PhotoInfo: Codable, Hashable, Sendable {
 
     public var durationText: String? {
         guard let d = duration, d > 0 else { return nil }
-        let sec = Int(d.rounded())
+        guard let sec = Int(exactly: d.rounded()) else { return nil }
         let m = sec / 60
         let s = sec % 60
         return String(format: "%d:%02d", m, s)
@@ -63,11 +63,18 @@ public struct PhotoInfo: Codable, Hashable, Sendable {
             return parts.isEmpty ? L("Video") : parts.joined(separator: " · ")
         }
         var parts: [String] = []
-        if let t = exposureTime { parts.append(t >= 1 ? String(format: "%g s", t) : "1/\(Int((1 / t).rounded())) s") }
+        if let t = Self.exposureTimeText(exposureTime) { parts.append(t) }
         if let n = fNumber { parts.append(String(format: "f/%g", n)) }
-        if let i = iso { parts.append("ISO \(Int(i))") }
+        if let i = iso.flatMap({ Int(exactly: $0.rounded()) }) { parts.append("ISO \(i)") }
         if let f = focalLength { parts.append(String(format: "%g mm", f)) }
         return parts.joined(separator: " · ")
+    }
+
+    /// „1/250 s“ oder „2 s“. Die Zahl stammt aus der Datei: 0, unendlich und Unsinn ergeben `nil`.
+    public static func exposureTimeText(_ t: Double?) -> String? {
+        guard let t, t > 0, t.isFinite else { return nil }
+        if t >= 1 { return String(format: "%g s", t) }
+        return Int(exactly: (1 / t).rounded()).map { "1/\($0) s" }
     }
 
     public static func read(_ url: URL) -> PhotoInfo? {
@@ -82,21 +89,23 @@ public struct PhotoInfo: Codable, Hashable, Sendable {
         let iptc = p[kCGImagePropertyIPTCDictionary] as? [CFString: Any] ?? [:]
 
         func num(_ d: [CFString: Any], _ k: CFString) -> Double? {
-            if let n = d[k] as? NSNumber { return n.doubleValue }
-            if let a = d[k] as? [NSNumber] { return a.first?.doubleValue }
-            return nil
+            let v = (d[k] as? NSNumber)?.doubleValue ?? (d[k] as? [NSNumber])?.first?.doubleValue
+            return v.flatMap { $0.isFinite ? $0 : nil }
         }
         var date: Date?
         if let s = exif[kCGImagePropertyExifDateTimeOriginal] as? String ?? tiff[kCGImagePropertyTIFFDateTime] as? String {
             date = exifDateFormatter.date(from: s)
             // Hundertstel aus SubsecTimeOriginal, damit Serienbilder derselben Sekunde sortierbar bleiben.
-            if let sub = exif[kCGImagePropertyExifSubsecTimeOriginal] as? String, let v = Double("0." + sub) {
+            if let sub = exif[kCGImagePropertyExifSubsecTimeOriginal] as? String, sub.allSatisfy(\.isASCII), sub.allSatisfy(\.isNumber),
+               let v = Double("0." + sub) {
                 date = date?.addingTimeInterval(v)
             }
         }
         let orientation = (p[kCGImagePropertyOrientation] as? NSNumber)?.intValue ?? 1
         var w = (p[kCGImagePropertyPixelWidth] as? NSNumber)?.intValue ?? 0
         var h = (p[kCGImagePropertyPixelHeight] as? NSNumber)?.intValue ?? 0
+        // Angaben aus dem Dateikopf; begrenzt, damit Breite mal Höhe nie überläuft.
+        w = min(max(w, 0), Int(Int32.max)); h = min(max(h, 0), Int(Int32.max))
         if orientation >= 5 { swap(&w, &h) }
         let make = tiff[kCGImagePropertyTIFFMake] as? String
         let model = tiff[kCGImagePropertyTIFFModel] as? String
@@ -118,7 +127,7 @@ public struct PhotoInfo: Codable, Hashable, Sendable {
         info.focalLength35 = num(exif, kCGImagePropertyExifFocalLenIn35mmFilm)
         let programs = [1: L("Manuell (M)"), 2: L("Programm (P)"), 3: L("Zeitautomatik (A)"), 4: L("Blendenautomatik (S)"),
                         5: L("Kreativ"), 6: L("Action"), 7: L("Porträt"), 8: L("Landschaft")]
-        info.program = num(exif, kCGImagePropertyExifExposureProgram).flatMap { programs[Int($0)] }
+        info.program = num(exif, kCGImagePropertyExifExposureProgram).flatMap { Int(exactly: $0) }.flatMap { programs[$0] }
         // Nikon schreibt Fokusmodus und Weißabgleich in die Herstellerdaten.
         let nikon = p[kCGImagePropertyMakerNikonDictionary] as? [CFString: Any] ?? [:]
         func text(_ v: Any?) -> String? {
@@ -127,8 +136,8 @@ public struct PhotoInfo: Codable, Hashable, Sendable {
         info.focusMode = text(nikon[kCGImagePropertyMakerNikonFocusMode])
         info.whiteBalance = text(nikon[kCGImagePropertyMakerNikonWhiteBalanceMode])
             ?? num(exif, kCGImagePropertyExifWhiteBalance).map { $0 == 0 ? L("Auto") : L("Manuell") }
-        info.meteringMode = num(exif, kCGImagePropertyExifMeteringMode).map { Int($0) }
-        info.flashFired = num(exif, kCGImagePropertyExifFlash).map { Int($0) & 1 == 1 }
+        info.meteringMode = num(exif, kCGImagePropertyExifMeteringMode).flatMap { Int(exactly: $0) }
+        info.flashFired = num(exif, kCGImagePropertyExifFlash).flatMap { Int(exactly: $0) }.map { $0 & 1 == 1 }
         info.hasGPS = p[kCGImagePropertyGPSDictionary] != nil
         return info
     }
@@ -137,13 +146,13 @@ public struct PhotoInfo: Codable, Hashable, Sendable {
         let asset = AVURLAsset(url: url, options: [AVURLAssetPreferPreciseDurationAndTimingKey: false])
         var dur: TimeInterval? = nil
         let d = CMTimeGetSeconds(asset.duration)
-        if !d.isNaN && d > 0 { dur = d }
+        if d.isFinite && d > 0 { dur = d }
 
         var w = 1920, h = 1080
         if let track = asset.tracks(withMediaType: .video).first {
             let size = track.naturalSize.applying(track.preferredTransform)
-            w = Int(abs(size.width).rounded())
-            h = Int(abs(size.height).rounded())
+            w = Int(exactly: abs(size.width).rounded()).map { min($0, Int(Int32.max)) } ?? w
+            h = Int(exactly: abs(size.height).rounded()).map { min($0, Int(Int32.max)) } ?? h
         }
 
         var date: Date? = nil

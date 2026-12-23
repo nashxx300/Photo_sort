@@ -34,7 +34,7 @@ A fast, native macOS app for **importing, culling, rating and organizing large p
 2. Drag `Photo_sort.app` to your *Applications* folder and open it.
 3. macOS blocks the first launch because the app is not notarized by Apple. Click **Done**, then open *System Settings ▸ Privacy & Security*, scroll down and click **Open Anyway**. This is needed only once per version.
 
-To check the download, compare `shasum -a 256 Photo_sort-<version>.zip` with the `.sha256` file of the release. If you would rather not run a prebuilt app, build it yourself (see below).
+You can [verify the download](#security-and-privacy) or build the app yourself (see below).
 
 ## Documentation
 
@@ -57,9 +57,21 @@ To check the download, compare `shasum -a 256 Photo_sort-<version>.zip` with the
 
 The keys for ratings and tiers can be changed in *Settings*, with presets for Lightroom/Bridge and Capture One. The user guide has the full list.
 
-## Privacy
+## Security and privacy
 
-Photo analysis runs entirely on your Mac with Apple's Vision framework. The app has no account, no telemetry and no automatic update check.
+An app that moves and deletes photos has to be especially careful. This is what I pay attention to:
+
+- **Everything stays on your Mac.** Photo analysis uses Apple's Vision framework on the Mac. The app uploads nothing, collects no data, has no account and never connects to the internet by itself.
+- **Deleting means moving to a trash.** Photos and folders you delete go to the session trash or the macOS Trash, never straight to nowhere. RAW files are never changed.
+- **Prepared for files from elsewhere.** Files and file names from other people's folders cannot start programs or inject commands. The source code is reviewed specifically for such gaps; findings are fixed and covered by tests.
+- **Open and verifiable.** The complete source code is here. If you don't trust the finished app, you can build it yourself.
+
+**Verify the download (optional):** this shows whether your ZIP is exactly the file from here and was not damaged or replaced on the way.
+
+1. Enter in Terminal: `shasum -a 256 ~/Downloads/Photo_sort-<version>.zip`
+2. Compare the long string with the one next to the file on the [Releases](https://github.com/nashxx300/Photo_sort/releases/latest) page (`sha256:…`). If both match, everything is fine. This does not protect against a hijacked GitHub account.
+
+**Found a security issue?** Please don't report it publicly as an issue, but confidentially as described in [SECURITY.md](SECURITY.md).
 
 ## Building from source
 

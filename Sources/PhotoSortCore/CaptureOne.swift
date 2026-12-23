@@ -27,7 +27,7 @@ public enum CaptureOne {
 
     /// Sterne und Etikett der ersten Variante; nil, wenn die Datei fehlt oder keine Werte trägt.
     public static func rating(settings url: URL) -> Rating? {
-        guard let data = try? Data(contentsOf: url), let text = String(data: data, encoding: .utf8) else { return nil }
+        guard let data = XMPSidecar.data(url), let text = String(data: data, encoding: .utf8) else { return nil }
         let stars = value("Basic_Rating", in: text).flatMap { Int($0) }
         let color = value("Color_Tag_Index", in: text).flatMap { Int($0) }
         guard stars != nil || color != nil else { return nil }
@@ -95,10 +95,10 @@ public enum CaptureOne {
 
     public static func collections(db: URL, root: URL) throws -> Collections {
         let sql = try SQLiteReader(db)
-        let ent = Dictionary(uniqueKeysWithValues: sql.rows("SELECT ZNAME, Z_ENT FROM ZENTITIES").compactMap { r -> (String, Int)? in
+        let ent = Dictionary(sql.rows("SELECT ZNAME, Z_ENT FROM ZENTITIES").compactMap { r -> (String, Int)? in
             guard let n = r[0], let e = r[1].flatMap({ Int($0) }) else { return nil }
             return (n, e)
-        })
+        }, uniquingKeysWith: { a, _ in a })
         var out = Collections()
         out.imageCount = sql.rows("SELECT count(*) FROM ZIMAGE WHERE coalesce(ZISTRASHED, 0) = 0").first?[0].flatMap { Int($0) } ?? 0
 

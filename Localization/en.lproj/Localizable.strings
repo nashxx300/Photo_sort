@@ -852,6 +852,7 @@
 "Jän" = "Jan";
 "Jänner" = "January";
 "KANDIDAT" = "CANDIDATE";
+"Kaffee spendieren …" = "Buy Me a Coffee…";
 "Kalender aktualisieren" = "Update Calendar";
 "Kalender aktualisiert: %@" = "Calendar updated: %@";
 "Kalender ausgeben …" = "Export Calendar…";
@@ -1611,8 +1612,8 @@
 "wurde" = "was";
 "wurden" = "were";
 "z. B. Allgemeines 2026" = "e.g. General 2026";
-"z. B. Fotobuch Madeira" = "e.g. Photo Book Madeira";
 "z. B. Fotobuch Großformat" = "e.g. Large Format Photo Book";
+"z. B. Fotobuch Madeira" = "e.g. Photo Book Madeira";
 "z. B. Madeira" = "e.g. Madeira";
 "z. B. Reise" = "e.g. Trip";
 "z. B. Web oder Druck" = "e.g. Web or Print";

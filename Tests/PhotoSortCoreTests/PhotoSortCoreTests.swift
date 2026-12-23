@@ -13,9 +13,9 @@ final class PhotoSortCoreTests: XCTestCase {
         var v = NameTemplate.Values()
         v.metadata = [.event: "Grünspecht"]
         v.seqn = "0030"
-        let rendered = NameTemplate.render("Hag_{event}_{seqn}", v)
-        XCTAssertEqual(rendered, "Hag_Grünspecht_0030")
-        XCTAssertEqual(NameTemplate.transliterate(rendered), "Hag_Gruenspecht_0030")
+        let rendered = NameTemplate.render("Reise_{event}_{seqn}", v)
+        XCTAssertEqual(rendered, "Reise_Grünspecht_0030")
+        XCTAssertEqual(NameTemplate.transliterate(rendered), "Reise_Gruenspecht_0030")
     }
 
     func testFileTypesFilter() {

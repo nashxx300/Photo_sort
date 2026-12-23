@@ -226,12 +226,14 @@ public enum Library {
         case let (nil, d?): r.stars = d
         case (nil, nil): r.stars = info.embeddedRating ?? 0
         }
+        // Die Zahl steht in einer Datei, die von überall stammen kann.
+        r.stars = min(max(r.stars, -1), 5)
         return r
     }
 
     /// Sterne aus einem DxO-Sidecar (`Rating = 3,` beim ersten Eintrag unter `Items`); nil ohne Datei.
     static func dopRating(_ url: URL) -> Int? {
-        guard let text = try? String(contentsOf: url, encoding: .utf8),
+        guard let text = XMPSidecar.data(url).flatMap({ String(data: $0, encoding: .utf8) }),
               let r = text.range(of: #"\n\s*Rating = -?\d+,"#, options: .regularExpression) else { return nil }
         return Int(text[r].filter { $0 == "-" || $0.isNumber })
     }

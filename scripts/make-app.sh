@@ -16,6 +16,8 @@ VERSION=${VERSION:-$(cat VERSION 2>/dev/null || echo 0.1)}
 # Apple verlangt eine steigende Zahl; das Git-Kürzel steht zusätzlich in PhotoSortCommit.
 BUILD=$(git rev-list --count HEAD 2>/dev/null || echo 1)
 COMMIT=$(git rev-parse --short HEAD 2>/dev/null || echo unbekannt)
+# SHOW_SUPPORT=true zeigt den Menüpunkt „Kaffee spendieren …“ (nur für die veröffentlichte Fassung, siehe make-release.sh).
+SHOW_SUPPORT="${SHOW_SUPPORT:-false}"; [[ "$SHOW_SUPPORT" == true || "$SHOW_SUPPORT" == false ]] || { echo "SHOW_SUPPORT: true oder false" >&2; exit 1; }
 # APP="build/test/Photo_sort Test.app" baut eine Testfassung neben der normalen App.
 APP="${APP:-build/Photo_sort.app}"
 rm -rf "$APP"
@@ -58,6 +60,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>NSRemovableVolumesUsageDescription</key><string>Photo_sort liest Fotos von Speicherkarten und externen Laufwerken.</string>
   <key>NSNetworkVolumesUsageDescription</key><string>Photo_sort liest und ordnet Fotos auf Netzlaufwerken.</string>
   <key>NSHumanReadableCopyright</key><string>© 2026 nashxx300 · MIT License</string>
+  <key>PhotoSortShowSupport</key><$SHOW_SUPPORT/>
   <key>NSHighResolutionCapable</key><true/>
 </dict></plist>
 PLIST

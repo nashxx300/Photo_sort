@@ -60,7 +60,7 @@ enum InspectorLogic {
         add(L("Objektiv"), p.lens)
         add(L("Belichtung"), exposureLine(p))
         if p.width > 0 && p.height > 0 {
-            let mp = Double(p.width * p.height) / 1_000_000
+            let mp = Double(p.width) * Double(p.height) / 1_000_000
             add(L("Größe"), L("\(p.width) × \(p.height) px · \(String(format: "%.1f", mp).localDecimal) MP"))
         }
         if let fileSize { add(L("Dateigröße"), ByteCountFormatter.string(fromByteCount: fileSize, countStyle: .file)) }
@@ -70,11 +70,9 @@ enum InspectorLogic {
     /// „1/250 s · f/2,8 · ISO 100 · 35 mm“ – nur vorhandene Teile.
     static func exposureLine(_ p: PhotoInfo) -> String? {
         var parts: [String] = []
-        if let t = p.exposureTime, t > 0 {
-            parts.append(t >= 1 ? String(format: "%g s", t) : "1/\(Int((1 / t).rounded())) s")
-        }
+        if let t = PhotoInfo.exposureTimeText(p.exposureTime) { parts.append(t) }
         if let n = p.fNumber { parts.append("f/" + String(format: "%g", n).localDecimal) }
-        if let i = p.iso { parts.append("ISO \(Int(i))") }
+        if let i = p.iso.flatMap({ Int(exactly: $0.rounded()) }) { parts.append("ISO \(i)") }
         if let f = p.focalLength { parts.append(String(format: "%g mm", f).localDecimal) }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }

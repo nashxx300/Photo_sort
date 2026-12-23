@@ -100,7 +100,7 @@ public struct MetadataTemplate: Codable, Equatable, Sendable {
         }
     }
 
-    /// Kurzfassung für das Import-Blatt: „Event: Gruenspecht · Stadt: Oberwaltersdorf“.
+    /// Kurzfassung für das Import-Blatt: „Event: Gruenspecht · Stadt: Funchal“.
     public var summary: String {
         let a = active
         let parts = MetaField.allCases.compactMap { f in a[f].map { "\(f.title): \($0)" } }

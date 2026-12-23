@@ -302,7 +302,8 @@ public struct Session: Equatable, Sendable {
         // Wurde die Session im Finder umbenannt, gilt der Name der Steuerdatei.
         m.name = file.deletingPathExtension().lastPathComponent
         let s = Session(root: file.deletingLastPathComponent(), manifest: m)
-        for r in SessionFolderRole.allCases where !fm.fileExists(atPath: s.url(r).path) {
+        // Die Steuerdatei kann aus fremder Hand stammen: Beim Öffnen entsteht außerhalb der Sitzung nichts.
+        for r in SessionFolderRole.allCases where !fm.fileExists(atPath: s.url(r).path) && s.contains(s.url(r)) {
             try? fm.createDirectory(at: s.url(r), withIntermediateDirectories: true)
         }
         return s
@@ -396,6 +397,18 @@ public struct Session: Equatable, Sendable {
         if p == r { return "." }
         if p.hasPrefix(r + "/") { return String(p.dropFirst(r.count + 1)) }
         return url.standardizedFileURL.path
+    }
+
+    /// Liegt der Ort wirklich in der Sitzung (Verknüpfungen aufgelöst)? Er muss noch nicht existieren.
+    func contains(_ url: URL) -> Bool {
+        var dir = url.standardizedFileURL, rest: [String] = []
+        while !FileManager.default.fileExists(atPath: dir.path), dir.path != "/" {
+            rest.append(dir.lastPathComponent)
+            dir.deleteLastPathComponent()
+        }
+        let p = rest.reversed().reduce(dir.resolvingSymlinksInPath()) { $0.appendingPathComponent($1) }.path
+        let r = root.resolvingSymlinksInPath().path
+        return p == r || p.hasPrefix(r + "/")
     }
 
     public func url(_ role: SessionFolderRole) -> URL { resolve(manifest.folders[role] ?? role.defaultName) }
@@ -502,7 +515,7 @@ public struct Session: Equatable, Sendable {
         var base = name, n = 2
         if let r = name.range(of: #" \d+$"#, options: .regularExpression) {
             base = String(name[..<r.lowerBound])
-            n = (Int(name[r].dropFirst()) ?? 1) + 1
+            n = min(Int(name[r].dropFirst()) ?? 1, 1_000_000_000) + 1
         }
         let taken = Set(projectFiles().map { $0.deletingPathExtension().lastPathComponent })
         while taken.contains("\(base) \(n)") { n += 1 }
@@ -724,7 +737,7 @@ public struct Session: Equatable, Sendable {
     /// Verweise in Alben und Papierkorb-Herkunft auf neue Orte umstellen.
     mutating func remap(_ moved: [URL: URL]) {
         guard !moved.isEmpty else { return }
-        let map = Dictionary(uniqueKeysWithValues: moved.map { (store($0.key), store($0.value)) })
+        let map = Dictionary(moved.map { (store($0.key), store($0.value)) }, uniquingKeysWith: { a, _ in a })
         for i in manifest.albums.indices {
             manifest.albums[i].files = manifest.albums[i].files.map { map[$0] ?? $0 }
         }
@@ -762,7 +775,10 @@ public struct Session: Equatable, Sendable {
     public mutating func restore(_ files: [URL]) throws -> [URL: URL] {
         var byTarget: [String: [URL]] = [:]
         for f in files {
-            let target = manifest.trashOrigins[store(f)] ?? manifest.folders[.capture] ?? SessionFolderRole.capture.defaultName
+            let capture = manifest.folders[.capture] ?? SessionFolderRole.capture.defaultName
+            var target = manifest.trashOrigins[store(f)] ?? capture
+            // Außerhalb der Sitzung nur zurück in einen vorhandenen Ordner; die Angabe steht in der Steuerdatei.
+            if !contains(resolve(target)), !FileManager.default.fileExists(atPath: resolve(target).path) { target = capture }
             byTarget[target, default: []].append(f)
         }
         var all: [URL: URL] = [:]

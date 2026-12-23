@@ -14,7 +14,7 @@ fi
 if [[ -n "$(git status --porcelain)" ]]; then
   echo "Hinweis: Es gibt nicht committete Änderungen; das Archiv passt zu keinem Commit." >&2
 fi
-./scripts/make-app.sh
+SHOW_SUPPORT=true ./scripts/make-app.sh
 VERSION=${VERSION:-$(cat VERSION)}
 APP="build/Photo_sort.app"
 ZIP="build/Photo_sort-$VERSION.zip"

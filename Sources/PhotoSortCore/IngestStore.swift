@@ -87,8 +87,9 @@ public struct ImportLog: Sendable {
     }
 
     static func sameShot(_ a: Int, _ b: Int) -> Bool {
-        let diff = abs(a - b)
-        return diff <= 26 * 3600 && diff % 900 == 0
+        // Das gemeinsame Protokoll liegt auf der Platte: Unsinnige Zeiten dürfen nicht überlaufen.
+        let (diff, overflow) = max(a, b).subtractingReportingOverflow(min(a, b))
+        return !overflow && diff <= 26 * 3600 && diff % 900 == 0
     }
 
     public mutating func add(key: String, target: URL) {

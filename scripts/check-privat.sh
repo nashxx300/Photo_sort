@@ -13,6 +13,7 @@ PATTERN="${(j:|:)WORDS}|[a-z0-9._-]+@(icloud|me|gmail|gmx)[.]|192[.]168[.]|[.]in
 found=0
 if git ls-files | grep -iE "$PATTERN"; then found=1; fi
 if git grep --untracked -aoniE ".{0,30}($PATTERN)" -- .; then found=1; fi
-if [[ -n "${1:-}" ]] && LC_ALL=C grep -raoiE ".{0,30}($PATTERN)" "$1"; then found=1; fi
+# Bei Programmdateien erst suchen und die Stelle nur bei einem Treffer zeigen; mit Umgebung dauert die Suche Minuten.
+if [[ -n "${1:-}" ]] && LC_ALL=C grep -raoiE "$PATTERN" "$1"; then found=1; fi
 if (( found )); then echo "Abbruch: Die Stellen oben gehören nicht in die Öffentlichkeit." >&2; exit 1; fi
 echo "✓ Nichts Persönliches gefunden"
