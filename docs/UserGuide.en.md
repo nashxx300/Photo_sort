@@ -246,6 +246,8 @@ Switch to the **Photo Book & Calendar** workspace with `⌘3` and click **New Ph
 - At the **bottom**, **Back** and **Continue** lead through the steps. The Return key does the same as **Continue**. If **Continue** is disabled, the reason is shown next to it.
 - At the **bottom left** are **Expert Mode** and **Cancel**, above them the progress of the analysis.
 
+![Assistant at the step “Size”](bilder/assistent-umfang.png)
+
 **Continue** does not save anything yet. Every step already has a default. Only the folders have to be given. Only **Create Project** in the last step creates the collections.
 
 After the *Photos* step, the analysis starts in the background. You can already answer the next questions, and the numbers fill in bit by bit. The first time, it takes a few minutes per thousand photos. After that the values come from the cache.
@@ -282,7 +284,7 @@ In expert mode there are no steps. All settings are to the right of the project,
 
 An open, saved project always shows the right column, regardless of this setting.
 
-![Settings of a new photo book in expert mode; the section “Themes”, added later, is missing in the picture](bilder/assistent.png)
+![Settings of a new photo book in expert mode](bilder/assistent.png)
 
 How to create a photo book in expert mode:
 
@@ -335,6 +337,8 @@ The rules are usually fine as they are. In the assistant they are in the step *D
 Every photo gets one **theme**: *People*, *Landscape*, *Birds*, *Insects*, *Other Animals*, *Plants & Flowers*, *City & Buildings* or *Other*. If a photo shows several things, usually the one that comes first counts: birds, insects (including spiders), other animals, people, plants, landscape, city. If buildings dominate the picture, *City & Buildings* comes before landscape. The detection runs only on your Mac.
 
 The sliders are in the step *Themes* of the assistant, and in expert mode on the right in the section *Themes*. *Other* has none.
+
+![Theme sliders in the assistant](bilder/assistent-themen.png)
 
 - **auto** (default): The theme has no fixed share. If all themes are automatic, Photo_sort selects without looking at themes. The faded slider shows how large the share in *Must Have* currently is.
 - **Fixed share:** Move the slider (in steps of 5%). Clicking the slider fixes the share it shows, even 0%. 40% Landscape with 100 photos in *Must Have* means 40 photos. The share applies to every tier. All fixed shares together add up to 100% at most. The automatic themes divide the rest.
@@ -445,6 +449,8 @@ A photo counts as edited if
 3. **Size:** 3 to 6 photos per month, default 4. Plus a cover.
 4. **Themes:** See [Themes and their share](#themen).
 5. **Result:** Month strip, notes (e.g. empty months or files that are too small) and name. Then **Create Project**.
+
+![Result of the calendar assistant with month strip and notes](bilder/kalender-ergebnis.png)
 
 **In expert mode:**
 

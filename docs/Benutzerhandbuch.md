@@ -246,6 +246,8 @@ Wechseln Sie mit `⌘3` in den Arbeitsbereich **Fotobuch & Kalender** und klicke
 - **Unten** führen **Zurück** und **Weiter** durch die Schritte. Die Eingabetaste entspricht **Weiter**. Ist **Weiter** gesperrt, steht daneben, warum.
 - **Links unten** stehen **Expertenmodus** und **Abbrechen**, darüber der Fortschritt der Analyse.
 
+![Assistent beim Schritt „Umfang“](bilder/assistent-umfang.png)
+
 **Weiter** speichert noch nichts. Jeder Schritt hat schon eine Vorgabe. Nur die Ordner müssen Sie angeben. Erst **Projekt anlegen** im letzten Schritt legt die Sammlungen an.
 
 Nach dem Schritt *Fotos* startet die Analyse im Hintergrund. Sie können die nächsten Fragen schon beantworten, die Zahlen füllen sich nach und nach. Beim ersten Mal dauert das einige Minuten pro tausend Fotos. Danach kommen die Werte aus dem Zwischenspeicher.
@@ -282,7 +284,7 @@ Im Expertenmodus gibt es keine Schritte. Alle Einstellungen stehen rechts neben 
 
 Ein geöffnetes, gespeichertes Projekt zeigt die rechte Spalte immer, unabhängig von dieser Einstellung.
 
-![Einstellungen eines neuen Fotobuchs im Expertenmodus; der später dazugekommene Abschnitt „Themen“ fehlt im Bild](bilder/assistent.png)
+![Einstellungen eines neuen Fotobuchs im Expertenmodus](bilder/assistent.png)
 
 So legen Sie ein Fotobuch im Expertenmodus an:
 
@@ -335,6 +337,8 @@ Die Regeln sind meist richtig voreingestellt. Im Assistenten stehen sie im Schri
 Jedes Foto bekommt ein **Thema**: *Menschen*, *Landschaft*, *Vögel*, *Insekten*, *Andere Tiere*, *Pflanzen & Blumen*, *Stadt & Gebäude* oder *Sonstiges*. Zeigt ein Foto mehreres, zählt meist das, was zuerst kommt: Vögel, Insekten (auch Spinnen), andere Tiere, Menschen, Pflanzen, Landschaft, Stadt. Bestimmen Gebäude das Bild, geht *Stadt & Gebäude* der Landschaft vor. Die Erkennung läuft nur auf Ihrem Mac.
 
 Die Regler stehen im Assistenten im Schritt *Themen*, im Expertenmodus rechts im Abschnitt *Themen*. Für *Sonstiges* gibt es keinen.
+
+![Themen-Regler im Assistenten](bilder/assistent-themen.png)
 
 - **auto** (Vorgabe): Das Thema hat keinen festen Anteil. Sind alle Themen automatisch, wählt Photo_sort aus, ohne auf Themen zu achten. Der blasse Regler zeigt, wie groß der Anteil in *Must Have* gerade ist.
 - **Fester Anteil:** Bewegen Sie den Regler (in Schritten von 5 %). Ein Klick auf den Regler legt den angezeigten Anteil fest, auch 0 %. 40 % Landschaft bei 100 Fotos in *Must Have* sind 40 Fotos. Der Anteil gilt für jede Stufe. Alle festen Anteile zusammen ergeben höchstens 100 %. Die automatischen Themen teilen sich den Rest.
@@ -445,6 +449,8 @@ Als bearbeitet gilt ein Foto, wenn
 3. **Umfang:** 3 bis 6 Fotos je Monat, Vorgabe 4. Dazu kommt ein Titelbild.
 4. **Themen:** Siehe [Themen und ihr Anteil](#themen).
 5. **Ergebnis:** Monats-Streifen, Hinweise (z. B. leere Monate oder zu kleine Dateien) und Name. Dann **Projekt anlegen**.
+
+![Ergebnis des Kalender-Assistenten mit Monats-Streifen und Hinweisen](bilder/kalender-ergebnis.png)
 
 **Im Expertenmodus:**
 

@@ -56,7 +56,7 @@ final class HandbuchBilder: XCTestCase {
             try await Task.sleep(for: .seconds(0.5))
             i.importer.meta[.event] = "Madeira"
             i.importer.meta.enabled.insert(.event)
-            i.importer.settings.primary = "/Fotos/Sitzungen"
+            i.importer.settings.primary = "/Fotos/Sessions"
             i.importer.settings.stars = IngestSettings.allStars
             i.importer.selectSource(self.base)
         }
@@ -103,25 +103,31 @@ final class HandbuchBilder: XCTestCase {
         try await assistantShots()
     }
 
-    /// Jeder Schritt des Assistenten, danach einzelne Schritte im kleinsten Fenster und in Hell.
+    /// Fürs Handbuch „Umfang“ und „Themen“ des Fotobuchs und das Ergebnis des Kalenders. Alle Schritte als ganze Fenster,
+    /// dazu das kleinste Fenster und Hell, gibt es nur mit `HANDBUCH_NUR`.
     private func assistantShots() async throws {
+        let full = !only.isEmpty
+        /// Schrittliste und Frage, ohne Seitenleiste und leere Fläche darunter.
+        func area(_ height: Double) -> CGRect { CGRect(x: 0.167, y: 0.06, width: 0.625, height: height) }
         let book = browser()
-        try await shot("assistent-1", book) { _ in
+        try await shot("assistent-1", book, keepFull: full) { _ in
             book.selectSource(.folder(self.base)); try await Task.sleep(for: .seconds(1))
             book.startPhotobookProject()
         }
         for (i, step) in AssistantStep.book.enumerated().dropFirst() {
-            try await shot("assistent-\(i + 1)", book) { _ in try await self.advance(book, to: step) }
+            let crops = step == .size ? ["assistent-umfang": area(0.39)] : step == .themes ? ["assistent-themen": area(0.375)] : [:]
+            try await shot("assistent-\(i + 1)", book, crops: crops, keepFull: full) { _ in try await self.advance(book, to: step) }
         }
 
         let cal = browser()
-        try await shot("kalender-assistent-1", cal) { _ in
+        try await shot("kalender-assistent-1", cal, keepFull: full) { _ in
             cal.startCalendarProject()
             cal.photobook.addSources([self.base])
             cal.photobook.calendarDraft.sources[0].allFinished = true
         }
         for (i, step) in AssistantStep.calendar.enumerated().dropFirst() {
-            try await shot("kalender-assistent-\(i + 1)", cal) { _ in try await self.advance(cal, to: step) }
+            let crops = step == .result ? ["kalender-ergebnis": area(0.52)] : [:]
+            try await shot("kalender-assistent-\(i + 1)", cal, crops: crops, keepFull: full) { _ in try await self.advance(cal, to: step) }
         }
 
         // Nur zum Prüfen, nicht fürs Handbuch: das Projekt danach, das kleinste Fenster und Hell.
