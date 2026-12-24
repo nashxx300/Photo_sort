@@ -94,7 +94,7 @@ struct CompareItemImage: View {
                 Rectangle().fill(DK.Surface.sunken).aspectRatio(3.0 / 2.0, contentMode: .fit)
             }
         }
-        .task(id: item.id) {
+        .task(id: item.id + ImageRevision.id(item.url)) {
             guard let url = item.url else { return }
             image = nil
             guard loadsFullResolution else {
@@ -112,7 +112,7 @@ struct CompareItemImage: View {
                 image = full; report(full)
             }
         }
-        .task(id: developer == nil ? "" : item.id) {
+        .task(id: developer == nil ? "" : item.id + ImageRevision.id(item.url)) {
             onDeveloped?(developed?.id == item.id)
             guard let developer, let url = item.url else { return }
             guard let raw = await DevelopedImages.load(url, with: developer), !Task.isCancelled else { return }

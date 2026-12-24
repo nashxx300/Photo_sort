@@ -29,6 +29,12 @@ public final class ThumbnailCache: @unchecked Sendable {
     /// Zählt je Pfad hoch, wenn dort eine andere Datei liegen kann; `allVersion` gilt für alle Pfade.
     private var versions: [String: Int] = [:]
     private var allVersion = 0
+    /// Größe und Datum der Dateien, aus denen Bilder geladen wurden (`nil` = nicht erreichbar, z. B. Offline-Vorschau).
+    /// `order` steigt mit jeder Benutzung.
+    private var seen: [String: (signature: FileSignature?, order: Int)] = [:]
+    private static let maxSeen = 4000
+    private var isChecking = false
+    private let checkQueue = DispatchQueue(label: "io.github.nashxx300.PhotoSort.imageCheck", qos: .utility)
     /// Ersatz, wenn das Original nicht erreichbar ist (Tests setzen einen eigenen Ordner).
     var offline = OfflinePreviews.shared
     private let lock = NSLock()
@@ -56,14 +62,68 @@ public final class ThumbnailCache: @unchecked Sendable {
 
     /// Unter diesen Pfaden liegt nicht mehr dasselbe Foto (verschoben, umbenannt, gelöscht): Bilder neu lesen.
     func forget(_ urls: some Sequence<URL>) {
-        lock.withLock { for u in urls { versions[u.path, default: 0] += 1 } }
+        lock.withLock { for u in urls { invalidate(u.path) } }
+        ImageRevision.bump()
+    }
+
+    /// Nur mit `lock` aufrufen.
+    private func invalidate(_ path: String) {
+        versions[path, default: 0] += 1
+        seen[path] = nil
+    }
+
+    /// Ändert sich, sobald das Bild neu zu laden ist. Ansichten fragen über `ImageRevision` und laden dann nur Betroffene.
+    func version(of url: URL) -> String { lock.withLock { version(url.path) } }
+
+    private func version(_ path: String) -> String { "\(allVersion).\(versions[path] ?? 0)" }
+
+    /// Sieht im Hintergrund nach, ob sich Dateien seit dem Laden geändert haben, zuletzt gezeigte zuerst.
+    func checkForChanges(completion: (@Sendable () -> Void)? = nil) {
+        let paths = lock.withLock { () -> [String] in
+            guard !isChecking else { return [] }
+            isChecking = !seen.isEmpty
+            return seen.sorted { $0.value.order > $1.value.order }.map(\.key)
+        }
+        checkQueue.async { [self] in
+            var changed = false
+            for (i, path) in paths.enumerated() {
+                // Gesammelt melden: Bei vielen Änderungen lüden die Ansichten sonst nach jeder einzelnen.
+                if changed, i % 64 == 0 { ImageRevision.bump(); changed = false }
+                // Nicht erreichbar (Laufwerk abgesteckt, Datei gelöscht): Das vorhandene Bild ist besser als keines.
+                guard let now = FileSignature(path) else { continue }
+                lock.withLock {
+                    guard let old = seen[path], old.signature != now else { return }
+                    invalidate(path)
+                    changed = true
+                }
+            }
+            if changed { ImageRevision.bump() }
+            if !paths.isEmpty { lock.withLock { isChecking = false } }
+            completion?()
+        }
+    }
+
+    /// Merkt sich, aus welchem Stand der Datei gleich geladen wird. Andere Größen aus einem älteren Stand sind überholt.
+    private func remember(_ path: String) {
+        let now = FileSignature(path)
+        let changed = lock.withLock { () -> Bool in
+            nextWaiter += 1
+            if let old = seen[path], let now, old.signature != now { invalidate(path); return true }
+            seen[path] = (now, nextWaiter)
+            if seen.count > Self.maxSeen * 3 / 2 {
+                for (p, _) in seen.sorted(by: { $0.value.order < $1.value.order }).prefix(seen.count - Self.maxSeen) { seen[p] = nil }
+            }
+            return false
+        }
+        if changed { ImageRevision.bump() }
     }
 
     /// Wie `forget`, wenn sich ein ganzer Ordner geändert hat.
     func forgetAll() {
-        lock.withLock { allVersion += 1 }
+        lock.withLock { allVersion += 1; seen = [:] }
         cache.removeAllObjects()
         fullResCache.removeAllObjects()
+        ImageRevision.bump()
     }
 
     public func cached(_ url: URL, size: Int) -> CGImage? {
@@ -129,6 +189,7 @@ public final class ThumbnailCache: @unchecked Sendable {
             return !job.waiters.isEmpty
         }
         guard wanted else { return }
+        remember(url.path)
 
         var img: CGImage?
         if size == 0 {
@@ -160,8 +221,44 @@ public final class ThumbnailCache: @unchecked Sendable {
 
     private func key(_ url: URL, _ size: Int) -> String {
         let path = url.path
-        let version = lock.withLock { "\(allVersion).\(versions[path] ?? 0)" }
+        let version = lock.withLock { () -> String in
+            if seen[path] != nil { nextWaiter += 1; seen[path]?.order = nextWaiter }
+            return version(path)
+        }
         return "\(size)|\(version)|\(path)"
+    }
+}
+
+/// Größe und Änderungsdatum einer Datei.
+struct FileSignature: Equatable, Sendable {
+    let size: Int64
+    let modified: Date
+
+    init?(_ path: String) {
+        guard let a = try? FileManager.default.attributesOfItem(atPath: path),
+              let size = a[.size] as? NSNumber, let modified = a[.modificationDate] as? Date else { return nil }
+        self.size = size.int64Value
+        self.modified = modified
+    }
+}
+
+/// Sagt den Ansichten, dass unter manchen Pfaden jetzt ein anderes Bild liegt.
+@Observable @MainActor
+final class ImageRevision {
+    static let shared = ImageRevision()
+    private(set) var value = 0
+
+    nonisolated static func bump() {
+        Task { @MainActor in
+            DevelopedImages.forgetAll()
+            shared.value += 1
+        }
+    }
+
+    /// Kennung für `.task(id:)`: ändert sich nur, wenn dieses Foto neu zu laden ist.
+    static func id(_ url: URL?) -> String {
+        _ = shared.value
+        return url.map { "\(ThumbnailCache.shared.version(of: $0))|\($0.path)" } ?? ""
     }
 }
 
@@ -187,7 +284,7 @@ public struct ThumbnailImage: View {
                 Rectangle().fill(.quaternary)
             }
         }
-        .task(id: "\(size)|\(url.path)") {
+        .task(id: "\(size)|\(ImageRevision.id(url))") {
             let cached = ThumbnailCache.shared.cached(url, size: size)
             if cached != nil || shown != url { image = cached; shown = url }
             if cached == nil, let img = await ThumbnailCache.shared.load(url, size: size) { image = img }

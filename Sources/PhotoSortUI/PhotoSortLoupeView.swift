@@ -281,7 +281,7 @@ struct PhotoSortLoupeView: View {
                     }
             )
         }
-        .task(id: photo.url) {
+        .task(id: ImageRevision.id(photo.url)) {
             await loadLoupeImages(for: photo.url)
         }
         .onChange(of: developSettings) { _, newSettings in
@@ -611,6 +611,8 @@ struct PhotoSortLoupeView: View {
             baseImage = small
             applyDevelopSettings(developSettings)
             isFullResolution = false
+        } else if displayedURL == url, displayImage != nil {
+            isFullResolution = false   // Datei geändert: bis das neue Bild da ist, bleibt das alte stehen
         } else {
             renderTask?.cancel()   // Ergebnis gehört zum vorigen Foto
             baseImage = nil

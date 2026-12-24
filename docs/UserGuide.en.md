@@ -657,6 +657,9 @@ With very large collections the photos appear immediately and their data is load
 **“Source folder not reachable (drive disconnected?)”**
 The photos are on a NAS or an external disk that is not connected at the moment. Connect the drive and open the collection again. The collection itself is not lost.
 
+**“Source folder not found” when distributing**
+The folder was renamed, moved or deleted outside Photo_sort, for example in the Finder. Add it again under its new name and remove the old one. Until then Photo_sort does not distribute again, so that no photos drop out of the project. If you rename folders in Photo_sort, the project follows by itself.
+
 **Too many similar photos end up in Must Have.**
 Check whether **Group similar subjects** is turned on (step *Details* or *Rules*). Series should be marked with 2★/4★, then Photo_sort recognizes them reliably.
 

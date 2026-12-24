@@ -65,7 +65,8 @@ public struct PhotoAnalysisMetrics: Codable, Equatable, Sendable {
 
 /// Vollständiger Datensatz eines Fotos für die Vorauswahl-Verteilung.
 public struct PhotoCurationRecord: Sendable {
-    public let url: URL
+    /// Änderbar, weil Fotos nach der Analyse umbenannt oder verschoben werden können.
+    public var url: URL
     public let date: Date?
     public let camera: String?
     public let isRAW: Bool

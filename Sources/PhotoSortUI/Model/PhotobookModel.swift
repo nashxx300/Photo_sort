@@ -154,6 +154,8 @@ public final class PhotobookModel {
     @ObservationIgnored var analysisTask: Task<Void, Never>?
     @ObservationIgnored var redistributeTask: Task<Void, Never>?
     @ObservationIgnored private var redistributeGeneration = 0
+    /// Das laufende Umverteilen ersetzt den Vorschlag.
+    @ObservationIgnored private var redistributeAdopts = false
     /// Anzahl echter Bildanalysen (Tests prüfen, dass Umverteilen keine auslöst).
     @ObservationIgnored var analysisRuns = 0
     /// Eingaben der laufenden Analyse und ob ihr Ergebnis als Vorschlag gilt.
@@ -436,6 +438,49 @@ public final class PhotobookModel {
         refreshSources()
     }
 
+    /// Fotos oder Ordner heißen anders oder liegen woanders: Quellen, Analyse und offener Vorschlag ziehen mit. Sonst
+    /// fände „Neu verteilen“ den Ordner nicht mehr, und die Übernahme speicherte Pfade, unter denen nichts liegt.
+    func followMoves(_ move: PathMove) {
+        guard hasProject else { return }
+        assistant?.followMoves(move)
+        if isCalendar { followMovesInCalendar(move); return }
+        // Eine laufende Analyse liest noch unter den alten Pfaden.
+        let restart = isAnalyzing && folders.contains { move.affects(folder: $0.path) }, adopt = adoptsRunningResult
+        if restart { cancelAnalysis() }
+        func moved<V>(_ d: [URL: V]) -> [URL: V] { Dictionary(d.map { (move($0.key), $0.value) }, uniquingKeysWith: { a, _ in a }) }
+        func moved<V>(_ d: [String: V]) -> [String: V] { Dictionary(d.map { (move($0.key), $0.value) }, uniquingKeysWith: { a, _ in a }) }
+
+        let newFolders = folders.map { move($0) }, newExcluded = photobookExcluded.map { move($0) }
+        if newFolders != folders || newExcluded != photobookExcluded {
+            folders = newFolders
+            photobookExcluded = newExcluded
+            sourceCounts = moved(sourceCounts)
+            if var key = recordsKey {
+                key.folders = key.folders.map { move($0) }.sorted()
+                key.excluded = key.excluded.map { move($0) }
+                recordsKey = key
+            }
+            suggestedFolders = suggestedFolders.map { move($0) }
+            refreshSources()
+            rescanSources()
+        }
+        draftThemeOverrides = moved(draftThemeOverrides)
+        if let p = proposalInputs { proposalInputs?.themes = moved(p.themes) }
+        expandedStacks = Set(expandedStacks.map { move($0) })
+        if let p = pendingTiers {
+            let new = p.mapValues { $0.map { move($0) } }
+            if new != p { pendingTiers = new }
+        }
+        var newRecords = records
+        for i in newRecords.indices { newRecords[i].url = move(newRecords[i].url) }
+        if !zip(records, newRecords).allSatisfy({ $0.url == $1.url }) {
+            records = newRecords
+            // Tage, Bündel und Sterne neu aus den Datensätzen; der Vorschlag selbst bleibt, wie er ist.
+            if !isAnalyzing { scheduleRedistribute(adopt: redistributeAdopts) }
+        }
+        if restart { analyze(adoptResult: adopt) }
+    }
+
     /// Ohne Quelle hat ein ausgeschlossener Ordner keine Bedeutung mehr.
     private func pruneExcluded() { photobookExcluded = ProjectSources(sources: folders, excluded: photobookExcluded).excludedURLs }
 
@@ -596,9 +641,11 @@ public final class PhotobookModel {
         let activity = browser.activity
         analysisTask = Task { [weak self, weak browser = self.browser] in
             var recs = existing
+            var gone: [URL] = []
             if !reuse {
                 let scan = await Self.without(excluded, in: scanner(dirs, d.includeSubfolders, d.excludeVideos, skip))
                 guard !Task.isCancelled else { return }
+                gone = await Self.missingFolders(dirs, in: scan)
                 let started = Date()
                 recs = await analyzer(scan.urls, key.faces, key.featurePrint) { done, total, hits in
                     guard total > 0 else { return }
@@ -624,12 +671,25 @@ public final class PhotobookModel {
                 out = await Self.compute(records: recs, options: inputs.options, themes: inputs.themes)
             }
             guard !Task.isCancelled else { return }
-            if !reuse { self.records = recs; self.recordsKey = key }
+            // Unvollständige Datensätze taugen nur zur Anzeige, nicht zum Verteilen.
+            if !reuse { self.records = recs; self.recordsKey = gone.isEmpty ? key : nil }
             self.adoptDateBounds()
-            let adopt = self.adoptsRunningResult
+            let adopt = self.adoptsRunningResult && gone.isEmpty
             if adopt { self.proposalInputs = ProposalInputs(options: self.options, themes: inputs.themes) }
             self.finishAnalysis(out, adopt: adopt)
+            if self.adoptsRunningResult, !gone.isEmpty {
+                let names = gone.map { L("„\($0.lastPathComponent)“") }.formatted(.list(type: .and).locale(AppLanguage.locale))
+                browser.fail(L("Quellordner nicht gefunden: \(names). Zum Verteilen braucht es alle: Ordner neu hinzufügen oder die Quelle entfernen."))
+            }
         }
+    }
+
+    /// Quellen, die es nicht mehr gibt, etwa weil sie im Finder umbenannt wurden. Ohne sie fehlten ihre Fotos im
+    /// Vorschlag, und die Übernahme würfe sie aus dem Projekt.
+    nonisolated static func missingFolders(_ dirs: [URL], in scan: SourceScan) async -> [URL] {
+        await Task.detached(priority: .userInitiated) {
+            dirs.filter { scan.counts[$0] == 0 && !FileManager.default.fileExists(atPath: $0.path) }
+        }.value
     }
 
     /// Ohne Laufwerk: Sterne vom letzten Mal zeigen statt lauter unbewerteter Fotos.
@@ -740,12 +800,14 @@ public final class PhotobookModel {
     func scheduleRedistribute(adopt: Bool) {
         redistributeTask?.cancel()
         redistributeGeneration += 1
+        redistributeAdopts = adopt
         let generation = redistributeGeneration
         let recs = records, opts = options, themes = themeOverrides
         redistributeTask = Task { [weak self, weak browser = self.browser] in
             let out = await Self.compute(records: recs, options: opts, themes: themes)
             guard let browser, let self, !Task.isCancelled, generation == self.redistributeGeneration else { return }
             defer { withExtendedLifetime(browser) {} }
+            self.redistributeAdopts = false
             self.result = out.result
             self.dayKeys = out.dayKeys
             self.recordStars = out.stars

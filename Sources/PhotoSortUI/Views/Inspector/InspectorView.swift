@@ -40,6 +40,7 @@ struct InspectorView: View {
         }
         .background(DK.Surface.panel)
         .onChange(of: shownURL, initial: true) { _, new in loader.show(new) }
+        .onChange(of: ImageRevision.id(shownURL)) { _, _ in loader.reload() }
         .onChange(of: outsideURLs, initial: true) { _, new in loader.loadOutside(new) }
     }
 }

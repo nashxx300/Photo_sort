@@ -296,13 +296,13 @@ final class CalendarRefreshTests: XCTestCase {
         XCTAssertEqual(decoded.mustHaveTarget(forGroup: "Ski"), 42)
         XCTAssertFalse(decoded.isCalendar(group: "Ski"))
 
-        // Fotobuch: Kalender-Funktionen ändern nichts, Quellordner bleiben beim Umbenennen wie bisher.
+        // Fotobuch: Kalender-Funktionen ändern nichts, der Quellordner zieht beim Umbenennen mit.
         let before = decoded
         decoded.setCalendarSlot(1, for: url("/ski/a.nef"), inGroup: "Ski")
         decoded.applyCalendarRefresh(.init(tiers: [.mustHave: []], settings: CalendarSettings(year: nil)), inGroup: "Ski")
         XCTAssertEqual(decoded, before)
         decoded.remapFolder(from: URL(filePath: "/ski"), to: URL(filePath: "/neu"))
         XCTAssertEqual(decoded.collections[0].items, ["/neu/a.nef"])
-        XCTAssertEqual(decoded.settings(forGroup: "Ski")?.folders, ["/ski"])
+        XCTAssertEqual(decoded.settings(forGroup: "Ski")?.folders, ["/neu"])
     }
 }

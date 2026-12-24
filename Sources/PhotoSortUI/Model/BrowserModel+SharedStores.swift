@@ -22,7 +22,13 @@ extension BrowserModel {
         ]) { [weak self] in
             Task { @MainActor in self?.reloadSharedStores() }
         }
+        _ = Self.imageObserver
         terminationObserver = SharedStoreObserver([NSApplication.willTerminateNotification]) { Self.finishPendingWrites() }
+    }
+
+    /// Einmal für alle Fenster: Beim Zurückwechseln nachsehen, ob ein anderes Programm gezeigte Fotos geändert hat.
+    private static let imageObserver = SharedStoreObserver([NSApplication.didBecomeActiveNotification]) {
+        ThumbnailCache.shared.checkForChanges()
     }
 
     /// Beim Beenden: Noch nicht geschriebene Sterne und Sammlungen sichern. Höchstens `timeout` Sekunden, falls ein
@@ -40,6 +46,7 @@ extension BrowserModel {
         followMoves { $0.remapFiles(moved) } develop: { $0.remapFiles(moved) } variants: { store in
             for (old, new) in moved { store.remap(from: old, to: new) }
         }
+        photobook.followMoves(PathMove(files: moved))
     }
 
     /// Die alten Pfade kann gleich ein anderes Foto bekommen; sein Bild darf nicht aus dem Speicher des vorigen kommen.
@@ -55,6 +62,7 @@ extension BrowserModel {
         DevelopedImages.forgetAll()
         followMoves { $0.remapFolder(from: old, to: new) } develop: { $0.remapFolder(from: old, to: new) }
             variants: { $0.remapFolder(from: old, to: new) }
+        photobook.followMoves(PathMove(folder: old, to: new))
     }
 
     private func followMoves(_ collections: (inout VirtualCollectionStore) -> Void, develop: (inout QuickDevelopStore) -> Void,

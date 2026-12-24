@@ -655,6 +655,9 @@ Bei sehr großen Sammlungen erscheinen die Fotos sofort, und die Daten werden im
 **„Quellordner nicht erreichbar (Laufwerk getrennt?)“**
 Die Fotos liegen auf einem NAS oder einer externen Platte, die gerade nicht verbunden ist. Verbinden Sie das Laufwerk und öffnen Sie die Sammlung erneut. Die Sammlung selbst geht dabei nicht verloren.
 
+**„Quellordner nicht gefunden“ beim Verteilen**
+Der Ordner wurde außerhalb von Photo_sort umbenannt, verschoben oder gelöscht, zum Beispiel im Finder. Fügen Sie ihn unter seinem neuen Namen wieder hinzu und entfernen Sie den alten. Bis dahin verteilt Photo_sort nicht neu, damit keine Fotos aus dem Projekt fallen. Benennen Sie Ordner in Photo_sort um, zieht das Projekt von selbst mit.
+
 **Zu viele ähnliche Fotos landen in Must Have.**
 Prüfen Sie, ob **Ähnliche Motive bündeln** eingeschaltet ist (Schritt *Feinheiten* oder *Regeln*). Serien sollten mit 2★/4★ markiert sein, dann erkennt Photo_sort sie zuverlässig.
 

@@ -175,6 +175,27 @@ public struct CurationGroupSettings: Codable, Equatable, Sendable {
     public var folderURLs: [URL] {
         folders.map { URL(filePath: $0, directoryHint: .isDirectory).standardizedFileURL }
     }
+
+    /// Quellordner, ausgeschlossene Ordner, Themen und Kalender-Angaben mit den neuen Pfaden.
+    public func remapped(_ move: PathMove) -> CurationGroupSettings {
+        var s = self
+        s.folders = s.folders.map { move($0) }
+        s.excludedFolders = s.excludedFolders?.map { move($0) }
+        s.themeOverrides = Dictionary(s.themeOverrides.map { (move($0.key), $0.value) }, uniquingKeysWith: { a, _ in a })
+        guard var cal = s.calendar else { return s }
+        cal.allFinishedFolders = cal.allFinishedFolders.map { move($0) }
+        cal.excludedFolders = cal.excludedFolders?.map { move($0) }
+        cal.assignedSlots = Dictionary(cal.assignedSlots.map { (move($0.key), $0.value) }, uniquingKeysWith: { a, _ in a })
+        cal.photos = Dictionary(cal.photos.map { path, photo in
+            var p = photo
+            p.key = move(p.key)
+            p.originalPath = p.originalPath.map { move($0) }
+            for i in p.versions.indices { p.versions[i].path = move(p.versions[i].path) }
+            return (move(path), p)
+        }, uniquingKeysWith: { _, new in new })
+        s.calendar = cal
+        return s
+    }
 }
 
 /// Zentraler, sitzungsunabhängiger Speicher für virtuelle Sammlungen (`collections.json`).
@@ -343,30 +364,18 @@ public struct VirtualCollectionStore: Codable, Equatable, Sendable {
     /// Aktualisiert Dateipfade in allen Sammlungen nach Umbenennen oder Verschieben einzelner Fotos.
     public mutating func remapFiles(_ mapping: [URL: URL]) {
         guard !mapping.isEmpty else { return }
-        let pathMap = Dictionary(uniqueKeysWithValues: mapping.map { ($0.key.standardizedFileURL.path, $0.value.standardizedFileURL.path) })
-        for i in collections.indices {
-            collections[i].items = collections[i].items.map { pathMap[$0] ?? $0 }
-        }
-        remapReview { pathMap[$0] ?? $0 }
-        remapSettings { pathMap[$0] ?? $0 }
+        remap(PathMove(files: mapping))
     }
 
     /// Aktualisiert Dateipfade in allen Sammlungen nach Umbenennen oder Verschieben eines Ordners.
     public mutating func remapFolder(from oldURL: URL, to newURL: URL) {
-        let oldPrefix = oldURL.standardizedFileURL.path + "/"
-        let newPrefix = newURL.standardizedFileURL.path + "/"
-        for i in collections.indices {
-            collections[i].items = collections[i].items.map { p in
-                if p.hasPrefix(oldPrefix) {
-                    return newPrefix + String(p.dropFirst(oldPrefix.count))
-                }
-                return p
-            }
-        }
-        let map: (String) -> String = { $0.hasPrefix(oldPrefix) ? newPrefix + String($0.dropFirst(oldPrefix.count)) : $0 }
-        remapReview(map)
-        // Quellordner stehen ohne Schrägstrich am Ende in den Einstellungen, der Ordner selbst zählt also mit.
-        remapSettings { $0 + "/" == oldPrefix ? String(newPrefix.dropLast()) : map($0) }
+        remap(PathMove(folder: oldURL, to: newURL))
+    }
+
+    private mutating func remap(_ move: PathMove) {
+        for i in collections.indices { collections[i].items = collections[i].items.map { move($0) } }
+        remapReview { move($0) }
+        groupSettings = groupSettings?.mapValues { $0.remapped(move) }
     }
 
     // MARK: - Projekt-Gruppen & Stufen-Triage (Must Have / Nice / Additional / Rest)
@@ -468,31 +477,6 @@ public struct VirtualCollectionStore: Codable, Equatable, Sendable {
     // MARK: Jahreskalender
 
     public func isCalendar(group: String) -> Bool { groupSettings?[group]?.calendar != nil }
-
-    /// Führt Pfade in Kalenderprojekten und in Fotobüchern mit ausgeschlossenen Ordnern nach, dazu von Hand gewählte Themen. Die Quellordner gehören dazu,
-    /// weil `allFinishedFolders` und `excludedFolders` sich auf sie beziehen.
-    private mutating func remapSettings(_ map: (String) -> String) {
-        groupSettings = groupSettings?.mapValues { settings in
-            var s = settings
-            s.themeOverrides = Dictionary(s.themeOverrides.map { (map($0.key), $0.value) }, uniquingKeysWith: { a, _ in a })
-            guard s.calendar != nil || s.excludedFolders != nil else { return s }
-            s.folders = s.folders.map(map)
-            s.excludedFolders = s.excludedFolders?.map(map)
-            guard var cal = s.calendar else { return s }
-            cal.allFinishedFolders = cal.allFinishedFolders.map(map)
-            cal.excludedFolders = cal.excludedFolders?.map(map)
-            cal.assignedSlots = Dictionary(cal.assignedSlots.map { (map($0.key), $0.value) }, uniquingKeysWith: { a, _ in a })
-            cal.photos = Dictionary(cal.photos.map { path, photo in
-                var p = photo
-                p.key = map(p.key)
-                p.originalPath = p.originalPath.map(map)
-                for i in p.versions.indices { p.versions[i].path = map(p.versions[i].path) }
-                return (map(path), p)
-            }, uniquingKeysWith: { _, new in new })
-            s.calendar = cal
-            return s
-        }
-    }
 
     /// Legt ein Foto auf ein Feld (0 = Titel, 1…12 = Monat) und nach Must Have; `nil` = wieder auf seinen Aufnahmemonat.
     /// Ein Monat nimmt mehrere Fotos auf; ein neues Titelbild schickt das alte in dessen Monat.

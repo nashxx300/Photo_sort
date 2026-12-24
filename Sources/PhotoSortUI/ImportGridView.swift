@@ -1116,7 +1116,7 @@ private struct ImportQuickPreviewSheet: View {
             .background(.bar)
         }
         .frame(minWidth: 760, idealWidth: 920, minHeight: 560, idealHeight: 680)
-        .task(id: photo.url) {
+        .task(id: ImageRevision.id(photo.url)) {
             image = await ThumbnailCache.shared.load(photo.url, size: 1600)
         }
     }

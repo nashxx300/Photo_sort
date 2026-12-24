@@ -333,6 +333,19 @@ extension PhotobookModel {
         if let cal = saved.calendar, pendingCalendar == nil, Set(cal.photos.keys) != calendarFiles.paths { loadCalendarFiles() }
     }
 
+    /// Beim gespeicherten Kalender zieht `collectionsDidChange` die Quellen nach. Ein offener Vorschlag nennt noch die
+    /// alten Pfade und verlangt eine neue Suche.
+    func followMovesInCalendar(_ move: PathMove) {
+        if selectedGroup == nil {
+            var d = calendarDraft
+            for i in d.sources.indices { d.sources[i].url = move(d.sources[i].url) }
+            d.excluded = d.excluded.map { move($0) }
+            if d != calendarDraft { calendarDraft = d }
+            draftThemeOverrides = Dictionary(draftThemeOverrides.map { (move($0.key), $0.value) }, uniquingKeysWith: { a, _ in a })
+        }
+        if let p = pendingTiers, p.values.joined().contains(where: { move($0) != $0 }) { pendingCalendar?.search.folders = [] }
+    }
+
     // MARK: - Gesperrt-Gründe
 
     var calendarSearchDisabledReason: String? {

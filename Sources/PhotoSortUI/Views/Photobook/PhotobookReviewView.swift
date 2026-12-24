@@ -292,7 +292,7 @@ struct ReviewPhoto: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .task(id: url) {
+        .task(id: ImageRevision.id(url)) {
             failed = false
             let base = await ThumbnailCache.shared.load(url, size: Self.pixels)
             guard !Task.isCancelled else { return }

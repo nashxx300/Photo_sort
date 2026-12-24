@@ -1688,6 +1688,7 @@
 "Zuletzt geöffnet" = "Recently Opened";
 "Zum Auf- oder Zuklappen aktivieren" = "Activate to expand or collapse";
 "Zum Beispiel Fotos aus Nachrichten-Apps." = "For example photos from messaging apps.";
+"Quellordner nicht gefunden: %@. Zum Verteilen braucht es alle: Ordner neu hinzufügen oder die Quelle entfernen." = "Source folder not found: %@. Distributing needs all of them: add the folder again or remove the source.";
 "Zum Verteilen braucht es alle Quellordner: Laufwerk anschließen oder die Quelle entfernen." = "Distributing needs all source folders: connect the drive or remove the source.";
 "Zum nächsten Schritt (Eingabetaste)" = "Go to the next step (Return key)";
 "Zum vorigen Schritt" = "Go to the previous step";

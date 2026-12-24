@@ -56,7 +56,7 @@ public final class ProjectAssistant {
     let steps: [AssistantStep]
     private(set) var step: AssistantStep
     private(set) var visited: Set<AssistantStep>
-    @ObservationIgnored let origin: Origin
+    @ObservationIgnored private(set) var origin: Origin
     /// Zuletzt hier gewählter Umfang: Er gilt weiter, wenn sich die Fotozahl ändert.
     private(set) var chosenSize: BookSize?
     /// Von selbst vorgeschlagener Projektname; er folgt den Ordnern, bis man ihn ändert.
@@ -72,6 +72,15 @@ public final class ProjectAssistant {
     }
 
     var isEditing: Bool { origin.editingGroup != nil }
+
+    /// „Abbrechen“ stellt den Stand vom Start wieder her, aber unter den heutigen Pfaden.
+    func followMoves(_ move: PathMove) {
+        origin.settings = origin.settings?.remapped(move)
+        origin.folders = origin.folders.map { move($0) }
+        for i in origin.calendarDraft.sources.indices { origin.calendarDraft.sources[i].url = move(origin.calendarDraft.sources[i].url) }
+        origin.calendarDraft.excluded = origin.calendarDraft.excluded.map { move($0) }
+    }
+
     private var index: Int { steps.firstIndex(of: step) ?? 0 }
     var canGoBack: Bool { index > 0 }
     var isLastStep: Bool { index == steps.count - 1 }

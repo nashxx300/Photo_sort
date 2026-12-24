@@ -40,6 +40,13 @@ final class InspectorInfoLoader {
         }
     }
 
+    /// Die Datei wurde geändert: Histogramm und Größe neu lesen.
+    func reload() {
+        let current = url
+        url = nil
+        show(current)
+    }
+
     func show(_ newURL: URL?) {
         guard newURL != url else { return }
         task?.cancel()
