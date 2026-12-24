@@ -43,12 +43,12 @@ public final class FileActionService {
 
     public func copyPhotosWithPanel(_ targets: [URL]) {
         guard let dst = askFolder(prompt: L("Hierher kopieren"), count: targets.count) else { return }
-        Task { await movePhotos(targets, to: dst, copy: true) }
+        Task { [browser = self.browser] in await browser.files.movePhotos(targets, to: dst, copy: true) }
     }
 
     public func movePhotosWithPanel(_ targets: [URL]) {
         guard let dst = askFolder(prompt: L("Hierher verschieben"), count: targets.count) else { return }
-        Task { await movePhotos(targets, to: dst, copy: false) }
+        Task { [browser = self.browser] in await browser.files.movePhotos(targets, to: dst, copy: false) }
     }
 
     private func askFolder(prompt: String, count: Int) -> URL? {
@@ -65,6 +65,8 @@ public final class FileActionService {
     // MARK: - Verschieben / Kopieren / Papierkorb
 
     public func movePhotos(_ targets: [URL], to destination: URL, copy: Bool) async {
+        let browser = self.browser   // bis zum Ende festhalten, auch wenn das Fenster zugeht
+        defer { withExtendedLifetime(browser) {} }
         if !copy, browser.refusesOnCard() { return }
         let session = browser.session
         if copy {
@@ -88,9 +90,7 @@ public final class FileActionService {
         case .success(let (moved, s)):
             if let s { browser.session = s }
             if !moved.isEmpty {
-                var store = browser.collectionStore
-                store.remapFiles(moved)
-                browser.saveCollections(store)
+                browser.followMovedFiles(moved)
                 registerMoveUndo(MoveRecord(map: moved), name: L("\(BrowserModel.fotos(moved.count)) verschieben"))
                 browser.announce(L("\(moved.count) Foto(s) nach „\(destination.lastPathComponent)“ verschoben"), undoable: true)
                 browser.removePhotosFromCurrentView(Set(moved.keys))
@@ -102,6 +102,8 @@ public final class FileActionService {
     }
 
     public func trashPhotos(_ targets: [URL], preferSessionTrash: Bool) async {
+        let browser = self.browser   // bis zum Ende festhalten, auch wenn das Fenster zugeht
+        defer { withExtendedLifetime(browser) {} }
         if browser.refusesOnCard() { return }
         let session = browser.session
         let r = await Self.offMain(session: session) { s in
@@ -109,6 +111,7 @@ public final class FileActionService {
         }
         switch r {
         case .success(let (trashed, s)):
+            browser.forgetImages(trashed)
             if let s { browser.session = s }
             if preferSessionTrash && browser.session != nil && !trashed.isEmpty {
                 registerMoveUndo(MoveRecord(map: trashed), name: L("\(BrowserModel.fotos(trashed.count)) in den Session-Papierkorb legen"))
@@ -124,6 +127,8 @@ public final class FileActionService {
     }
 
     public func restoreFromSessionTrash(_ targets: [URL]) async {
+        let browser = self.browser   // bis zum Ende festhalten, auch wenn das Fenster zugeht
+        defer { withExtendedLifetime(browser) {} }
         guard let session = browser.session else { return }
         let r = await Self.offMain(session: session) { s in
             var local = s!
@@ -133,6 +138,7 @@ public final class FileActionService {
         }
         switch r {
         case .success(let (restored, s)):
+            browser.forgetImages(restored)
             if let s { browser.session = s }
             browser.status = L("\(restored.count) Foto(s) wiederhergestellt")
             browser.removePhotosFromCurrentView(Set(restored.keys))
@@ -158,21 +164,31 @@ public final class FileActionService {
 
     /// Schiebt jedes Foto (`current`) zurück in den Ordner seines Ursprungs. Gibt `current → neuer Ort` zurück.
     private func revertMoves(_ map: [URL: URL], prefix: String) async -> [URL: URL] {
+        let browser = self.browser   // bis zum Ende festhalten, auch wenn das Fenster zugeht
+        defer { withExtendedLifetime(browser) {} }
         let session = browser.session
         let r = await Self.offMain(session: session) { s in
             var out: [URL: URL] = [:]
-            var restored = 0
-            for (origin, current) in map where FileManager.default.fileExists(atPath: current.path) {
-                let res = try PhotoFileOperations.movePhotos([current], to: origin.deletingLastPathComponent(), session: &s)
-                for (k, v) in res { out[k] = v }
-                restored += 1
+            var failed: Error?
+            // Ziele nach Ordnern gebündelt; ein Fehler darf die schon zurückgelegten Fotos nicht vergessen lassen.
+            let present = map.filter { FileManager.default.fileExists(atPath: $0.value.path) }
+            for (folder, items) in Dictionary(grouping: present, by: { $0.key.deletingLastPathComponent() }) {
+                do {
+                    out.merge(try PhotoFileOperations.movePhotos(items.map(\.value), to: folder, session: &s)) { _, new in new }
+                } catch { failed = error }
             }
-            return (out, restored)
+            if let failed, out.isEmpty { throw failed }
+            return (out, failed?.localizedDescription)
         }
         switch r {
-        case .success(let ((out, restored), s)):
+        case .success(let ((out, problem), s)):
+            browser.forgetImages(out)
             if let s { browser.session = s }
-            browser.status = L("\(prefix): \(restored) Foto(s) zurückverschoben")
+            // In den Session-Papierkorb folgt die Sammlung nicht (wie beim ersten Löschen).
+            let trash = browser.session.map { $0.url(.trash).standardizedFileURL.path + "/" }
+            browser.followMovedFiles(out.filter { new in trash.map { !new.value.path.hasPrefix($0) } ?? true })
+            browser.status = L("\(prefix): \(out.count) Foto(s) zurückverschoben")
+            if let problem { browser.fail(problem) }
             browser.embedding?.onFilesMoved?(out)
             if let src = browser.activeSource { browser.loadSource(src) }
             return out
@@ -185,6 +201,8 @@ public final class FileActionService {
     // MARK: - Umbenennen
 
     public func performRenamePhoto() async {
+        let browser = self.browser   // bis zum Ende festhalten, auch wenn das Fenster zugeht
+        defer { withExtendedLifetime(browser) {} }
         guard let target = browser.renamePhotoTarget, !browser.refusesOnCard() else { return }
         let input = browser.renamePhotoInput
         let r = await Self.offMain(session: browser.session) { s in
@@ -193,9 +211,7 @@ public final class FileActionService {
         switch r {
         case .success(let (renamed, s)):
             if let s { browser.session = s }
-            var store = browser.collectionStore
-            store.remapFiles([target: renamed])
-            browser.saveCollections(store)
+            browser.followMovedFiles([target: renamed])
             registerRenameUndo(MoveRecord(map: [target: renamed]))
             browser.embedding?.onFilesMoved?([target: renamed])
             browser.announce(L("Umbenannt in „\(renamed.lastPathComponent)“"), undoable: true)
@@ -222,6 +238,7 @@ public final class FileActionService {
                 case .success(let (restored, s)):
                     if let s { model.session = s }
                     redo.map = [newURL: restored]
+                    model.followMovedFiles([newURL: restored])
                     model.embedding?.onFilesMoved?([newURL: restored])
                     model.status = L("\(prefix): zurückbenannt in „\(oldURL.lastPathComponent)“")
                     if let src = model.activeSource { model.loadSource(src) }
@@ -235,7 +252,8 @@ public final class FileActionService {
     // MARK: - Drag & Drop
 
     public func handleDrop(urls: [URL], onto targetFolder: URL, copy: Bool) {
-        Task {
+        Task { [browser = self.browser] in   // festhalten, auch wenn das Fenster zugeht
+            defer { withExtendedLifetime(browser) {} }
             let split = await Task.detached(priority: .userInitiated) { () -> ([URL], [URL]) in
                 let fm = FileManager.default
                 var folders: [URL] = []
@@ -284,9 +302,7 @@ public final class FileActionService {
 
     /// Ein Ordner wurde (von der Seitenleiste oder per Drop) umbenannt/verschoben: Sammlungen, Tabs, Quelle nachziehen.
     public func handleFolderRenamedOrMoved(oldURL: URL, newURL: URL, message: String) {
-        var store = browser.collectionStore
-        store.remapFolder(from: oldURL, to: newURL)
-        browser.saveCollections(store)
+        browser.followMovedFolder(from: oldURL, to: newURL)
         registerFolderUndo(MoveRecord(map: [oldURL: newURL]))
         for i in browser.tabs.indices {
             if let src = browser.tabs[i].source {
@@ -348,6 +364,7 @@ public final class FileActionService {
                 case .success(let (restored, s)):
                     if let s { model.session = s }
                     redo.map = [newURL: restored]
+                    model.followMovedFolder(from: newURL, to: restored)
                     for i in model.tabs.indices {
                         if let src = model.tabs[i].source {
                             model.tabs[i].source = src.remappingFolder(from: newURL, to: restored)
@@ -385,7 +402,8 @@ public final class FileActionService {
     // MARK: - Sammlung exportieren
 
     public func exportCollection(_ col: VirtualCollection) {
-        Task {
+        Task { [browser = self.browser] in   // festhalten, auch wenn das Fenster zugeht
+            defer { withExtendedLifetime(browser) {} }
             let existing = await Task.detached(priority: .userInitiated) { col.existingURLs }.value
             guard !existing.isEmpty else {
                 browser.status = L("Sammlung „\(col.name)“ enthält keine erreichbaren Dateien")

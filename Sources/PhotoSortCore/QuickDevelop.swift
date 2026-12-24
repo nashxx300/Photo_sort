@@ -242,13 +242,16 @@ public enum QuickDevelopRenderer {
     /// Bild der Datei mit allen Tonwerten, auf `maxLongEdge` verkleinert: RAW über `CIRAWFilter` mit Spielraum über
     /// Weiß, HEIC/JPEG samt HDR-Zusatz (iPhone). Grundlage der Lupen-Vorschau, damit der Lichter-Regler etwas findet.
     public static func sourceImage(url: URL, maxLongEdge: Int) -> CIImage? {
-        if let cached = sourceCache.object(forKey: "\(maxLongEdge)|\(url.path)" as NSString) { return cached.image }
+        // Mit Größe und Datum: Unter demselben Namen kann inzwischen eine andere Datei liegen.
+        let attributes = try? FileManager.default.attributesOfItem(atPath: url.path)
+        let size = (attributes?[.size] as? Int) ?? 0, modified = (attributes?[.modificationDate] as? Date)?.timeIntervalSince1970 ?? 0
+        let key = "\(maxLongEdge)|\(size)|\(modified)|\(url.path)" as NSString
+        if let cached = sourceCache.object(forKey: key) { return cached.image }
         var image: CIImage?
         if MediaTypes.rawExtensions.contains(url.pathExtension.lowercased()), let raw = CIRAWFilter(imageURL: url) {
             let long = max(raw.nativeSize.width, raw.nativeSize.height)
             if maxLongEdge > 0, long > 0 { raw.scaleFactor = Float(min(1, Double(maxLongEdge) / long)) }
-            raw.extendedDynamicRangeAmount = 1
-            image = raw.outputImage.map { $0.settingContentHeadroom(Float(measuredHeadroom($0))) }
+            image = withHeadroom(raw)
         } else {
             image = CIImage(contentsOf: url, options: [.applyOrientationProperty: true, .expandToHDR: true])
                 ?? CIImage(contentsOf: url, options: [.applyOrientationProperty: true])
@@ -265,8 +268,24 @@ public enum QuickDevelopRenderer {
             }
         }
         guard let image else { return nil }
-        sourceCache.setObject(SourceBox(image), forKey: "\(maxLongEdge)|\(url.path)" as NSString)
+        sourceCache.setObject(SourceBox(image), forKey: key)
         return image
+    }
+
+    /// RAW mit allen Tonwerten über Weiß und dem gemessenen Spielraum. Ohne ihn wirkt der Lichter-Regler schwächer.
+    private static func withHeadroom(_ raw: CIRAWFilter) -> CIImage? {
+        raw.extendedDynamicRangeAmount = 1
+        return raw.outputImage.map { $0.settingContentHeadroom(Float(measuredHeadroom($0))) }
+    }
+
+    /// Unverkleinertes Bild als Grundlage für `apply` beim Export, mit denselben Lichtern wie in der Vorschau.
+    public static func exportImage(url: URL, settings: QuickDevelopSettings) -> CIImage? {
+        let recoversHighlights = settings.highlights < -0.001
+        if MediaTypes.rawExtensions.contains(url.pathExtension.lowercased()), let raw = CIRAWFilter(imageURL: url),
+           let image = recoversHighlights ? withHeadroom(raw) : raw.outputImage { return image }
+        if recoversHighlights,
+           let hdr = CIImage(contentsOf: url, options: [.applyOrientationProperty: true, .expandToHDR: true]) { return hdr }
+        return CIImage(contentsOf: url, options: [.applyOrientationProperty: true])
     }
 
     /// Hellster Wert im Bild (linear, 1 = Weiß); RAW-Daten melden ihren Spielraum nicht selbst.
@@ -316,20 +335,7 @@ public enum QuickDevelopRenderer {
 
     /// Volle Entwicklung (inkl. `CIRAWFilter` für RAWs) für den Fotobuch-JPEG-Export.
     public static func renderForExport(url: URL, settings: QuickDevelopSettings, maxLongEdge: Int) -> CGImage? {
-        var ci: CIImage?
-        let isRAW = MediaTypes.rawExtensions.contains(url.pathExtension.lowercased())
-
-        if isRAW, let rawFilter = CIRAWFilter(imageURL: url) {
-            if settings.highlights < -0.001 { rawFilter.extendedDynamicRangeAmount = 1 }
-            ci = rawFilter.outputImage
-        }
-        if ci == nil, settings.highlights < -0.001 {
-            ci = CIImage(contentsOf: url, options: [.applyOrientationProperty: true, .expandToHDR: true])
-        }
-        if ci == nil {
-            ci = CIImage(contentsOf: url, options: [.applyOrientationProperty: true])
-        }
-        guard var image = ci else { return nil }
+        guard var image = exportImage(url: url, settings: settings) else { return nil }
 
         if !settings.isIdentity {
             image = apply(settings, to: image)
@@ -491,8 +497,16 @@ public enum PhotobookExporter {
             return PhotobookExportResult(exported: [], usedExternalCount: 0, errors: [error.localizedDescription], cancelled: false)
         }
 
-        // Videos beim Fotobuch-Export überspringen
-        let imageURLs = urls.filter { !MediaTypes.isVideo($0) && fm.fileExists(atPath: $0.path) }
+        // Videos beim Fotobuch-Export überspringen; fehlende Fotos melden, sonst fiele das unvollständige Buch nicht auf.
+        var errors: [String] = []
+        let imageURLs = urls.filter { u in
+            guard !MediaTypes.isVideo(u) else { return false }
+            guard fm.fileExists(atPath: u.path) else {
+                errors.append("\(u.lastPathComponent): \(L("Datei fehlt"))")
+                return false
+            }
+            return true
+        }
 
         // Bei chronologischer Nummerierung nach Aufnahmedatum sortieren
         let ordered: [URL]
@@ -516,7 +530,6 @@ public enum PhotobookExporter {
         let digits = max(3, String(total).count)
         var exported: [URL] = []
         var usedExternal = 0
-        var errors: [String] = []
         // Ein Verzeichnis-Stand für den ganzen Export; frühere Ausgaben im Zielordner sind keine fertigen Dateien.
         let index = FinishedFileIndex(ignoring: options.destinationFolder)
 

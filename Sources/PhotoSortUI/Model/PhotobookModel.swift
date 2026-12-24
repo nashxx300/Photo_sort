@@ -335,11 +335,12 @@ public final class PhotobookModel {
         } else {
             // Ersatz aus den Sammlungen: Existenzprüfung im Hintergrund (Netzlaufwerke können hängen).
             refreshSources()
-            Task { [weak self] in
+            Task { [weak self, weak browser = self.browser] in
                 let existing = await Task.detached(priority: .userInitiated) {
                     candidates.filter { FileManager.default.fileExists(atPath: $0.path) }
                 }.value
-                guard let self, self.selectedGroup == group, self.folders.isEmpty, !existing.isEmpty else { return }
+                guard let browser, let self, self.selectedGroup == group, self.folders.isEmpty, !existing.isEmpty else { return }
+                defer { withExtendedLifetime(browser) {} }
                 self.folders = existing
                 self.refreshSources()
                 self.analyze(adoptResult: false)
@@ -472,9 +473,10 @@ public final class PhotobookModel {
 
     func loadSuggestedFolders() {
         let initial = isCalendar ? calendarDraft.sources.map(\.url) : folders
-        Task { [weak self] in
-            guard let self else { return }
-            let found = await self.browser.curation.loadSuggestedSessionFolders(initial: initial)
+        Task { [weak self, weak browser = self.browser] in
+            guard let browser, let self else { return }
+            defer { withExtendedLifetime(browser) {} }
+            let found = await browser.curation.loadSuggestedSessionFolders(initial: initial)
             self.suggestedFolders = found
         }
     }
@@ -506,9 +508,11 @@ public final class PhotobookModel {
         guard !isCalendar else { return }
         let dirs = folders, d = draft, skip = skipSessionTrashAndOutput, excluded = photobookExcluded.map(\.path)
         let scanner = self.scanner
-        Task { [weak self] in
+        Task { [weak self, weak browser = self.browser] in
             let scan = await scanner(dirs, d.includeSubfolders, d.excludeVideos, skip)
             let found = await Self.without(excluded, in: scan)
+            guard let browser else { return }
+            defer { withExtendedLifetime(browser) {} }
             self?.adopt(found, folders: dirs, excluded: excluded)
         }
     }
@@ -590,7 +594,7 @@ public final class PhotobookModel {
         activityID = id
         let existing = records
         let activity = browser.activity
-        analysisTask = Task { [weak self] in
+        analysisTask = Task { [weak self, weak browser = self.browser] in
             var recs = existing
             if !reuse {
                 let scan = await Self.without(excluded, in: scanner(dirs, d.includeSubfolders, d.excludeVideos, skip))
@@ -605,11 +609,13 @@ public final class PhotobookModel {
                         self?.analysisProgress = info
                     }
                 }
-                guard !Task.isCancelled else { return }
+                guard !Task.isCancelled, let browser else { return }
+                defer { withExtendedLifetime(browser) {} }
                 self?.adopt(scan, folders: dirs, excluded: excluded)
                 self?.analysisRuns += 1
             }
-            guard let self else { return }
+            guard let browser, let self else { return }
+            defer { withExtendedLifetime(browser) {} }
             var inputs = ProposalInputs(options: self.options, themes: self.themeOverrides)
             var out = await Self.compute(records: recs, options: inputs.options, themes: inputs.themes)
             // Während der Analyse Geändertes (`draftDidChange` verteilt dann nicht) kommt so noch an.
@@ -629,11 +635,12 @@ public final class PhotobookModel {
     /// Ohne Laufwerk: Sterne vom letzten Mal zeigen statt lauter unbewerteter Fotos.
     private func loadStoredStars() {
         let urls = tiers.values.flatMap { $0 }, group = selectedGroup, metadata = browser.offline.metadata
-        analysisTask = Task { [weak self] in
+        analysisTask = Task { [weak self, weak browser = self.browser] in
             let stars = await Task.detached(priority: .userInitiated) {
                 Dictionary(urls.compactMap { u in metadata.lookup(path: u.path)?.rating.map { (u, $0.stars) } }, uniquingKeysWith: { a, _ in a })
             }.value
-            guard let self, !Task.isCancelled, self.selectedGroup == group else { return }
+            guard let browser, let self, !Task.isCancelled, self.selectedGroup == group else { return }
+            defer { withExtendedLifetime(browser) {} }
             self.recordStars = stars
         }
     }
@@ -735,9 +742,10 @@ public final class PhotobookModel {
         redistributeGeneration += 1
         let generation = redistributeGeneration
         let recs = records, opts = options, themes = themeOverrides
-        redistributeTask = Task { [weak self] in
+        redistributeTask = Task { [weak self, weak browser = self.browser] in
             let out = await Self.compute(records: recs, options: opts, themes: themes)
-            guard let self, !Task.isCancelled, generation == self.redistributeGeneration else { return }
+            guard let browser, let self, !Task.isCancelled, generation == self.redistributeGeneration else { return }
+            defer { withExtendedLifetime(browser) {} }
             self.result = out.result
             self.dayKeys = out.dayKeys
             self.recordStars = out.stars

@@ -22,12 +22,60 @@ extension BrowserModel {
         ]) { [weak self] in
             Task { @MainActor in self?.reloadSharedStores() }
         }
+        terminationObserver = SharedStoreObserver([NSApplication.willTerminateNotification]) { Self.finishPendingWrites() }
+    }
+
+    /// Beim Beenden: Noch nicht geschriebene Sterne und Sammlungen sichern. Höchstens `timeout` Sekunden, falls ein
+    /// Netzlaufwerk nicht mehr antwortet.
+    nonisolated static func finishPendingWrites(timeout: TimeInterval = 10) {
+        let group = DispatchGroup()
+        for q in [persistQueue, storeQueue] { q.async(group: group) {} }
+        _ = group.wait(timeout: .now() + timeout)
+    }
+
+    /// Fotos liegen woanders (alt → neu): Sammlungen, Schnell-Entwicklung und Varianten nachführen.
+    func followMovedFiles(_ moved: [URL: URL]) {
+        guard !moved.isEmpty else { return }
+        forgetImages(moved)
+        followMoves { $0.remapFiles(moved) } develop: { $0.remapFiles(moved) } variants: { store in
+            for (old, new) in moved { store.remap(from: old, to: new) }
+        }
+    }
+
+    /// Die alten Pfade kann gleich ein anderes Foto bekommen; sein Bild darf nicht aus dem Speicher des vorigen kommen.
+    func forgetImages(_ moved: [URL: URL]) {
+        ThumbnailCache.shared.forget(moved.keys)
+        ThumbnailCache.shared.forget(moved.values)
+        DevelopedImages.forgetAll()
+    }
+
+    /// Wie `followMovedFiles`, für einen ganzen Ordner.
+    func followMovedFolder(from old: URL, to new: URL) {
+        ThumbnailCache.shared.forgetAll()
+        DevelopedImages.forgetAll()
+        followMoves { $0.remapFolder(from: old, to: new) } develop: { $0.remapFolder(from: old, to: new) }
+            variants: { $0.remapFolder(from: old, to: new) }
+    }
+
+    private func followMoves(_ collections: (inout VirtualCollectionStore) -> Void, develop: (inout QuickDevelopStore) -> Void,
+                             variants: (inout EditVariantStore) -> Void) {
+        var c = collectionStore
+        collections(&c)
+        if c != collectionStore { saveCollections(c) }
+        var v = editVariants
+        variants(&v)
+        if v != editVariants { editVariants = v; persistEditVariants(v) }
+        // Eingebettet gehört die Datei allein Photo_sort (siehe `setDevelop`).
+        guard !isEmbedded else { return }
+        var d = developStore
+        develop(&d)
+        if d != developStore { developStore = d; persistDevelop(d) }
     }
 
     /// Übernimmt, was andere inzwischen gespeichert haben. Schreibt selbst nichts.
     public func reloadSharedStores() {
         // Eigene ausstehende Schreibvorgänge zuerst, sonst sähe ein älterer Stand wie eine Löschung aus.
-        Self.persistQueue.sync {}
+        Self.storeQueue.sync {}
         if let store = sharedCollections.refresh(collectionStore) { adoptCollections(store) }
         if let store = sharedVariants.refresh(editVariants) {
             let previous = selection.order

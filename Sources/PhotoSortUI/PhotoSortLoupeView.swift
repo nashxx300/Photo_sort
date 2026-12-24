@@ -44,6 +44,8 @@ struct PhotoSortLoupeView: View {
 
     @State private var baseImage: CGImage?
     @State private var displayImage: CGImage?
+    /// Foto, das `displayImage` zeigt.
+    @State private var displayedURL: URL?
     @State private var renderTask: Task<Void, Never>?
     @State private var isFullResolution = false
     @State private var loadingFullRes = false
@@ -556,11 +558,15 @@ struct PhotoSortLoupeView: View {
             displayImage = nil
             return
         }
-        if settings.isIdentity {
+        let url = photo.url
+        // Beim Blättern sofort das neue Foto zeigen, noch ohne Entwicklung. Sonst stünde bis zum Ende des Rechnens
+        // das vorige Foto unter dem neuen Namen, und Sterne träfen das falsche.
+        if settings.isIdentity || displayedURL != url {
             displayImage = base
-            return
+            displayedURL = url
         }
-        let url = photo.url, long = min(max(base.width, base.height), 3000)
+        if settings.isIdentity { return }
+        let long = min(max(base.width, base.height), 3000)
         renderTask = Task.detached(priority: .userInitiated) {
             // Aus der Originaldatei: Nur dort stecken die Lichter, die das 8-Bit-Vorschaubild schon abgeschnitten hat.
             let rendered = QuickDevelopRenderer.renderPreview(url: url, maxLongEdge: long, settings: settings)
@@ -606,6 +612,7 @@ struct PhotoSortLoupeView: View {
             applyDevelopSettings(developSettings)
             isFullResolution = false
         } else {
+            renderTask?.cancel()   // Ergebnis gehört zum vorigen Foto
             baseImage = nil
             displayImage = nil
             isFullResolution = false

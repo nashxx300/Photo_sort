@@ -399,14 +399,15 @@ extension PhotobookModel {
         calendarProgressText = L("Ordner werden gelesen")
         let id = browser.activity.begin(title: title, progress: 0) { [weak self] in self?.cancelAnalysis(notifyActivity: false) }
         activityID = id
-        analysisTask = Task { [weak self] in
+        analysisTask = Task { [weak self, weak browser = self.browser] in
             let scan = await scanner(search) { done, total in
                 Task { @MainActor in
                     self?.calendarProgress(id, done: done, total: total, from: 0, share: scanShare, what: L("geprüft"))
                 }
             }
             // Abgebrochen oder Projekt gewechselt: alles bleibt, wie es war.
-            guard !Task.isCancelled, let self else { return }
+            guard !Task.isCancelled, let browser, let self else { return }
+            defer { withExtendedLifetime(browser) {} }
             if !scan.photos.isEmpty { await then(self, scan, search) }
             guard !Task.isCancelled else { return }
             self.calendarScan = (search, scan)
@@ -526,9 +527,10 @@ extension PhotobookModel {
         guard let p = pendingCalendar else { return }
         redistributeTask?.cancel()
         let options = calendarOptions, paper = calendarDraft.paper, themes = themeOverrides
-        redistributeTask = Task { [weak self] in
+        redistributeTask = Task { [weak self, weak browser = self.browser] in
             let out = await Self.distribute(p.candidates, records: p.records, options: options, paper: paper, themes: themes)
-            guard let self, !Task.isCancelled, var now = self.pendingCalendar, now.id == p.id, undoName != nil || !now.edited else { return }
+            guard let browser, let self, !Task.isCancelled, var now = self.pendingCalendar, now.id == p.id, undoName != nil || !now.edited else { return }
+            defer { withExtendedLifetime(browser) {} }
             now.assigned = Self.assigned(out)
             now.edited = false
             self.proposalInputs = ProposalInputs(options: options, themes: themes, paper: paper)
@@ -817,7 +819,7 @@ extension PhotobookModel {
         guard isCalendar else { return }
         let photos = calendarPhotos, shown = tiers.values.flatMap { $0 }.map(\.path)
         let folders = calendarDraft.sources.map(\.url)
-        calendarFilesTask = Task { [weak self] in
+        calendarFilesTask = Task { [weak self, weak browser = self.browser] in
             let work = Task.detached(priority: .utility) { () -> CalendarFileState? in
                 var s = CalendarFileState(paths: Set(photos.keys))
                 s.unreachable = folders.filter { !FileManager.default.isReadableFile(atPath: $0.path) }
@@ -844,7 +846,8 @@ extension PhotobookModel {
                 return s
             }
             let state = await withTaskCancellationHandler { await work.value } onCancel: { work.cancel() }
-            guard let self, let state, !Task.isCancelled else { return }
+            guard let browser, let self, let state, !Task.isCancelled else { return }
+            defer { withExtendedLifetime(browser) {} }
             self.calendarFiles = state
             self.calendarThemes.merge(state.themes) { current, _ in current }
         }

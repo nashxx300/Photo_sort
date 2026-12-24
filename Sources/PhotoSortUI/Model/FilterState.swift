@@ -145,12 +145,11 @@ public final class FilterState {
                 $0.fileName.localizedStandardCompare($1.fileName) == .orderedAscending
             }
         case .folder:
-            return list.sorted { a, b in
-                let fa = a.url.deletingLastPathComponent().lastPathComponent
-                let fb = b.url.deletingLastPathComponent().lastPathComponent
-                if fa != fb { return fa.localizedStandardCompare(fb) == .orderedAscending }
-                return a.fileName.localizedStandardCompare(b.fileName) == .orderedAscending
-            }
+            // Ordnernamen einmal bestimmen statt bei jedem Vergleich.
+            return list.map { (folder: $0.url.deletingLastPathComponent().lastPathComponent, name: $0.fileName, info: $0) }.sorted { a, b in
+                if a.folder != b.folder { return a.folder.localizedStandardCompare(b.folder) == .orderedAscending }
+                return a.name.localizedStandardCompare(b.name) == .orderedAscending
+            }.map(\.info)
         }
     }
 }

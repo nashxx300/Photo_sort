@@ -18,6 +18,8 @@ enum DevelopedImages {
         MediaTypes.rawExtensions.contains(url.pathExtension.lowercased())
     }
 
+    static func forgetAll() { cache.removeAllObjects() }
+
     static func cached(_ url: URL) -> CGImage? { cache.object(forKey: url as NSURL) }
 
     static func load(_ url: URL, with developer: @Sendable (URL) async -> CGImage?) async -> CGImage? {

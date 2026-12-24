@@ -633,7 +633,7 @@ public struct Session: Equatable, Sendable {
 
     // MARK: Dateien verschieben
 
-    /// Dateien, die zu einer Aufnahme gehören und mitwandern: XMP-Sidecar und Capture-One-Einstellungen.
+    /// Dateien, die zu einer Aufnahme gehören und mitwandern: XMP-Sidecar, PhotoLab- und Capture-One-Einstellungen.
     public static func companions(of url: URL) -> [URL] {
         companionsByFile(for: [url])[url] ?? []
     }
@@ -649,9 +649,10 @@ public struct Session: Equatable, Sendable {
         var result: [URL: [URL]] = [:]
         for (dir, group) in byDir {
             let dirEntries = (try? fm.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)) ?? []
-            var xmpByName: [String: URL] = [:]
-            for entry in dirEntries where entry.pathExtension.lowercased() == "xmp" {
-                xmpByName[entry.lastPathComponent] = entry
+            var sidecarByName: [String: URL] = [:]
+            // XMP und die Korrekturen von DxO PhotoLab (NAME.NEF.dop)
+            for entry in dirEntries where ["xmp", "dop"].contains(entry.pathExtension.lowercased()) {
+                sidecarByName[entry.lastPathComponent] = entry
             }
 
             var settingsFiles: [URL] = []
@@ -665,8 +666,8 @@ public struct Session: Equatable, Sendable {
                 var out: [URL] = []
                 let sideName = Library.sidecarURL(for: u).lastPathComponent
                 let extSideName = u.appendingPathExtension("xmp").lastPathComponent
-                for name in [sideName, extSideName] {
-                    if let hit = xmpByName[name] { out.append(hit) }
+                for name in [sideName, extSideName, Library.dopURL(for: u).lastPathComponent] {
+                    if let hit = sidecarByName[name] { out.append(hit) }
                 }
                 if !settingsFiles.isEmpty {
                     let prefix = u.lastPathComponent + "."
@@ -688,18 +689,14 @@ public struct Session: Equatable, Sendable {
         try fm.createDirectory(at: folder, withIntermediateDirectories: true)
         var moved: [URL: URL] = [:]
         var errors: [String] = []
+        var companions = CompanionFiles(for: files)
         for src in files {
             let src = src.standardizedFileURL
             guard src.deletingLastPathComponent().path != folder.standardizedFileURL.path else { continue }
             let dst = Self.unique(folder.appendingPathComponent(src.lastPathComponent))
             do {
-                let comps = Self.companions(of: src)
                 try fm.moveItem(at: src, to: dst)
-                for c in comps {
-                    do { try moveCompanion(c, of: src, to: dst) } catch {
-                        StorageProblems.report(L("Begleitdatei \(c.lastPathComponent) (Sterne, Einstellungen) blieb zurück: \(error.localizedDescription)"))
-                    }
-                }
+                companions.move(of: src, to: dst)
                 moved[src] = dst
             } catch {
                 errors.append("\(src.lastPathComponent): \(error.localizedDescription)")
@@ -709,29 +706,6 @@ public struct Session: Equatable, Sendable {
         try save()
         try PhotoFileOperations.finishPartly(L("Nicht verschoben: "), errors, anyDone: !moved.isEmpty)
         return moved
-    }
-
-    private func moveCompanion(_ c: URL, of src: URL, to dst: URL) throws {
-        let fm = FileManager.default
-        let srcDir = src.deletingLastPathComponent(), dstDir = dst.deletingLastPathComponent()
-        let srcBase = src.deletingPathExtension().lastPathComponent, dstBase = dst.deletingPathExtension().lastPathComponent
-        var target: URL
-        if c.deletingLastPathComponent().resolvingSymlinksInPath() == srcDir.resolvingSymlinksInPath() {
-            // NAME.xmp oder NAME.NEF.xmp: Basisnamen übernehmen (falls umbenannt).
-            let n = c.lastPathComponent
-            target = dstDir.appendingPathComponent(n.hasPrefix(src.lastPathComponent)
-                ? dst.lastPathComponent + n.dropFirst(src.lastPathComponent.count)
-                : dstBase + n.dropFirst(srcBase.count))
-        } else {
-            // CaptureOne/SettingsNNN/NAME.NEF.cos → gleicher Unterpfad im Ziel.
-            // Pfade können über /private aufgelöst sein: die letzten drei Ebenen übernehmen.
-            let rel = c.pathComponents.suffix(3).joined(separator: "/")
-            let renamed = rel.replacingOccurrences(of: src.lastPathComponent, with: dst.lastPathComponent)
-            target = dstDir.appendingPathComponent(renamed)
-        }
-        try fm.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
-        target = Self.unique(target)
-        try fm.moveItem(at: c, to: target)
     }
 
     /// Verweise in Alben und Papierkorb-Herkunft auf neue Orte umstellen.

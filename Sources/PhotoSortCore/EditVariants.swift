@@ -146,6 +146,19 @@ public struct EditVariantStore: Codable, Equatable, Sendable {
         for i in pending.indices where pending[i].original == o { pending[i].original = n }
     }
 
+    /// Führt alle Pfade nach dem Umbenennen oder Verschieben eines Ordners nach.
+    public mutating func remapFolder(from old: URL, to new: URL) {
+        let o = Self.key(old), n = Self.key(new)
+        func moved(_ p: String) -> String { p == o || p.hasPrefix(o + "/") ? n + p.dropFirst(o.count) : p }
+        links = Dictionary(links.map { k, l in
+            (moved(k), Link(original: moved(l.original), editor: l.editor, added: l.added))
+        }, uniquingKeysWith: { a, _ in a })
+        for i in pending.indices {
+            pending[i].original = moved(pending[i].original)
+            pending[i].folders = pending[i].folders.map(moved)
+        }
+    }
+
     /// Nimmt neu gefundene Exporte als Varianten auf und gibt sie zurück.
     public mutating func adopt(_ files: [FoundFile], at date: Date) -> [(variant: URL, link: Link)] {
         var out: [(URL, Link)] = []

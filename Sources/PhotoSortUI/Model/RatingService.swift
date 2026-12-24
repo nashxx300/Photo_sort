@@ -98,6 +98,7 @@ public final class RatingService {
             var all = browser.ratingsByURL
             for (u, r) in map where all[u] != nil || shown[u] != nil { all[u] = r }
             browser.ratingsByURL = all
+            browser.ratedSinceLoad.formUnion(map.keys.map(\.standardizedFileURL))
             writeRatings(map.map { ($0.value, $0.key) })
         case .card(let id, let stars):
             if var cr = browser.cardRatings, cr.id == id {
@@ -145,6 +146,7 @@ public final class RatingService {
                 writes.append((r, u))
             }
             browser.ratingsByURL = map
+            browser.ratedSinceLoad.formUnion(targets.map(\.standardizedFileURL))
             writeRatings(writes)
         }
         let action = value == 0 ? L("Sterne entfernen") : value == 1 ? L("1 Stern") : L("\(value) Sterne")
@@ -172,6 +174,7 @@ public final class RatingService {
             writes.append((r, u))
         }
         browser.ratingsByURL = map
+        browser.ratedSinceLoad.formUnion(targets.map(\.standardizedFileURL))
         writeRatings(writes)
         registerUndo(before: before, after: fileSnapshot(targets),
                      name: "\(label.map { L("Etikett „\(Rating.title(ofLabel: $0))“") } ?? L("Etikett entfernen")) (\(BrowserModel.fotos(targets.count)))")

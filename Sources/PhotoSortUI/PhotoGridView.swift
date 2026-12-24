@@ -335,9 +335,11 @@ struct PhotoContextMenu: View {
                     ForEach(s.manifest.albums) { album in
                         Button(album.name) {
                             if var mutS = browser.session {
-                                try? mutS.add(targets, toAlbum: album.id)
-                                browser.session = mutS
-                                browser.status = L("\(targets.count) Foto(s) zu „\(album.name)“ hinzugefügt")
+                                do {
+                                    try mutS.add(targets, toAlbum: album.id)
+                                    browser.session = mutS
+                                    browser.status = L("\(targets.count) Foto(s) zu „\(album.name)“ hinzugefügt")
+                                } catch { browser.fail(FileActionService.message(for: error)) }
                             }
                         }
                     }

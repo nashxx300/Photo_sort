@@ -148,13 +148,15 @@ public final class PhotobookReviewModel {
         let missing = paths.filter { dates[$0] == nil }
         isLoading = !missing.isEmpty
         let reader = dateReader
-        loadTask = Task { [weak self] in
+        loadTask = Task { [weak self, weak browser = self.browser] in
             if !missing.isEmpty {
                 let found = await reader(missing.map { URL(filePath: $0, directoryHint: .notDirectory) })
-                guard let self, !Task.isCancelled else { return }
+                guard let browser, let self, !Task.isCancelled else { return }
+                defer { withExtendedLifetime(browser) {} }
                 self.dates.merge(found) { _, new in new }
             }
-            guard let self, !Task.isCancelled else { return }
+            guard let browser, let self, !Task.isCancelled else { return }
+            defer { withExtendedLifetime(browser) {} }
             if tier == .rest { self.restDays = self.groupByDay(paths) }
             self.isLoading = false
         }

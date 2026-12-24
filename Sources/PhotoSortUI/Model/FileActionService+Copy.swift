@@ -10,6 +10,8 @@ extension FileActionService {
         _ work: @escaping @Sendable (_ progress: @escaping @Sendable (FileTransferProgress) -> Void,
                                      _ shouldStop: @escaping @Sendable () -> Bool) throws -> T
     ) async -> Result<T, Error> {
+        let browser = self.browser   // bis zum Ende festhalten, auch wenn das Fenster zugeht
+        defer { withExtendedLifetime(browser) {} }
         let flag = ImportStopFlag()
         let activity = browser.activity
         let id = activity.begin(title: title, progress: 0, cancel: { flag.set() })
@@ -44,7 +46,8 @@ extension FileActionService {
     /// Kopiert einen Ordner (oder dupliziert ihn im selben Elternordner) im Hintergrund.
     func copyFolderWithActivity(_ folder: URL, to parent: URL,
                                 then: @escaping @MainActor (Result<URL, Error>) -> Void) {
-        Task {
+        Task { [browser = self.browser] in   // festhalten, auch wenn das Fenster zugeht
+            defer { withExtendedLifetime(browser) {} }
             let r = await copyWithActivity(L("Ordner „\(folder.lastPathComponent)“ kopieren")) { p, s in
                 try PhotoFileOperations.copyFolder(folder, to: parent, progress: p, shouldStop: s)
             }
@@ -54,6 +57,8 @@ extension FileActionService {
 
     /// Verschiebt einen Ordner im Hintergrund. Zwischen zwei Laufwerken ist das eine Kopie mit Fortschritt und Abbruch.
     func moveFolderWithActivity(_ folder: URL, to parent: URL) async -> Result<URL, Error> {
+        let browser = self.browser   // bis zum Ende festhalten, auch wenn das Fenster zugeht
+        defer { withExtendedLifetime(browser) {} }
         if let reason = PhotoFileOperations.protectionReason(folder, session: browser.session) {
             return .failure(PhotoSortError.message(L("Dieser Ordner ist geschützt und kann nicht verschoben werden (\(reason))")))
         }

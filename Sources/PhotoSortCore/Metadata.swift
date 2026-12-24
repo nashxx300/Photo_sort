@@ -155,8 +155,14 @@ public enum XMPSidecar {
         return try? Data(contentsOf: sidecar)
     }
 
+    /// Sterne, Schlüsselwörter und Import ändern dieselbe Datei von verschiedenen Stellen aus: nacheinander, sonst
+    /// überschriebe eine Änderung die andere.
+    private static let updateLock = NSLock()
+
     /// Öffnet das Sidecar zum Ändern (leer, wenn es noch keins gibt) und schreibt es danach zurück.
     public static func update(_ sidecar: URL, _ change: (CGMutableImageMetadata) -> Void) throws {
+        updateLock.lock()
+        defer { updateLock.unlock() }
         let meta: CGMutableImageMetadata
         if let data = data(sidecar), let m = CGImageMetadataCreateFromXMPData(data as CFData),
            let mm = CGImageMetadataCreateMutableCopy(m) {
@@ -250,8 +256,11 @@ public enum XMPSidecar {
     /// Wert eines Felds der Vorlage aus einem Sidecar.
     public static func value(_ f: MetaField, in sidecar: URL) -> [String] {
         guard let m = read(sidecar) else { return [] }
-        return strings(m, f.xmp.path)
+        return value(f, in: m)
     }
+
+    /// Wie oben, wenn mehrere Felder aus demselben Sidecar gebraucht werden.
+    public static func value(_ f: MetaField, in meta: CGImageMetadata) -> [String] { strings(meta, f.xmp.path) }
 }
 
 /// App-weite Import-Einstellungen, die über alle Sessions gelten: Zähler wie in Photo Mechanic,

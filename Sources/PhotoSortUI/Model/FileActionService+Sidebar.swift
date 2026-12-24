@@ -25,6 +25,8 @@ extension FileActionService {
     /// Legt unter `parent` einen neuen Ordner an (`baseName`, bei Bedarf „… 2“, „… 3“). Liefert die URL oder `nil`
     /// bei einem Fehler (dann erscheint ein Toast). Prüfung und `createDirectory` laufen nicht auf dem Hauptthread.
     func createFolder(in parent: URL, baseName: String) async -> URL? {
+        let browser = self.browser   // bis zum Ende festhalten, auch wenn das Fenster zugeht
+        defer { withExtendedLifetime(browser) {} }
         let system = folderSystem
         let result: Result<URL, Error> = await Task.detached(priority: .userInitiated) {
             do {
@@ -55,6 +57,8 @@ extension FileActionService {
     /// Benennt einen Ordner im Hintergrund um und zieht Sitzung, Sammlungen und Tabs nach (Undo: „Ordner umbenennen“).
     /// Liefert die neue URL oder `nil` bei einem Fehler (Toast).
     func renameFolder(_ folder: URL, to newName: String) async -> URL? {
+        let browser = self.browser   // bis zum Ende festhalten, auch wenn das Fenster zugeht
+        defer { withExtendedLifetime(browser) {} }
         let r = await Self.offMain(session: browser.session) { s in
             try PhotoFileOperations.renameFolder(folder, to: newName, session: &s)
         }
@@ -75,6 +79,8 @@ extension FileActionService {
 
     /// Legt ein Album der Sitzung an (Manifest wird im Hintergrund gespeichert). Liefert die Album-ID.
     func createAlbum(named name: String) async -> UUID? {
+        let browser = self.browser   // bis zum Ende festhalten, auch wenn das Fenster zugeht
+        defer { withExtendedLifetime(browser) {} }
         let r = await Self.offMain(session: browser.session) { s -> UUID in
             guard s != nil else { throw PhotoSortError.message(L("Keine Session geöffnet")) }
             return try s!.addAlbum(name).id
@@ -91,6 +97,8 @@ extension FileActionService {
 
     /// Benennt ein (intelligentes) Album um; Undo/Redo über den UndoManager des Fensters.
     func renameAlbum(id: UUID, from old: String, to new: String) async -> Bool {
+        let browser = self.browser   // bis zum Ende festhalten, auch wenn das Fenster zugeht
+        defer { withExtendedLifetime(browser) {} }
         let ok = await applyAlbumName(id: id, name: new)
         if ok {
             registerAlbumRenameUndo(id: id, from: old, to: new)
@@ -100,6 +108,8 @@ extension FileActionService {
     }
 
     private func applyAlbumName(id: UUID, name: String) async -> Bool {
+        let browser = self.browser   // bis zum Ende festhalten, auch wenn das Fenster zugeht
+        defer { withExtendedLifetime(browser) {} }
         let r = await Self.offMain(session: browser.session) { s in
             guard s != nil else { throw PhotoSortError.message(L("Keine Session geöffnet")) }
             try s!.renameAlbum(id, to: name)

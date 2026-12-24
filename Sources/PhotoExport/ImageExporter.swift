@@ -64,6 +64,10 @@ public enum ImageExporter {
     /// Lädt ein Foto (RAW/JPEG/HEIF/TIFF) mit korrekter EXIF-Ausrichtung als `CIImage` und wendet optional
     /// `QuickDevelopSettings` an.
     public static func loadCIImage(from url: URL, develop: QuickDevelopSettings? = nil) throws -> CIImage {
+        // Zurückgeholte Lichter brauchen die Tonwerte über Weiß, wie in der Vorschau.
+        if let dev = develop, dev.highlights < 0, let image = QuickDevelopRenderer.exportImage(url: url, settings: dev) {
+            return QuickDevelopRenderer.apply(dev, to: image)
+        }
         let base: CIImage
         if let rawFilter = CIRAWFilter(imageURL: url), let rawOut = rawFilter.outputImage {
             base = rawOut
@@ -86,10 +90,21 @@ public enum ImageExporter {
         destinationFolder: URL,
         sessionMetadata: [MetaField: String] = [:]
     ) throws -> [URL] {
+        let r = try exportEach(photoURL: photoURL, develop: develop, recipes: recipes,
+                               destinationFolder: destinationFolder, sessionMetadata: sessionMetadata)
+        if let error = r.errors.first { throw error }
+        return r.written
+    }
+
+    /// Ein gescheitertes Rezept hält die anderen nicht auf. Wirft nur, wenn sich das Foto nicht laden lässt.
+    private static func exportEach(
+        photoURL: URL, develop: QuickDevelopSettings?, recipes: [ExportRecipe],
+        destinationFolder: URL, sessionMetadata: [MetaField: String]
+    ) throws -> (written: [URL], errors: [Error]) {
         let ci = try loadCIImage(from: photoURL, develop: develop)
         let (meta, created) = readMetadata(for: photoURL, fallback: sessionMetadata)
         let baseName = photoURL.deletingPathExtension().lastPathComponent
-        var written: [URL] = []
+        var written: [URL] = [], errors: [Error] = []
 
         for recipe in recipes {
             var dir = destinationFolder
@@ -101,10 +116,12 @@ public enum ImageExporter {
             var opts = recipe.options
             opts.metadata = meta
             opts.created = created
-            try export(ci, options: opts, to: target)
-            written.append(target)
+            do {
+                try export(ci, options: opts, to: target)
+                written.append(target)
+            } catch { errors.append(error) }
         }
-        return written
+        return (written, errors)
     }
 
     /// Stapel-Export mehrerer Fotos mit Fortschritts- und Abbruch-Unterstützung.
@@ -126,14 +143,15 @@ public enum ImageExporter {
             }
             onProgress(idx, total, url.lastPathComponent)
             do {
-                let urls = try export(
+                let r = try exportEach(
                     photoURL: url,
                     develop: developFor(url),
                     recipes: recipes,
                     destinationFolder: destinationFolder,
                     sessionMetadata: sessionMetadata
                 )
-                result.written.append(contentsOf: urls)
+                result.written.append(contentsOf: r.written)
+                if let error = r.errors.first { result.failed.append((url, error.localizedDescription)) }
             } catch {
                 result.failed.append((url, error.localizedDescription))
             }
@@ -144,10 +162,11 @@ public enum ImageExporter {
 
     private static func readMetadata(for url: URL, fallback: [MetaField: String]) -> ([MetaField: String], Date?) {
         var meta = fallback
-        let side = Library.sidecarURL(for: url)
-        for f in MetaField.allCases {
-            let v = XMPSidecar.value(f, in: side)
-            if !v.isEmpty { meta[f] = v.joined(separator: ", ") }
+        if let sidecar = XMPSidecar.read(Library.sidecarURL(for: url)) {
+            for f in MetaField.allCases {
+                let v = XMPSidecar.value(f, in: sidecar)
+                if !v.isEmpty { meta[f] = v.joined(separator: ", ") }
+            }
         }
         return (meta, PhotoInfo.read(url)?.date)
     }

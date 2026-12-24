@@ -70,14 +70,18 @@ public final class PhotoMetadataCache: @unchecked Sendable {
         guard !infos.isEmpty else { return }
         lock.lock()
         loadIfNeededLocked()
+        var changed = false
         for info in infos {
             let k = Self.key(info.url)
             let r = ratings[info.url.standardizedFileURL] ?? ratings[info.url] ?? entries[k]?.rating
+            if let e = entries[k], e.info == info, e.rating == r { continue }
             entries[k] = Entry(info: info, rating: r)
+            changed = true
         }
-        dirty = true
+        if changed { dirty = true }
         lock.unlock()
-        scheduleSave()
+        // Beim erneuten Öffnen eines unveränderten Ordners nicht die ganze Datei neu schreiben.
+        if changed { scheduleSave() }
     }
 
     /// Aktualisiert nur die Bewertung (z. B. nach Sterne-/Farbvergabe in der App).

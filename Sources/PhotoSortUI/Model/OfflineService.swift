@@ -138,7 +138,7 @@ public final class OfflineService {
         let byGroup = Dictionary(uniqueKeysWithValues: groups.map { ($0, paths(of: $0)) })
         let previews = self.previews, metadata = self.metadata, now = mounted()
         let activity = browser.activity
-        task = Task { [weak self] in
+        task = Task { [weak self, weak browser = self.browser] in
             await old?.value
             guard !Task.isCancelled else { return }
             let all = Set(byGroup.values.joined())
@@ -153,7 +153,8 @@ public final class OfflineService {
                 let need = Int64(work.count) * OfflinePreviews.estimatedBytes + 2_000_000_000
                 return (work, work.isEmpty || (previews.freeBytes ?? .max) >= need)
             }
-            guard let self, !Task.isCancelled else { return }
+            guard let browser, let self, !Task.isCancelled else { return }
+            defer { withExtendedLifetime(browser) {} }
             await self.refreshUsage(byGroup)
             var report = Report()
             if !plan.enoughSpace {

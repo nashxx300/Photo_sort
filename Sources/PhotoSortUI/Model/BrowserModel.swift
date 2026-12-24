@@ -273,11 +273,18 @@ public final class BrowserModel {
     @ObservationIgnored let sharedDevelop: SharedStore<QuickDevelopStore>
     @ObservationIgnored let sharedVariants: SharedStore<EditVariantStore>
     @ObservationIgnored var sharedStoreObserver: SharedStoreObserver?
+    @ObservationIgnored var terminationObserver: SharedStoreObserver?
     /// Übernommene fremde Änderungen (vorher, nachher), für Rückgängig.
     @ObservationIgnored var foreignChanges: [(before: VirtualCollectionStore, after: VirtualCollectionStore)] = []
 
     /// Serielle Warteschlange für Schreibzugriffe (Reihenfolge bleibt erhalten, Main-Thread bleibt frei).
     nonisolated static let persistQueue = DispatchQueue(label: "photosort.persist", qos: .utility)
+    /// Eigene Warteschlange für die gemeinsamen Speicherdateien: Auf sie wartet `reloadSharedStores`, und Sterne auf
+    /// einem langsamen Netzlaufwerk (`persistQueue`) dürfen das Fenster dabei nicht anhalten.
+    nonisolated static let storeQueue = DispatchQueue(label: "photosort.stores", qos: .userInitiated)
+
+    /// Seit dem Öffnen der Quelle bewertet: Der im Hintergrund gelesene Stand kann älter sein und gilt für sie nicht.
+    @ObservationIgnored var ratedSinceLoad: Set<URL> = []
 
     @ObservationIgnored private var didStartEmbedded = false
 
@@ -323,13 +330,13 @@ public final class BrowserModel {
         _developStore = sharedDevelop.initial
         _editVariants = sharedVariants.initial
         persistCollections = { store in
-            Self.persistQueue.async { StoreFile.saveReporting(L("Sammlungen")) { try sharedCollections.save(store) } }
+            Self.storeQueue.async { StoreFile.saveReporting(L("Sammlungen")) { try sharedCollections.save(store) } }
         }
         persistDevelop = { store in
-            Self.persistQueue.async { StoreFile.saveReporting(L("Schnell-Entwicklung")) { try sharedDevelop.save(store) } }
+            Self.storeQueue.async { StoreFile.saveReporting(L("Schnell-Entwicklung")) { try sharedDevelop.save(store) } }
         }
         persistEditVariants = { store in
-            Self.persistQueue.async { StoreFile.saveReporting(L("Bearbeitete Fassungen")) { try sharedVariants.save(store) } }
+            Self.storeQueue.async { StoreFile.saveReporting(L("Bearbeitete Fassungen")) { try sharedVariants.save(store) } }
         }
         observeSharedStores()
         observeUndoManager()
@@ -848,6 +855,7 @@ public final class BrowserModel {
         activeCollectionStale = false
         scanning = true
         resetSeries()
+        ratedSinceLoad = []
         seriesPending = true
         batch {
             photos = []
@@ -1079,18 +1087,25 @@ public final class BrowserModel {
                         // Nur die Einträge dieses Batches ersetzen (statt jedes Mal alle Fotos zu durchlaufen).
                         var photos = self.photos
                         var changed = false
+                        // Wurden seither Fotos entfernt, stimmen die Plätze nicht mehr: einmal neu bestimmen.
+                        var current: [URL: Int]?
                         for (key, full) in infoMap {
-                            if let i = indexMap[key] ?? photos.firstIndex(where: { $0.url.standardizedFileURL == key }) {
-                                if i < photos.count, photos[i].url.standardizedFileURL == key {
-                                    photos[i] = full
-                                    changed = true
-                                }
+                            var index = indexMap[key]
+                            if index.map({ $0 >= photos.count || photos[$0].url.standardizedFileURL != key }) ?? true {
+                                let map = current ?? Dictionary(photos.enumerated().map { ($1.url.standardizedFileURL, $0) },
+                                                                uniquingKeysWith: { a, _ in a })
+                                current = map
+                                index = map[key]
                             }
+                            guard let index else { continue }
+                            photos[index] = full
+                            changed = true
                         }
                         if changed { self.photos = photos }
                     }
-                    if !batchRatings.isEmpty {
-                        self.ratingsByURL.merge(batchRatings) { _, new in new }
+                    let read = self.ratedSinceLoad.isEmpty ? batchRatings : batchRatings.filter { !self.ratedSinceLoad.contains($0.key) }
+                    if !read.isEmpty {
+                        self.ratingsByURL.merge(read) { _, new in new }
                     }
                     if !batchImported.isEmpty {
                         self.importedURLs.formUnion(batchImported)

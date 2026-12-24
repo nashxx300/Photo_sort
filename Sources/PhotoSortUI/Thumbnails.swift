@@ -26,6 +26,9 @@ public final class ThumbnailCache: @unchecked Sendable {
     /// Mal zu dekodieren (Vorabladen und Anzeige im Einzelbild).
     private var jobs: [String: Job] = [:]
     private var nextWaiter = 0
+    /// Zählt je Pfad hoch, wenn dort eine andere Datei liegen kann; `allVersion` gilt für alle Pfade.
+    private var versions: [String: Int] = [:]
+    private var allVersion = 0
     /// Ersatz, wenn das Original nicht erreichbar ist (Tests setzen einen eigenen Ordner).
     var offline = OfflinePreviews.shared
     private let lock = NSLock()
@@ -49,6 +52,18 @@ public final class ThumbnailCache: @unchecked Sendable {
 
         fullResQueue.maxConcurrentOperationCount = 2
         fullResQueue.qualityOfService = .utility
+    }
+
+    /// Unter diesen Pfaden liegt nicht mehr dasselbe Foto (verschoben, umbenannt, gelöscht): Bilder neu lesen.
+    func forget(_ urls: some Sequence<URL>) {
+        lock.withLock { for u in urls { versions[u.path, default: 0] += 1 } }
+    }
+
+    /// Wie `forget`, wenn sich ein ganzer Ordner geändert hat.
+    func forgetAll() {
+        lock.withLock { allVersion += 1 }
+        cache.removeAllObjects()
+        fullResCache.removeAllObjects()
     }
 
     public func cached(_ url: URL, size: Int) -> CGImage? {
@@ -143,7 +158,11 @@ public final class ThumbnailCache: @unchecked Sendable {
         for w in waiters { w.resume(returning: img) }
     }
 
-    private func key(_ url: URL, _ size: Int) -> String { "\(size)|\(url.path)" }
+    private func key(_ url: URL, _ size: Int) -> String {
+        let path = url.path
+        let version = lock.withLock { "\(allVersion).\(versions[path] ?? 0)" }
+        return "\(size)|\(version)|\(path)"
+    }
 }
 
 public struct ThumbnailImage: View {

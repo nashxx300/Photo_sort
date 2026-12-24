@@ -48,7 +48,11 @@ public struct SessionImport: Sendable {
         /// Nur diese Dateien (Auswahl beim Sichten); nil = alle.
         public var only: Set<URL>?
         /// Bewertungen aus dem Sichten, die Vorrang vor Sidecar und Kamera haben.
-        public var ratings: [URL: Int] = [:]
+        public var ratings: [URL: Int] = [:] {
+            didSet { ratingsByKey = Dictionary(ratings.map { (SessionImport.key($0.key), $0.value) }, uniquingKeysWith: { a, _ in a }) }
+        }
+        /// `ratings` mit aufgelösten Pfaden, damit nicht für jede Aufnahme alle durchsucht werden.
+        private(set) var ratingsByKey: [String: Int] = [:]
         /// Bewertungen der Karte (siehe `CardRatings`); nil = keine gespeichert.
         public var ratingLookup: (@Sendable (PhotoInfo) -> Int?)?
         public var fileTypes = FileTypes.all
@@ -433,9 +437,7 @@ public struct SessionImport: Sendable {
     static func key(_ u: URL) -> String { u.resolvingSymlinksInPath().path }
 
     static func override(_ u: URL, _ o: Options) -> Int? {
-        guard !o.ratings.isEmpty else { return nil }
-        let k = key(u)
-        return o.ratings.first { key($0.key) == k }?.value
+        o.ratingsByKey.isEmpty ? nil : o.ratingsByKey[key(u)]
     }
 
     static func plan(infos: [PhotoInfo], session: Session, options o: Options, into: URL?) -> SessionImport {
@@ -501,7 +503,7 @@ public struct SessionImport: Sendable {
                 // Schon importiert? Auch unter NAME_2, NAME_3 … (früherer Namenskonflikt).
                 var k = 2, cand = target
                 while o.skipExisting && fm.fileExists(atPath: cand.path) && !skip {
-                    if size(cand) == fsize && !used.contains(cand.path) { skip = true; target = cand }
+                    if size(cand) == fsize && !used.contains(cand.path.lowercased()) { skip = true; target = cand }
                     cand = dir.appendingPathComponent("\(name)_\(k).\(ext)")
                     k += 1
                 }
@@ -509,11 +511,12 @@ public struct SessionImport: Sendable {
             }
             // Zwei Quelldateien mit demselben Zielnamen (z. B. zwei Kartenordner 100NZ_8 / 101NZ_8).
             var i = 2
-            while !skip && used.contains(target.path) {
+            // Ohne Groß-/Kleinschreibung: APFS behandelt „IMG_1.JPG“ und „img_1.jpg“ als dieselbe Datei.
+            while !skip && (used.contains(target.path.lowercased()) || fm.fileExists(atPath: target.path)) {
                 target = dir.appendingPathComponent("\(name)_\(i).\(ext)")
                 i += 1
             }
-            used.insert(target.path)
+            used.insert(target.path.lowercased())
             var bk: URL?
             if let b = o.backup {
                 bk = (sub.isEmpty ? b : b.appendingPathComponent(sub)).appendingPathComponent(target.lastPathComponent)

@@ -19,7 +19,7 @@ final class SharedStoreModelTests: XCTestCase {
         BrowserModel(initialFolder: nil, embedding: embedded ? BrowserEmbedding() : nil, storeDirectory: dir)
     }
 
-    private func flush() { BrowserModel.persistQueue.sync {} }
+    private func flush() { BrowserModel.storeQueue.sync {} }
     private func disk() -> VirtualCollectionStore { flush(); return VirtualCollectionStore.load(from: file) }
     private func url(_ name: String) -> URL { URL(filePath: "/tmp/ps/\(name)") }
 

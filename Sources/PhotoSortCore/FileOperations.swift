@@ -18,7 +18,7 @@ public struct FileTransferProgress: Sendable {
 }
 
 /// Datei- und Ordner-Operationen für das Sortieren von Fotos und Ordnern.
-/// Begleitdateien (`NAME.xmp`, `NAME.EXT.xmp`, `CaptureOne/Settings*/*.cos`) wandern immer mit.
+/// Begleitdateien (`NAME.xmp`, `NAME.EXT.xmp`, `NAME.EXT.dop`, `CaptureOne/Settings*/*.cos`) wandern immer mit.
 public enum PhotoFileOperations {
 
     /// Ging nichts, ist es ein Fehler. Ging ein Teil, muss der Aufrufer die verschobenen Fotos erfahren (Sammlungen,
@@ -55,13 +55,9 @@ public enum PhotoFileOperations {
             throw PhotoSortError.message(L("Eine Datei mit dem Namen „\(clean)“ existiert bereits"))
         }
 
-        let comps = Session.companions(of: src)
+        var companions = CompanionFiles(for: [src])
         try fm.moveItem(at: src, to: target)
-        for c in comps {
-            do { try transferCompanion(c, of: src, to: target, copy: false) } catch {
-                        StorageProblems.report(L("Begleitdatei \(c.lastPathComponent) (Sterne, Einstellungen) blieb zurück: \(error.localizedDescription)"))
-                    }
-        }
+        companions.move(of: src, to: target)
 
         if var s = session {
             s.remap([src: target])
@@ -121,6 +117,8 @@ public enum PhotoFileOperations {
         if jobs.isEmpty { return [:] }
 
         let lock = NSLock()
+        // RAW und JPEG teilen sich ein Sidecar: nicht gleichzeitig an dieselbe Stelle kopieren.
+        let companionLock = NSLock()
         var copied: [URL: URL] = [:]
         var errors: [String] = []
         var completed = 0
@@ -162,10 +160,8 @@ public enum PhotoFileOperations {
                 let localFM = FileManager()
                 do {
                     try localFM.copyItem(at: job.src, to: job.dst)
-                    for c in job.companions {
-                        do { try transferCompanion(c, of: job.src, to: job.dst, copy: true, fm: localFM) } catch {
-                        StorageProblems.report(L("Begleitdatei \(c.lastPathComponent) (Sterne, Einstellungen) blieb zurück: \(error.localizedDescription)"))
-                    }
+                    companionLock.withLock {
+                        CompanionFiles.transfer(job.companions, of: job.src, to: job.dst, fm: localFM) { _ in true }
                     }
                     lock.lock()
                     copied[job.src] = job.dst
@@ -221,19 +217,15 @@ public enum PhotoFileOperations {
         try fm.createDirectory(at: dstDir, withIntermediateDirectories: true)
         var moved: [URL: URL] = [:]
         var errors: [String] = []
+        var companions = CompanionFiles(for: files)
 
         for raw in files {
             let src = raw.standardizedFileURL
             guard src.deletingLastPathComponent().path != dstDir.path else { continue }
             let dst = Session.unique(dstDir.appendingPathComponent(src.lastPathComponent)).standardizedFileURL
             do {
-                let comps = Session.companions(of: src)
                 try fm.moveItem(at: src, to: dst)
-                for c in comps {
-                    do { try transferCompanion(c, of: src, to: dst, copy: false) } catch {
-                        StorageProblems.report(L("Begleitdatei \(c.lastPathComponent) (Sterne, Einstellungen) blieb zurück: \(error.localizedDescription)"))
-                    }
-                }
+                companions.move(of: src, to: dst)
                 moved[src] = dst
             } catch {
                 errors.append("\(src.lastPathComponent): \(error.localizedDescription)")
@@ -264,14 +256,14 @@ public enum PhotoFileOperations {
         let fm = FileManager.default
         var trashed: [URL: URL] = [:]
         var errors: [String] = []
+        var companions = CompanionFiles(for: files)
         for raw in files {
             let src = raw.standardizedFileURL
             do {
-                let comps = Session.companions(of: src)
                 var outURL: NSURL?
                 try fm.trashItem(at: src, resultingItemURL: &outURL)
-                for c in comps {
-                    try? fm.trashItem(at: c, resultingItemURL: nil)
+                for c in companions.leave(src) where !c.shared {
+                    try? fm.trashItem(at: c.url, resultingItemURL: nil)
                 }
                 trashed[src] = (outURL as URL?) ?? src
             } catch {
@@ -615,35 +607,6 @@ public enum PhotoFileOperations {
     }
 
     // MARK: - Hilfsfunktionen
-
-    private static func transferCompanion(_ c: URL, of src: URL, to dst: URL, copy: Bool, fm: FileManager = .default) throws {
-        let srcDir = src.deletingLastPathComponent()
-        let dstDir = dst.deletingLastPathComponent()
-        let srcBase = src.deletingPathExtension().lastPathComponent
-        let dstBase = dst.deletingPathExtension().lastPathComponent
-        var target: URL
-
-        if c.deletingLastPathComponent().resolvingSymlinksInPath() == srcDir.resolvingSymlinksInPath() {
-            let n = c.lastPathComponent
-            target = dstDir.appendingPathComponent(
-                n.hasPrefix(src.lastPathComponent)
-                    ? dst.lastPathComponent + n.dropFirst(src.lastPathComponent.count)
-                    : dstBase + n.dropFirst(srcBase.count)
-            )
-        } else {
-            let rel = c.pathComponents.suffix(3).joined(separator: "/")
-            let renamed = rel.replacingOccurrences(of: src.lastPathComponent, with: dst.lastPathComponent)
-            target = dstDir.appendingPathComponent(renamed)
-        }
-
-        try fm.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
-        target = Session.unique(target)
-        if copy {
-            try fm.copyItem(at: c, to: target)
-        } else {
-            try fm.moveItem(at: c, to: target)
-        }
-    }
 
     private static func updateSessionFolderReferences(from oldFolder: URL, to newFolder: URL, session: inout Session?) {
         guard var s = session else { return }

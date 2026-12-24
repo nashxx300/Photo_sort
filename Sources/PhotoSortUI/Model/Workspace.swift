@@ -156,12 +156,13 @@ extension BrowserModel {
         guard !isEmbedded else { return }
         guard offline.requireVolumes(for: col.urls, L("Ausgeben braucht die Originale.")) else { return }
         Task {
-            let urls = await Task.detached(priority: .userInitiated) { col.existingURLs }.value
-            guard !urls.isEmpty else {
+            let isReachable = await Task.detached(priority: .userInitiated) { !col.existingURLs.isEmpty }.value
+            guard isReachable else {
                 fail(L("Die Fotos sind nicht erreichbar. Ist das Laufwerk angeschlossen?"))
                 return
             }
-            curation.exportPhotobook(title: col.name, urls: urls)
+            // Auch fehlende übergeben: Der Export nennt sie am Ende.
+            curation.exportPhotobook(title: col.name, urls: col.urls)
         }
     }
 
