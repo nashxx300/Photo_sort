@@ -1,6 +1,6 @@
 # Photo_sort – User Guide
 
-> As of 23 December 2026 · for Photo_sort on macOS 26 or later
+> As of 24 December 2026 · for Photo_sort on macOS 26 or later
 
 ---
 
@@ -359,7 +359,7 @@ The sliders are in the step *Themes* of the assistant, and in expert mode on the
 
 **Changing the theme of a photo:** Right-click a photo in the open project → **Theme** → the theme you want. This also works for several selected photos. The choice applies to this project and is kept when redistributing. `⌘Z` undoes it. **Detect Automatically** in the same menu removes it.
 
-**How well does the detection work?** *People*, *Birds* and *Landscape* usually work well, *Insects* and *Other Animals* mostly too. *Plants & Flowers* is only detected about half of the time, *City & Buildings* often not at all. Check the numbers there and change the theme of single photos by right-clicking them.
+**How well does the detection work?** *People*, *Birds* and *Landscape* usually work well, *Insects* and *Other Animals* mostly too. *Plants & Flowers* and *City & Buildings* are detected in most cases, but not always: very small flowers and buildings with a lot of sky are difficult. Check the numbers there and change the theme of single photos by right-clicking them.
 
 Photos that were analyzed before are looked at once more the first time, to determine their theme.
 

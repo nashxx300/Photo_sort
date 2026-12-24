@@ -1,6 +1,6 @@
 # Photo_sort – Benutzerhandbuch
 
-> Stand 23.12.2026 · für Photo_sort ab macOS 26
+> Stand 24.12.2026 · für Photo_sort ab macOS 26
 
 ---
 
@@ -359,7 +359,7 @@ Die Regler stehen im Assistenten im Schritt *Themen*, im Expertenmodus rechts im
 
 **Thema eines Fotos ändern:** Rechtsklick auf ein Foto im geöffneten Projekt → **Thema** → gewünschtes Thema. Das geht auch für mehrere ausgewählte Fotos. Die Wahl gilt für dieses Projekt und bleibt beim Neuverteilen erhalten. `⌘Z` macht sie rückgängig. **Automatisch erkennen** im selben Menü hebt sie wieder auf.
 
-**Wie gut klappt die Erkennung?** *Menschen*, *Vögel* und *Landschaft* klappen meist gut, *Insekten* und *Andere Tiere* meistens auch. *Pflanzen & Blumen* wird nur etwa zur Hälfte erkannt, *Stadt & Gebäude* oft nicht. Prüfen Sie dort die Zahlen und ändern Sie das Thema einzelner Fotos per Rechtsklick.
+**Wie gut klappt die Erkennung?** *Menschen*, *Vögel* und *Landschaft* klappen meist gut, *Insekten* und *Andere Tiere* meistens auch. *Pflanzen & Blumen* und *Stadt & Gebäude* werden in den meisten Fällen erkannt, aber nicht immer: Schwierig sind sehr kleine Blüten und Gebäude mit viel Himmel. Prüfen Sie dort die Zahlen und ändern Sie das Thema einzelner Fotos per Rechtsklick.
 
 Fotos, die schon früher analysiert wurden, werden beim ersten Mal noch einmal angesehen, um ihr Thema zu bestimmen.
 

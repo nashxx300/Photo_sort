@@ -488,7 +488,7 @@
 "Bleibt in %@" = "Stays in %@";
 "Blendenautomatik (S)" = "Shutter priority (S)";
 "Blitz" = "Flash";
-"Blumen und Gebäude werden nur teilweise erkannt. Im Projekt lässt sich das Thema eines Fotos per Rechtsklick ändern." = "Flowers and buildings are only partly detected. In the project you can change the theme of a photo by right-clicking it.";
+"Blumen und Gebäude werden nicht immer erkannt. Im Projekt lässt sich das Thema eines Fotos per Rechtsklick ändern." = "Flowers and buildings are not always detected. In the project you can change the theme of a photo by right-clicking it.";
 "Capture One: %lld Alben, %lld intelligente Alben übernommen" = "Capture One: %lld albums, %lld smart albums imported";
 "Capture-One-Alben übernehmen" = "Import Capture One Albums";
 "Capture-One-Datenbank lässt sich nicht lesen: %@" = "Capture One database cannot be read: %@";

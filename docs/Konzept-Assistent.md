@@ -146,10 +146,10 @@ für mehrere Fotos und mit `⌘Z`. Die Änderung gilt für das Projekt und bleib
 
 ## 4. Klappt die Erkennung?
 
-Bei Menschen, Tieren und Landschaft ja, bei Blumen und Gebäuden nur teilweise. Photo_sort nutzt dafür die Bilderkennung
+Bei Menschen, Tieren und Landschaft ja, bei Blumen und Gebäuden seit der zweiten Fassung der Erkennung meistens. Photo_sort nutzt dafür die Bilderkennung
 von macOS (Vision). Sie läuft nur auf dem Mac, es wird nichts hochgeladen.
 
-Eingestellt wurde die Erkennung an von Hand sortierten Ordnern aus 2023 und 2024. Gemessen wurde danach an **318 anderen
+**Erste Fassung (1.5.0).** Eingestellt wurde die Erkennung an von Hand sortierten Ordnern aus 2023 und 2024. Gemessen wurde danach an **318 anderen
 Fotos** aus 2023, 2025 und 2026:
 
 | Ordner | Fotos | Richtig erkannt | Anmerkung |
@@ -162,7 +162,23 @@ Fotos** aus 2023, 2025 und 2026:
 | Blumen | 63 | 30 | 10 als Insekt, 9 als Landschaft, 13 als Sonstiges |
 | Architektur | 40 | 11 | 17 als Landschaft, 12 als Sonstiges |
 
-- **Blumen und Gebäude** zeigt Photo_sort deshalb mit dem Hinweis, dass viele nicht erkannt werden. Die Zahl der
+**Zweite Fassung (1.5.1)** für Blumen und Gebäude. Gemessen an 1021 Fotos, bei Blumen und Gebäuden von Hand
+nachgesehen: Schmetterlinge im Blumenordner zählen als Insekten, Parkansichten im Architekturordner als Landschaft.
+
+| Thema | Fotos | Vorher | Jetzt | |
+|---|---|---|---|---|
+| Blumen | 83 | 51 | 67 | nicht zum Einstellen benutzt |
+| Blumen | 96 | 70 | 80 | zum Einstellen benutzt |
+| Gebäude | 22 | 18 | 21 | nicht zum Einstellen benutzt |
+| Gebäude | 61 | 15 | 50 | zum Einstellen benutzt; Innenräume und Nacht |
+
+- Nur Fotos, die sonst *Landschaft* oder *Sonstiges* wären, können zu *Pflanzen* oder *Stadt* werden. Menschen und Tiere
+  bleiben unberührt. An 249 weiteren Reise- und Museumsfotos änderten sich 10, davon 6 falsch oder strittig.
+- „Blüte schlägt Insekt“ wurde verworfen: drei Blumen mehr, aber über ein Dutzend Insekten weniger.
+
+**Für beide Fassungen gilt:**
+
+- **Blumen und Gebäude** zeigt Photo_sort mit dem Hinweis, dass sie nicht immer erkannt werden. Die Zahl der
   gefundenen Fotos steht neben jedem Regler, und das Thema lässt sich von Hand ändern.
 - **Zwei Durchgänge je Foto** sind nötig: das ganze Bild und der auffälligste Ausschnitt. Kleine Vögel im Geäst gehen
   sonst unter.

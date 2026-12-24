@@ -5,7 +5,7 @@ import Vision
 /// Bestimmt das Hauptthema eines Fotos mit der Bildklassifikation von Vision, nur auf dem Mac.
 public enum ThemeClassifier {
     /// Bei jeder Änderung an Kategorien oder Verfahren erhöhen: Zwischengespeicherte Themen werden dann neu bestimmt.
-    public static let version = 1
+    public static let version = 2
 
     /// Kennungen von `VNClassifyImageRequest` je Thema. Sehr allgemeine wie `structure`, `plant` oder `outdoor` fehlen
     /// bewusst, sie zögen fast jedes Foto an sich.
@@ -30,24 +30,32 @@ public enum ThemeClassifier {
     /// Diese Themen schlagen schon bei sehr geringer Sicherheit an, z. B. „Menschen“ bei Nachthimmel.
     private static let minimumConfidence: [PhotoTheme: Float] = [.people: 0.3, .animals: 0.1]
 
-    /// Häuser erkennt Vision selten als `building`, sondern als `structure` mit solchen Teilen.
-    static let buildingParts = ["window", "portal", "roof", "domicile", "door", "brick", "stairs", "sidewalk"]
-    private static let nature = ["mountain", "hill", "lake", "ocean", "beach", "shore", "sunset_sunrise", "waterfall", "forest",
-                                 "desert", "canyon", "cliff", "glacier", "land", "night_sky"]
+    /// Häuser und Innenräume erkennt Vision selten als `building`, sondern als `structure` mit solchen Teilen.
+    static let buildingParts = ["window", "portal", "roof", "domicile", "door", "brick", "stairs", "sidewalk", "balcony",
+                                "chimney", "escalator", "elevator"]
+    /// Blumen und Moos, deren Art Vision nicht nennt.
+    static let greenery = ["plant", "foliage", "moss", "flower", "shrub"]
+    /// Ohne `land` und `night_sky`: Beides nennt Vision auch bei Plätzen und bei Häusern in der Nacht.
+    static let nature = ["mountain", "hill", "lake", "ocean", "beach", "shore", "sunset_sunrise", "waterfall", "forest",
+                         "desert", "canyon", "cliff", "glacier"]
 
-    /// Das erste Thema nach dem Vorrang von `PhotoTheme.allCases`, zu dem eine Kennung erkannt wurde. Bestimmen Gebäude das
-    /// Bild, geht „Stadt“ der Landschaft vor; Himmel ist auch über Häusern zu sehen.
-    static func theme(of labels: Set<String>, showsBuildings: Bool = false) -> PhotoTheme {
+    /// Das erste Thema nach dem Vorrang von `PhotoTheme.allCases`, zu dem eine Kennung erkannt wurde. Bei Landschaft und
+    /// Sonstigem entscheidet das `mainSubject`, falls es eines gibt; Himmel ist auch über Häusern zu sehen.
+    static func theme(of labels: Set<String>, mainSubject: PhotoTheme? = nil) -> PhotoTheme {
         let first = PhotoTheme.allCases.first { identifiers[$0]?.contains(where: labels.contains) == true } ?? .other
-        return showsBuildings && (first == .landscape || first == .other) ? .city : first
+        return first == .landscape || first == .other ? mainSubject ?? first : first
     }
 
-    /// Bestimmen Gebäude das Bild? `confidences` stammen aus dem ganzen Bild, `labels` sind die sicher erkannten Kennungen daraus.
-    static func showsBuildings(labels: Set<String>, confidences: [String: Float]) -> Bool {
-        func highest(_ ids: [String]) -> Float { ids.map { confidences[$0] ?? 0 }.max() ?? 0 }
-        let structure = confidences["structure"] ?? 0, land = highest(nature), city = identifiers[.city] ?? []
-        if city.contains(where: labels.contains), structure >= land { return true }
-        return structure >= 0.4 && structure > land && highest(city + buildingParts) >= 0.2
+    /// Bestimmen Gebäude oder Pflanzen das Bild, auch wenn keine einzelne Kennung sicher ist? `full` sind die Sicherheiten
+    /// im ganzen Bild, `highest` die höchsten aus Bild und Ausschnitten. Gemessen, siehe docs/Konzept-Assistent.md, Kapitel 4.
+    static func mainSubject(full: [String: Float], highest: [String: Float]) -> PhotoTheme? {
+        func top(_ ids: [String], _ values: [String: Float]) -> Float { ids.map { values[$0] ?? 0 }.max() ?? 0 }
+        let structure = full["structure"] ?? 0, natural = top(nature, full)
+        if structure >= 0.25, structure > natural, structure > full["plant"] ?? 0,
+           top((identifiers[.city] ?? []) + buildingParts, full) >= 0.1 { return .city }
+        let green = top(greenery, highest)
+        if green >= 0.25, green >= structure || structure < 0.25, natural < 0.2, full["sky"] ?? 0 < 0.3 { return .plants }
+        return nil
     }
 
     /// Klassifiziert das ganze Bild und die auffälligsten Ausschnitte; kleine Tiere gehen im Gesamtbild sonst unter.
@@ -57,8 +65,8 @@ public enum ThemeClassifier {
         let attention = VNGenerateAttentionBasedSaliencyImageRequest()
         try? VNImageRequestHandler(cgImage: cg, options: [:]).perform([full, objects, attention])
         var found = labels(full)
-        let buildings = showsBuildings(labels: found, confidences: Dictionary(
-            (full.results ?? []).map { ($0.identifier, $0.confidence) }, uniquingKeysWith: { a, _ in a }))
+        let fullConfidences = confidences(full)
+        var highest = fullConfidences
 
         let bounds = CGRect(x: 0, y: 0, width: cg.width, height: cg.height)
         for saliency in [objects.results?.first, attention.results?.first] {
@@ -71,9 +79,14 @@ public enum ThemeClassifier {
                 let request = VNClassifyImageRequest()
                 try? VNImageRequestHandler(cgImage: crop, options: [:]).perform([request])
                 found.formUnion(labels(request))
+                highest.merge(confidences(request), uniquingKeysWith: max)
             }
         }
-        return theme(of: found, showsBuildings: buildings)
+        return theme(of: found, mainSubject: mainSubject(full: fullConfidences, highest: highest))
+    }
+
+    private static func confidences(_ request: VNClassifyImageRequest) -> [String: Float] {
+        Dictionary((request.results ?? []).map { ($0.identifier, $0.confidence) }, uniquingKeysWith: max)
     }
 
     private static let minimumByIdentifier = Dictionary(uniqueKeysWithValues: minimumConfidence.flatMap { theme, minimum in

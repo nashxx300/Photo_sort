@@ -99,7 +99,7 @@ struct ThemeMixView: View {
                 if style == .compact { compactRow(theme) } else { comfortableRow(theme) }
             }
             // Gemessen, siehe docs/Konzept-Assistent.md, Kapitel 4.
-            Text("Blumen und Gebäude werden nur teilweise erkannt. Im Projekt lässt sich das Thema eines Fotos per Rechtsklick ändern.")
+            Text("Blumen und Gebäude werden nicht immer erkannt. Im Projekt lässt sich das Thema eines Fotos per Rechtsklick ändern.")
                 .font(DK.Font.micro).foregroundStyle(DK.Text.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             if !shares.isAutomatic {

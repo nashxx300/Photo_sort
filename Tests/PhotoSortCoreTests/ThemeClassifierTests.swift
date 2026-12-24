@@ -48,22 +48,46 @@ final class ThemeClassifierTests: XCTestCase {
         XCTAssertEqual(ThemeClassifier.theme(of: [] as Set<String>), .other)
     }
 
+    private func subject(_ full: [String: Float], crops: [String: Float] = [:]) -> PhotoTheme? {
+        ThemeClassifier.mainSubject(full: full, highest: full.merging(crops, uniquingKeysWith: max))
+    }
+
     func testBuildingsGoBeforeLandscapeOnlyWhenTheyDominate() {
         // Haus unter blauem Himmel: Vision nennt es „structure“ mit Fenstern, nicht „building“.
-        let house: [String: Float] = ["structure": 0.7, "window": 0.5, "blue_sky": 0.9, "land": 0.2]
-        XCTAssertTrue(ThemeClassifier.showsBuildings(labels: ["structure", "blue_sky"], confidences: house))
-        XCTAssertEqual(ThemeClassifier.theme(of: ["structure", "blue_sky"], showsBuildings: true), .city)
-        // Hütte in den Bergen, Zaun ohne Gebäudeteile.
-        XCTAssertFalse(ThemeClassifier.showsBuildings(labels: ["mountain"], confidences: ["structure": 0.5, "roof": 0.4, "mountain": 0.8]))
-        XCTAssertFalse(ThemeClassifier.showsBuildings(labels: ["structure"], confidences: ["structure": 0.9, "fence": 0.8]))
-        XCTAssertEqual(ThemeClassifier.theme(of: ["bird", "structure"], showsBuildings: true), .birds)
-        XCTAssertEqual(ThemeClassifier.theme(of: ["people", "structure"], showsBuildings: true), .people)
+        XCTAssertEqual(subject(["structure": 0.7, "window": 0.5, "blue_sky": 0.9, "sky": 0.9, "land": 0.2]), .city)
+        // Beleuchtetes Schloss bei Nacht, Treppe in einem Innenraum.
+        XCTAssertEqual(subject(["structure": 0.35, "building": 0.15, "night_sky": 0.9, "sky": 0.9]), .city)
+        XCTAssertEqual(subject(["structure": 0.4, "stairs": 0.2]), .city)
+        // Hütte in den Bergen, Zaun ohne Gebäudeteile, bewachsenes Haus.
+        XCTAssertNil(subject(["structure": 0.5, "roof": 0.4, "mountain": 0.8]))
+        XCTAssertNil(subject(["structure": 0.9, "fence": 0.8]))
+        XCTAssertNotEqual(subject(["structure": 0.4, "window": 0.2, "plant": 0.8]), .city)
+    }
+
+    func testPlantsWithoutKnownFlower() {
+        XCTAssertEqual(subject(["plant": 0.4, "foliage": 0.3, "branch": 0.2]), .plants)
+        // Kleine Blüte: erst im Ausschnitt sicher genug.
+        XCTAssertNil(subject(["plant": 0.1]))
+        XCTAssertEqual(subject(["plant": 0.1], crops: ["flower": 0.3]), .plants)
+        // Wald, Wiese unter Himmel, Holzstapel mit etwas Grün.
+        XCTAssertNil(subject(["plant": 0.8, "forest": 0.7]))
+        XCTAssertNil(subject(["plant": 0.6, "sky": 0.9]))
+        XCTAssertNil(subject(["plant": 0.3, "structure": 0.8]))
+    }
+
+    func testMainSubjectReplacesOnlyLandscapeAndOther() {
+        XCTAssertEqual(ThemeClassifier.theme(of: ["structure", "blue_sky"], mainSubject: .city), .city)
+        XCTAssertEqual(ThemeClassifier.theme(of: [] as Set<String>, mainSubject: .plants), .plants)
+        XCTAssertEqual(ThemeClassifier.theme(of: ["bird", "structure"], mainSubject: .city), .birds)
+        XCTAssertEqual(ThemeClassifier.theme(of: ["people", "structure"], mainSubject: .city), .people)
+        XCTAssertEqual(ThemeClassifier.theme(of: ["insect"], mainSubject: .plants), .insects)
     }
 
     func testIdentifiersExistAndAreUnique() throws {
         let supported = Set(try VNClassifyImageRequest().supportedIdentifiers())
         let used = ThemeClassifier.identifiers.values.flatMap { $0 }
         XCTAssertEqual(ThemeClassifier.buildingParts.filter { !supported.contains($0) }, [])
+        XCTAssertEqual((ThemeClassifier.greenery + ThemeClassifier.nature).filter { !supported.contains($0) }, [])
         XCTAssertEqual(used.filter { !supported.contains($0) }, [])
         XCTAssertEqual(used.count, Set(used).count)
         XCTAssertEqual(Set(ThemeClassifier.identifiers.keys), Set(PhotoTheme.selectable))
