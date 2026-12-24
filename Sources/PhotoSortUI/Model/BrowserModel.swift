@@ -23,6 +23,9 @@ import UniformTypeIdentifiers
 /// Kopieren, macOS-Papierkorb, Wiederherstellen aus dem Sitzungs-Papierkorb, Sammlungs-/Album-Verwaltung der Seitenleiste.
 @Observable @MainActor
 public final class BrowserModel {
+    /// `nil`: eigenständige App. Sonst läuft nur „Sichten“ in einer Host-App (`BrowserEmbedding`).
+    public var embedding: BrowserEmbedding?
+
     // MARK: Teilmodelle
 
     public let selection: SelectionModel
@@ -43,12 +46,14 @@ public final class BrowserModel {
     public var workspace: Workspace = .library {
         // Auch beim erneuten Wählen desselben Bereichs (z. B. „Assistent“ aus dem Durchgang heraus).
         didSet {
+            // Eingebettet gibt es nur „Sichten“.
+            if isEmbedded, workspace != .library { workspace = .library; return }
             endReview()
             if workspace == .library, activeCollectionStale, let src = activeSource { loadSource(src) }
         }
     }
     /// Die in „Sichten“ geöffnete Sammlung wurde aus einem anderen Arbeitsbereich geändert; beim Zurückkehren neu laden.
-    @ObservationIgnored private var activeCollectionStale = false
+    @ObservationIgnored var activeCollectionStale = false
     /// Geführter Durchgang „Fotobuch durchsehen“; `nil` = nicht aktiv.
     public internal(set) var review: PhotobookReviewModel?
     @ObservationIgnored var panelsBeforeReview = (sidebar: true, inspector: true)
@@ -77,13 +82,15 @@ public final class BrowserModel {
     public var recentSessions: [URL] = []
     public var collectionStore: VirtualCollectionStore
     /// Dateipfad → Sammlungsnamen; vorab berechnet, damit Rasterkacheln nicht alle Sammlungen linear durchsuchen.
-    public private(set) var collectionMembership: [String: [String]]
+    public internal(set) var collectionMembership: [String: [String]]
 
     // MARK: Tabs
 
     public var tabs: [BrowserTab]
     public var activeTabID: UUID
-    public var activeSource: LibrarySource?
+    public var activeSource: LibrarySource? {
+        didSet { if activeSource != oldValue { embedding?.onSourceChanged?(activeSource) } }
+    }
     /// Verlauf der geöffneten Quellen je Tab für Zurück/Vor. Nur Nutzeraktionen (`selectSource`) füllen ihn.
     struct SourceHistory { var back: [LibrarySource] = []; var forward: [LibrarySource] = [] }
     private var sourceHistory: [UUID: SourceHistory] = [:]
@@ -122,22 +129,56 @@ public final class BrowserModel {
     public private(set) var visibleIDs: [String] = []
     @ObservationIgnored public private(set) var visibleByPath: [String: PhotoInfo] = [:]
     public var scanning = false
-    public var importedURLs: Set<URL> = []
+    public var importedURLs: Set<URL> = [] {
+        didSet { if embedding?.hidesPhoto != nil, importedURLs != oldValue { visibleInputsChanged() } }
+    }
     public var activeTotalBytes: Int64?
     public var status = L("Session, Karte oder Ordner zum Sichten öffnen")
+
+    // MARK: Serien (siehe BrowserModel+Series.swift)
+
+    /// „Nach Serien gruppieren“: eigenständig anfangs aus, eingebettet an.
+    public var groupsBySeries = false {
+        didSet {
+            guard groupsBySeries != oldValue else { return }
+            persistGroupsBySeries(groupsBySeries)
+            let previous = selection.order
+            recomputeVisible()
+            selection.reconcile(previousOrder: previous)
+        }
+    }
+    @ObservationIgnored public var persistGroupsBySeries: (Bool) -> Void = {
+        UserDefaults.standard.set($0, forKey: BrowserModel.groupBySeriesKey)
+    }
+    /// Serien der sichtbaren Aufnahmen in Zeitreihenfolge, aufeinanderfolgende Einzelbilder zusammengefasst.
+    /// Eigenständig nur bei eingeschalteter Gruppierung gefüllt, eingebettet immer.
+    public internal(set) var series: [Series] = []
+    /// Rolle je Dateipfad, nur für Aufnahmen echter Serien (Symbol in der Zelle).
+    var seriesRoles: [String: Role] = [:]
+    @ObservationIgnored var detectionInput: [PhotoInfo] = []
+    @ObservationIgnored var detectedSeries: [Series] = []
+    @ObservationIgnored var seriesKindOverrides: [URL: SeriesKind] = [:]
+    /// Die Aufnahmedaten der Quelle werden noch gelesen.
+    @ObservationIgnored var seriesPending = false
+    @ObservationIgnored var seriesTask: Task<Void, Never>?
+    @ObservationIgnored var seriesActivityID: UUID?
+    /// Ersetzbar für Tests.
+    @ObservationIgnored var loadSeriesSample: @Sendable (URL) -> SeriesSample? = { SeriesSample.load($0) }
 
     // MARK: Einstellungen & Entwicklung
 
     /// Zellbreite des Rasters in Punkten (Regler der Statusleiste).
     public var thumbSize: Double = 160
+    /// Spalten des Rasters, vom Raster gemeldet (Pfeil auf/ab eingebettet).
+    @ObservationIgnored var gridColumns = 1
     /// Info-Dichte der Rasterzellen (Taste J).
     public var thumbDensity: ThumbDensity = .standard
     public var autoAdvance = ShortcutSettings.load().autoAdvance
     public var shortcutSettings: ShortcutSettings = ShortcutSettings.load()
-    public var developStore: QuickDevelopStore = QuickDevelopStore.load()
+    public var developStore = QuickDevelopStore()
     public var developClipboard: QuickDevelopSettings?
     /// „Bearbeiten mit“: Varianten und offene Übergaben an DxO PhotoLab oder Luminar Neo.
-    public var editVariants: EditVariantStore = EditVariantStore.load() { didSet { visibleInputsChanged() } }
+    public var editVariants = EditVariantStore() { didSet { visibleInputsChanged() } }
     /// Aufgeklappte Stapel (Original mit seinen Varianten).
     public var expandedVariantStacks: Set<URL> = [] { didSet { visibleInputsChanged() } }
     /// Fotos je sichtbarem Stapel (mit Original), nur für Originale mit sichtbaren Varianten.
@@ -223,27 +264,45 @@ public final class BrowserModel {
     @ObservationIgnored var sizeActivityID: UUID?
     @ObservationIgnored private var recomputeDepth = 0
     @ObservationIgnored private var recomputePending = false
-    /// Speichert Sammlungen (Tests ersetzen dies, damit keine echten Daten überschrieben werden).
-    @ObservationIgnored public var persistCollections: (VirtualCollectionStore) -> Void = { store in
-        BrowserModel.persistQueue.async { StoreFile.saveReporting(L("Sammlungen")) { try store.save() } }
-    }
-    @ObservationIgnored public var persistDevelop: (QuickDevelopStore) -> Void = { store in
-        BrowserModel.persistQueue.async { StoreFile.saveReporting(L("Schnell-Entwicklung")) { try store.save() } }
-    }
-    @ObservationIgnored public var persistEditVariants: (EditVariantStore) -> Void = { store in
-        BrowserModel.persistQueue.async { StoreFile.saveReporting(L("Bearbeitete Fassungen")) { try store.save() } }
-    }
+    /// Speichern im Abgleich mit der Datei (siehe BrowserModel+SharedStores.swift). Tests ersetzen die Closures
+    /// oder geben ein eigenes Verzeichnis an, damit keine echten Daten überschrieben werden.
+    @ObservationIgnored public var persistCollections: (VirtualCollectionStore) -> Void = { _ in }
+    @ObservationIgnored public var persistDevelop: (QuickDevelopStore) -> Void = { _ in }
+    @ObservationIgnored public var persistEditVariants: (EditVariantStore) -> Void = { _ in }
+    @ObservationIgnored let sharedCollections: SharedStore<VirtualCollectionStore>
+    @ObservationIgnored let sharedDevelop: SharedStore<QuickDevelopStore>
+    @ObservationIgnored let sharedVariants: SharedStore<EditVariantStore>
+    @ObservationIgnored var sharedStoreObserver: SharedStoreObserver?
+    /// Übernommene fremde Änderungen (vorher, nachher), für Rückgängig.
+    @ObservationIgnored var foreignChanges: [(before: VirtualCollectionStore, after: VirtualCollectionStore)] = []
+
     /// Serielle Warteschlange für Schreibzugriffe (Reihenfolge bleibt erhalten, Main-Thread bleibt frei).
     nonisolated static let persistQueue = DispatchQueue(label: "photosort.persist", qos: .utility)
 
-    public init(initialFolder: URL? = nil) {
+    @ObservationIgnored private var didStartEmbedded = false
+
+    public convenience init(initialFolder: URL? = nil, embedding: BrowserEmbedding? = nil) {
+        self.init(initialFolder: initialFolder, embedding: embedding, storeDirectory: nil)
+    }
+
+    /// `storeDirectory`: anderer Ordner für die gemeinsamen Speicherdateien (Tests).
+    init(initialFolder: URL?, embedding: BrowserEmbedding?, storeDirectory: URL?) {
+        self.embedding = embedding
+        if let hint = embedding?.keyHint { ShortcutHints.host = hint }
+        func file(_ standard: URL) -> URL { storeDirectory?.appending(path: standard.lastPathComponent) ?? standard }
+        let sharedCollections = SharedStore<VirtualCollectionStore>(url: file(VirtualCollectionStore.defaultURL))
+        let sharedDevelop = SharedStore<QuickDevelopStore>(url: file(QuickDevelopStore.defaultURL))
+        let sharedVariants = SharedStore<EditVariantStore>(url: file(EditVariantStore.defaultURL))
+        self.sharedCollections = sharedCollections
+        self.sharedDevelop = sharedDevelop
+        self.sharedVariants = sharedVariants
         let firstTab = BrowserTab(source: initialFolder.map { .folder($0.standardizedFileURL) })
         self.tabs = [firstTab]
         self.activeTabID = firstTab.id
         self.folder = initialFolder
-        let store = VirtualCollectionStore.load()
+        let store = sharedCollections.initial
         self.collectionStore = store
-        self.collectionMembership = store.membershipIndex
+        self.collectionMembership = Self.membership(store, embedded: embedding != nil)
         self.selection = SelectionModel()
         self.filter = FilterState()
         self.activity = ActivityCenter()
@@ -258,6 +317,21 @@ public final class BrowserModel {
             guard let self, let src = self.activeSource else { return }
             self.loadSource(src)
         }
+        // Direkt in den Speicher: Der Vorgabewert ist keine Wahl und wird nicht gesichert.
+        _groupsBySeries = UserDefaults.standard.object(forKey: Self.groupBySeriesKey) as? Bool ?? (embedding != nil)
+        if embedding != nil { hasLandscapePost = false }
+        _developStore = sharedDevelop.initial
+        _editVariants = sharedVariants.initial
+        persistCollections = { store in
+            Self.persistQueue.async { StoreFile.saveReporting(L("Sammlungen")) { try sharedCollections.save(store) } }
+        }
+        persistDevelop = { store in
+            Self.persistQueue.async { StoreFile.saveReporting(L("Schnell-Entwicklung")) { try sharedDevelop.save(store) } }
+        }
+        persistEditVariants = { store in
+            Self.persistQueue.async { StoreFile.saveReporting(L("Bearbeitete Fassungen")) { try sharedVariants.save(store) } }
+        }
+        observeSharedStores()
         observeUndoManager()
         // Metadaten-Cache vorab im Hintergrund laden (idempotent).
         Task.detached(priority: .utility) { PhotoMetadataCache.shared.preload() }
@@ -308,6 +382,7 @@ public final class BrowserModel {
 
     private func recomputeVisible() {
         var shown = filter.visiblePhotos(from: photos, rating: { rating(for: $0) })
+        if let hides = embedding?.hidesPhoto { shown.removeAll(where: hides) }
         if showTimeline || filter.period != nil {
             let calendar = calendarDates
             let date: (PhotoInfo) -> Date? = { calendar[$0.url.path] ?? $0.date }
@@ -316,7 +391,7 @@ public final class BrowserModel {
         } else if timeline != nil {
             timeline = nil
         }
-        visiblePhotos = arrangeVariantStacks(shown)
+        visiblePhotos = arrangeSeries(arrangeVariantStacks(shown))
         // Projekt-Lupe: Pfeiltasten blättern in deren Fotos; die Rasterfolge gilt erst wieder nach dem Schließen.
         if projectLoupe != nil {
             projectLoupe?.savedOrder = visiblePhotos.map(\.url)
@@ -327,6 +402,8 @@ public final class BrowserModel {
         visibleIDs = visiblePhotos.map { $0.url.path }
         reconcileViewMode()
     }
+
+    func refreshVisible() { recomputeVisible() }
 
     /// Aufnahmezeiten eines Jahreskalenders: Fertige Dateien tragen sie nicht immer selbst.
     private var calendarDates: [String: Date] {
@@ -367,7 +444,8 @@ public final class BrowserModel {
         tabs[idx].source = activeSource
         tabs[idx].starsFilter = filter.starsFilter
         tabs[idx].fileTypes = filter.fileTypes
-        tabs[idx].labelFilter = filter.labelFilter
+        tabs[idx].labelFilters = filter.labelFilters
+        tabs[idx].excludeVideos = filter.excludeVideos
         tabs[idx].searchText = filter.searchText
         tabs[idx].sortOrder = filter.sortOrder
         tabs[idx].loupe = loupe
@@ -570,6 +648,7 @@ public final class BrowserModel {
     /// Erststart: Sitzung/Ordner/Karte öffnen. Dateizugriffe laufen im Hintergrund.
     public func start() {
         startEditWatch()
+        if isEmbedded { startEmbedded(); return }
         Task {
             let recents = await Task.detached(priority: .userInitiated) { RecentSessionsStore.load() }.value
             recentSessions = recents
@@ -583,6 +662,26 @@ public final class BrowserModel {
                 activateSession(s)
             } else if let cand = await ImportModel.detectCardsAsync().first {
                 selectSource(.folder(cand.standardizedFileURL))
+            }
+        }
+    }
+
+    /// Eingebettet bestimmt die Host-App, was geöffnet wird: keine letzte Session und keine Karte von selbst.
+    /// Die Ansicht erscheint dort mehrmals, geladen wird nur beim ersten Mal.
+    private func startEmbedded() {
+        guard !didStartEmbedded else { return }
+        didStartEmbedded = true
+        Task {
+            if let hosted = embedding?.recentSessions {
+                recentSessions = hosted()
+            } else {
+                recentSessions = await Task.detached(priority: .userInitiated) { RecentSessionsStore.load() }.value
+            }
+            guard activeSource == nil, let f = folder else { return }
+            if let s = await Self.openSessionOffMain(f) {
+                activateSession(s)
+            } else {
+                selectSource(.folder(f.standardizedFileURL))
             }
         }
     }
@@ -628,6 +727,7 @@ public final class BrowserModel {
     }
 
     public func activateSession(_ s: Session) {
+        if embedding?.interceptSession?(s) == true { return }
         session = s
         let root = s.root
         BrowserModel.persistQueue.async { RecentSessionsStore.record(root) }
@@ -641,6 +741,7 @@ public final class BrowserModel {
         } else {
             selectSource(target)
         }
+        embedding?.onSessionActivated?(s)
     }
 
     public func syncCaptureOneAlbums() {
@@ -746,14 +847,17 @@ public final class BrowserModel {
         activeSource = source
         activeCollectionStale = false
         scanning = true
+        resetSeries()
+        seriesPending = true
         batch {
             photos = []
             ratingsByURL = [:]
             importedURLs = []
         }
         selection.reset()
+        embedding?.onLoadSource?(source)
 
-        let recurse = filter.includeSubfolders
+        let recurse = filter.includeSubfolders || (source.folderURL.map { embedding?.recursiveFolder?($0) == true } ?? false)
         let activeSess = session
         let variants = variantSnapshot()
         let title = L("Lade Aufnahmen")
@@ -764,9 +868,10 @@ public final class BrowserModel {
         case .folder(let url):
             folder = url
             status = L("Öffne \(url.lastPathComponent) …")
+            let hostRatings = embedding?.cardRatings?(url)
             loadTask = Task.detached(priority: .userInitiated) {
                 // Karten-Bewertungen & Listing laufen im Hintergrund (NAS/SMB-tauglich).
-                let onCard = CardRatings.forCard(containing: url)
+                let onCard = hostRatings ?? CardRatings.forCard(containing: url)
                 // Phase 1: Sofortiges Listing ohne Dateien zu öffnen (nur dieser Ordner;
                 // rekursiv nur wenn Option aktiv oder Speicherkarte mit DCIM).
                 var stubs = Library.fastStubs(in: url, recursive: recurse)
@@ -914,6 +1019,7 @@ public final class BrowserModel {
     ) async {
         guard !stubs.isEmpty else {
             await MainActor.run { if let activityID { self.finishLoadActivity(activityID) } }
+            await self.finishSeriesLoading(source)
             return
         }
         let log = ImportLog()
@@ -1002,6 +1108,7 @@ public final class BrowserModel {
         }
 
         await MainActor.run { if let activityID, self.activeSource == source { self.finishLoadActivity(activityID) } }
+        await finishSeriesLoading(source)
 
         // Nicht lesbare Dateien: nur die wirklich fehlenden (offline/gelöscht) aus der Ansicht nehmen.
         guard pruneMissing, !failed.isEmpty, !Task.isCancelled else { return }
@@ -1021,6 +1128,18 @@ public final class BrowserModel {
         }
     }
 
+    /// Alle Aufnahmedaten sind gelesen (auch Dateien ohne Maße): jetzt gruppieren.
+    private func finishSeriesLoading(_ source: LibrarySource) {
+        guard activeSource == source, !Task.isCancelled else { return }
+        defer { embedding?.onLoaded?(source) }
+        guard seriesPending else { return }
+        seriesPending = false
+        guard groupsBySeries || isEmbedded else { return }
+        let previous = selection.order
+        recomputeVisible()
+        selection.reconcile(previousOrder: previous)
+    }
+
     func applyLoaded(scanned: [PhotoInfo], ratings: [URL: Rating], imported: Set<URL>) {
         batch {
             self.photos = scanned
@@ -1033,6 +1152,7 @@ public final class BrowserModel {
             selection.select(only: first.url)
         }
         self.status = L("\(scanned.count) Aufnahmen geladen")
+        if let activeSource { embedding?.onApplied?(activeSource) }
         requestGridFocus()
         recalculateTotalSize(for: scanned)
     }
@@ -1113,7 +1233,7 @@ public final class BrowserModel {
     /// Setzt den Sammlungsstand und speichert ihn (im Hintergrund).
     public func saveCollections(_ store: VirtualCollectionStore) {
         collectionStore = store
-        collectionMembership = store.membershipIndex
+        collectionMembership = Self.membership(store, embedded: isEmbedded)
         persistCollections(store)
         if let r = review, !store.groupNames.contains(r.group) { endReview() }
         pruneDeletedCollectionSources()
@@ -1122,7 +1242,7 @@ public final class BrowserModel {
     }
 
     /// Schließt bzw. leert Tabs, deren Sammlung gelöscht wurde (z. B. nach „Projekt-Gruppe löschen“).
-    private func pruneDeletedCollectionSources() {
+    func pruneDeletedCollectionSources() {
         let isDeleted: (LibrarySource?) -> Bool = { src in
             if case .collection(let id) = src { return self.collectionStore.collection(id: id) == nil }
             return false
@@ -1206,7 +1326,7 @@ public final class BrowserModel {
         let targets = selection.targets
         guard !targets.isEmpty else { return }
         guard let targetID = collectionStore.targetCollectionID,
-              let col = collectionStore.collection(id: targetID) else {
+              let col = selectableCollections.first(where: { $0.id == targetID }) else {
             requestNewCollection(for: targets)
             return
         }
@@ -1235,6 +1355,16 @@ public final class BrowserModel {
 
     // MARK: - Hilfen
 
+    /// Lesezeichen der Rasterzellen; eingebettet zählen die Stufen der Projekte nicht.
+    static func membership(_ store: VirtualCollectionStore, embedded: Bool) -> [String: [String]] {
+        guard embedded else { return store.membershipIndex }
+        var index: [String: [String]] = [:]
+        for c in store.collections where c.tier == nil {
+            for p in c.items { index[p, default: []].append(c.name) }
+        }
+        return index
+    }
+
     nonisolated static func fotos(_ n: Int) -> String { n == 1 ? L("1 Foto") : L("\(n) Fotos") }
 
     public func colorEmoji(for label: String?) -> String {
@@ -1261,6 +1391,8 @@ public final class BrowserModel {
 
     /// Entwicklungseinstellungen eines Fotos ändern und speichern.
     public func setDevelop(_ settings: QuickDevelopSettings, for urls: [URL]) {
+        // Eingebettet gibt es keine Schnell-Entwicklung; die Datei gehört allein Photo_sort.
+        guard !isEmbedded else { return }
         var store = developStore
         for u in urls { store.set(settings, for: u) }
         developStore = store

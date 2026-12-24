@@ -5,7 +5,6 @@ import SwiftUI
 /// Filterleiste, Statusleiste und Toasts. Sheets, Alerts und Tastatur hängen in `PhotoSortBrowserView`.
 struct RootView: View {
     @Environment(BrowserModel.self) private var browser
-    @State private var storageAlert: String?
 
     var body: some View {
         @Bindable var browser = browser
@@ -44,26 +43,11 @@ struct RootView: View {
         .onChange(of: browser.activeSource) { _, _ in browser.endReview() }
         .navigationTitle(browser.activeSourceTitle ?? "Photo_sort")
         .toolbar(id: "main") { ShellToolbar(browser: browser) }
-        .task { showStorageProblems() }
+        .modifier(StorageProblemsAlert())
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             let found = LandscapePostLauncher.locateApp() != nil
             if browser.hasLandscapePost != found { browser.hasLandscapePost = found }
         }
-        .onReceive(NotificationCenter.default.publisher(for: StorageProblems.didChange).receive(on: DispatchQueue.main)) { _ in
-            showStorageProblems()
-        }
-        .alert("Hinweis zu Ihren Daten", isPresented: Binding(get: { storageAlert != nil }, set: { if !$0 { storageAlert = nil } })) {
-            Button("OK") {}
-        } message: {
-            Text(storageAlert ?? "")
-        }
-    }
-
-    private func showStorageProblems() {
-        let problems = StorageProblems.drain()
-        for p in problems where !p.important { browser.fail(p.message) }
-        let important = problems.filter(\.important).map(\.message)
-        if !important.isEmpty { storageAlert = ([storageAlert].compactMap { $0 } + important).joined(separator: "\n\n") }
     }
 
     /// „Fotobuch & Kalender“ hat rechts seine eigene Spalte (`ProjectSidePanel`); eine zweite daneben verwirrt nur.

@@ -31,7 +31,7 @@ public final class OfflineService {
 
     /// Beim Start der App: Vorschauen abgleichen und auf An- und Abstecken von Laufwerken achten.
     public func start() {
-        guard !isActive else { return }
+        guard !isActive, !browser.isEmbedded else { return }
         isActive = true
         let center = NSWorkspace.shared.notificationCenter
         for name in [NSWorkspace.didMountNotification, NSWorkspace.didUnmountNotification] {

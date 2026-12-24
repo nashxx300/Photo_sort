@@ -110,7 +110,7 @@ struct ShellToolbar: CustomizableToolbarContent {
         }
     }
 
-    private static func tip(for mode: BrowserViewMode) -> String {
+    static func tip(for mode: BrowserViewMode) -> String {
         switch mode {
         case .grid: Tip.Compare.viewGrid
         case .loupe: Tip.Compare.viewLoupe

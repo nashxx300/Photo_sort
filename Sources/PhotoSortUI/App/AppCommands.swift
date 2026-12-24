@@ -39,9 +39,11 @@ public struct AppCommands: Commands {
                 .keyboardShortcut("o", modifiers: .command)
                 .disabled(browser == nil)
 
-            Button("Importieren …") { browser?.switchWorkspace(.import) }
-                .keyboardShortcut("i", modifiers: [.command, .shift])
-                .disabled(browser == nil)
+            if browser?.isEmbedded != true {
+                Button("Importieren …") { browser?.switchWorkspace(.import) }
+                    .keyboardShortcut("i", modifiers: [.command, .shift])
+                    .disabled(browser == nil)
+            }
 
             Button("Exportieren …") { browser?.requestExport() }
                 .keyboardShortcut("e", modifiers: [.command, .shift])
@@ -55,7 +57,7 @@ public struct AppCommands: Commands {
                 browser?.editSelection(with: $0)
             }
 
-            OfflineProjectsMenu(browser: browser)
+            if browser?.isEmbedded != true { OfflineProjectsMenu(browser: browser) }
 
             Divider()
 
@@ -113,11 +115,13 @@ public struct AppCommands: Commands {
             }
             .disabled(browser == nil)
 
-            Divider()
+            if browser?.isEmbedded != true {
+                Divider()
 
-            ForEach(Workspace.allCases) { workspace in
-                Button("Arbeitsbereich \(workspace.title)") { browser?.switchWorkspace(workspace) }
-                    .disabled(browser == nil || browser?.workspace == workspace)
+                ForEach(Workspace.allCases) { workspace in
+                    Button("Arbeitsbereich \(workspace.title)") { browser?.switchWorkspace(workspace) }
+                        .disabled(browser == nil || browser?.workspace == workspace)
+                }
             }
         }
     }

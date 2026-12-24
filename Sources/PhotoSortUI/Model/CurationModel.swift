@@ -24,6 +24,7 @@ public final class CurationModel {
     }
 
     public func exportPhotobook(title: String, urls: [URL]) {
+        guard !browser.isEmbedded else { return }
         photobookExportPayload = ExportPayload(title: title, urls: urls)
     }
 

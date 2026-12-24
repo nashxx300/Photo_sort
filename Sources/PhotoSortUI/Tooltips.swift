@@ -11,6 +11,8 @@ enum Tip {
         static let info = L("Bildinformationen und Pfad anzeigen")
         static let folderInNewTab = L("Diesen Ordner in einem eigenen Tab öffnen")
         static let density = L("Info-Dichte der Miniaturen: nur Bild, Standard oder ausführlich")
+        static let seriesKind = L("Art dieser Serie ändern")
+        static let seriesHeader = L("Klicken wählt alle Aufnahmen dieses Abschnitts")
     }
 
     enum Inspector {
@@ -40,6 +42,7 @@ enum Tip {
         static let newCollection = L("Neue, leere Sammlung anlegen")
         static let deleteCollection = L("Ausgewählte Sammlung löschen; die Originaldateien bleiben erhalten")
         static let noCollectionSelected = L("Zuerst eine Sammlung oder Stufe auswählen")
+        static let noFreeCollectionSelected = L("Zuerst eine Sammlung auswählen")
         static let calendarGroup = L("Jahreskalender mit seinen vier Stufen; Rechtsklick für Bearbeiten und Ausgabe")
         static let projectGroup = L("Fotobuch-Projekt mit seinen vier Stufen; Rechtsklick für Bearbeiten und Export")
         static func tierRow(tier: CurationTier, count: Int) -> String {
@@ -79,8 +82,13 @@ enum Tip {
         static let wizard = L("Vorauswahl- und Fotobuch-Assistent: legt die 4 Stufen-Sammlungen automatisch an")
         static let autoAdvance = L("Nach einer Bewertung (1–5) automatisch zum nächsten Foto weiter")
         static let sortOrder = L("Sortierung: Aufnahmezeit, Dateiname oder nach Ordner gruppiert")
+        static let groupBySeries = L("Belichtungs-, Fokus- und andere Serien erkennen und als Abschnitte zeigen")
+        static let sortOrderBySeries = L("Nach Serien gruppiert gilt die Reihenfolge der Aufnahmezeit")
+        static let searchName = L("Nur Fotos zeigen, deren Dateiname den Text enthält")
+        static let inspectorEmbedded = L("Inspektor mit Info und Bewertung ein- oder ausblenden")
         static let subfolders = L("Unterordner mit einlesen (bei großen Archiven langsamer)")
-        static func labelFilter(_ name: String) -> String { L("Nur Fotos mit Etikett „\(Rating.title(ofLabel: name))“ zeigen; erneuter Klick hebt den Filter auf") }
+        static func labelFilter(_ name: String) -> String { L("Nur Fotos mit Etikett „\(Rating.title(ofLabel: name))“ zeigen; erneuter Klick hebt den Filter auf, ⌘-Klick nimmt weitere Etiketten dazu") }
+        static var unlabeledFilter: String { L("Fotos ohne Etikett zeigen; ⌘-Klick nimmt sie zu den gewählten Etiketten dazu") }
         static let resetFilter = L("Alle Filter zurücksetzen: Sterne, Etikett, Dateityp, Suche und Zeitraum")
         static let timeline = L("Zeitleiste auf- oder zuklappen: die Fotos nach Tagen oder, bei längeren Zeiträumen, nach Monaten")
         static let timelineField = L("Klicken zeigt nur diese Fotos, erneut klicken wieder alle")
@@ -316,8 +324,8 @@ extension View {
     /// Tooltip mit dem aktuell belegten Kürzel, z. B. „In Stufe Must Have verschieben (⌥1)“.
     /// `settings` ist der `@State shortcutSettings` der jeweiligen Ansicht, damit Änderungen sofort greifen.
     func help(_ text: String, action: RatingAction, settings: ShortcutSettings) -> some View {
-        let sc = settings.shortcut(for: action)
-        return self.help(sc.isAssigned ? "\(text) (\(sc.displayString))" : text)
+        let key = settings.hint(action)
+        return self.help(key.isEmpty ? text : "\(text) (\(key))")
     }
 }
 

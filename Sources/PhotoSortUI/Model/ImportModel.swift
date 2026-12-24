@@ -609,7 +609,7 @@ public final class ImportModel {
         let complete = !stopped && failed == 0 && warnings.isEmpty
         let result = PhotoSortImportResult(
             plan: plan, options: o, folder: folder, copied: done, stopped: stopped,
-            deleteAfterImport: settings.deleteAfterImport && warnings.isEmpty, ejectCard: settings.eject && complete, source: source
+            deleteAfterImport: settings.deleteAfterImport && complete, ejectCard: settings.eject && complete, source: source
         )
         if failed > 0 { error = L("\(failed) von \(plan.toCopy) Aufnahmen wurden nicht kopiert. Karte noch nicht löschen.") }
         else if !warnings.isEmpty {
@@ -652,6 +652,8 @@ public struct PhotoSortImportResult: Sendable {
     public let folder: String
     public let copied: [URL]
     public let stopped: Bool
+    /// Nur true, wenn alles kopiert ist (nicht abgebrochen, nichts fehlt, keine Hinweise). Der Import prüft von
+    /// der Kopie nur die Größe: Die aufrufende App muss vor dem Löschen den Inhalt vergleichen.
     public let deleteAfterImport: Bool
     public let ejectCard: Bool
     public let source: URL?

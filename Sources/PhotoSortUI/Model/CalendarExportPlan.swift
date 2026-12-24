@@ -79,6 +79,7 @@ extension BrowserModel {
 
     /// Öffnet „Kalender ausgeben“ für das gezeigte Kalenderprojekt.
     func exportShownCalendar() {
+        guard !isEmbedded else { return }
         if workspace == .photobook, photobook.isCalendar {
             if let reason = photobook.calendarExportDisabledReason { announce(reason); return }
             if let g = photobook.selectedGroup { exportCalendar(g) }
@@ -89,6 +90,7 @@ extension BrowserModel {
 
     /// Öffnet „Kalender ausgeben“ für ein gespeichertes Projekt ohne offenen Vorschlag.
     func exportCalendar(_ group: String) {
+        guard !isEmbedded else { return }
         if photobook.selectedGroup == group, let reason = photobook.calendarExportDisabledReason { announce(reason); return }
         let must = collectionStore.collections(inGroup: group).first { $0.tier == .mustHave }?.urls ?? []
         guard offline.requireVolumes(for: must, L("Ausgeben braucht die Originale.")) else { return }

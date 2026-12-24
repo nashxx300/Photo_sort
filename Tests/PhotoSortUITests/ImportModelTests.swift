@@ -194,11 +194,11 @@ final class ImportModelTests: XCTestCase {
         while !condition(), Date() < end { try? await Task.sleep(nanoseconds: 10_000_000) }
     }
 
-    /// Karte nur auswerfen, wenn wirklich alles kopiert ist; nichts löschen, wenn Metadaten fehlen.
+    /// Karte nur auswerfen, wenn wirklich alles kopiert ist; nichts löschen, wenn Dateien oder Metadaten fehlen.
     func testIncompleteImportKeepsCardInserted() async {
         for (runner, eject, delete) in [
             ({ p, _, _, _ in p.items.map(\.target) }, true, true),
-            ({ p, _, _, _ in p.items.dropLast().map(\.target) }, false, true),
+            ({ p, _, _, _ in p.items.dropLast().map(\.target) }, false, false),
             ({ p, _, _, warn in warn("XMP"); return p.items.map(\.target) }, false, false),
         ] as [(ImportModel.Runner, Bool, Bool)] {
             let m = makeModel(runner: runner)
@@ -249,6 +249,8 @@ final class ImportModelTests: XCTestCase {
         let activity = ActivityCenter(), toasts = ToastCenter()
         m.activity = activity; m.toasts = toasts
         m.settings.primary = dir.path
+        m.settings.eject = true
+        m.settings.deleteAfterImport = true
         var result: PhotoSortImportResult?
         m.onFinished = { result = $0 }
         await ready(m)
@@ -261,6 +263,9 @@ final class ImportModelTests: XCTestCase {
         XCTAssertFalse(m.running)
         XCTAssertTrue(activity.tasks.isEmpty)
         XCTAssertEqual(result?.stopped, true)
+        // Abgebrochen: weder auswerfen noch löschen.
+        XCTAssertEqual(result?.ejectCard, false)
+        XCTAssertEqual(result?.deleteAfterImport, false)
         XCTAssertEqual(result?.copied.count, 1)
         XCTAssertEqual(toasts.toasts.last?.message, "Import abgebrochen: 1 von 3 kopiert")
     }

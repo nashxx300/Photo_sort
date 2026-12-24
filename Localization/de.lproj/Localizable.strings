@@ -37,6 +37,7 @@
 "%@ konnte nicht geöffnet werden: %@" = "%@ konnte nicht geöffnet werden: %@";
 "%@ kopieren" = "%@ kopieren";
 "%@ leer: %@" = "%@ leer: %@";
+"%@ lässt sich nicht sperren und wird deshalb nicht überschrieben" = "%@ lässt sich nicht sperren und wird deshalb nicht überschrieben";
 "%@ mit mehr als %lld Fotos: %@" = "%@ mit mehr als %lld Fotos: %@";
 "%@ mit weniger als %lld Fotos: %@" = "%@ mit weniger als %lld Fotos: %@";
 "%@ nach „%@“ verschieben" = "%@ nach „%@“ verschieben";
@@ -51,6 +52,7 @@
 "%@ von %@ Fotos %@" = "%@ von %@ Fotos %@";
 "%@ von %@ auf dem Mac · %@" = "%@ von %@ auf dem Mac · %@";
 "%@ wieder aufnehmen" = "%@ wieder aufnehmen";
+"%@ wird gerade von anderer Stelle gespeichert und wird deshalb nicht überschrieben" = "%@ wird gerade von anderer Stelle gespeichert und wird deshalb nicht überschrieben";
 "%@ zu „%@“ hinzufügen" = "%@ zu „%@“ hinzufügen";
 "%@ zu „%@“ hinzugefügt" = "%@ zu „%@“ hinzugefügt";
 "%@ zurücksetzen" = "%@ zurücksetzen";
@@ -331,6 +333,7 @@
 "Arbeitsbereich Import" = "Arbeitsbereich Import";
 "Arbeitsbereich Sichten" = "Arbeitsbereich Sichten";
 "Arbeitsbereich wechseln: Import, Sichten oder Fotobuch & Kalender" = "Arbeitsbereich wechseln: Import, Sichten oder Fotobuch & Kalender";
+"Art dieser Serie ändern" = "Art dieser Serie ändern";
 "Assistent" = "Assistent";
 "Auch Fotos in Unterordnern der gewählten Ordner berücksichtigen" = "Auch Fotos in Unterordnern der gewählten Ordner berücksichtigen";
 "Auch Fotos mit grünem Etikett aufnehmen, die noch nicht ausgegeben sind" = "Auch Fotos mit grünem Etikett aufnehmen, die noch nicht ausgegeben sind";
@@ -444,6 +447,7 @@
 "Belichtung in Blendenstufen · Doppelklick setzt zurück" = "Belichtung in Blendenstufen · Doppelklick setzt zurück";
 "Belichtung, Farbe und Beschnitt aus Photo_sort in die JPEGs übernehmen" = "Belichtung, Farbe und Beschnitt aus Photo_sort in die JPEGs übernehmen";
 "Belichtung, Kontrast und Farbe automatisch verbessern; die Regler wirken zusätzlich" = "Belichtung, Kontrast und Farbe automatisch verbessern; die Regler wirken zusätzlich";
+"Belichtungs-, Fokus- und andere Serien erkennen und als Abschnitte zeigen" = "Belichtungs-, Fokus- und andere Serien erkennen und als Abschnitte zeigen";
 "Belichtungsreihe" = "Belichtungsreihe";
 "Beliebige Ordner (z. B. Handyfotos) im Finder-Dialog als Quelle wählen; Ordner lassen sich auch hierher ziehen" = "Beliebige Ordner (z. B. Handyfotos) im Finder-Dialog als Quelle wählen; Ordner lassen sich auch hierher ziehen";
 "Beliebigen Ordner oder eine Speicherkarte zum Sichten öffnen" = "Beliebigen Ordner oder eine Speicherkarte zum Sichten öffnen";
@@ -533,6 +537,7 @@
 "Die Fotos sind nicht erreichbar. Ist das Laufwerk angeschlossen?" = "Die Fotos sind nicht erreichbar. Ist das Laufwerk angeschlossen?";
 "Die Fotos werden noch angesehen." = "Die Fotos werden noch angesehen.";
 "Die Fotos werden noch angesehen. Der Vorschlag erscheint dann von selbst." = "Die Fotos werden noch angesehen. Der Vorschlag erscheint dann von selbst.";
+"Die Karte bleibt beim Sichten unverändert" = "Die Karte bleibt beim Sichten unverändert";
 "Die Karte ist schreibgeschützt. Importieren ist möglich; die Originale bleiben unverändert." = "Die Karte ist schreibgeschützt. Importieren ist möglich; die Originale bleiben unverändert.";
 "Die Laufwerke %@ sind nicht angeschlossen" = "Die Laufwerke %@ sind nicht angeschlossen";
 "Die Originaldateien bleiben unverändert." = "Die Originaldateien bleiben unverändert.";
@@ -557,6 +562,7 @@
 "Diese Fotos nacheinander vorlegen, auch mit „Unsicher“ bzw. „Bleibt hier“" = "Diese Fotos nacheinander vorlegen, auch mit „Unsicher“ bzw. „Bleibt hier“";
 "Diese Fotos sind ähnlich. Welche kommen %@?" = "Diese Fotos sind ähnlich. Welche kommen %@?";
 "Diese Quelle enthält keine Fotos oder Videos, die Photo_sort kennt." = "Diese Quelle enthält keine Fotos oder Videos, die Photo_sort kennt.";
+"Diese Quelle enthält keine unterstützten Fotos oder Videos." = "Diese Quelle enthält keine unterstützten Fotos oder Videos.";
 "Diese Regeln sorgen dafür, dass nicht zehn fast gleiche Fotos im Buch landen und kein Urlaubstag fehlt." = "Diese Regeln sorgen dafür, dass nicht zehn fast gleiche Fotos im Buch landen und kein Urlaubstag fehlt.";
 "Diese Stufe ist leer – Fotos hierher ziehen%@" = "Diese Stufe ist leer – Fotos hierher ziehen%@";
 "Diese Taste ist mehrfach belegt" = "Diese Taste ist mehrfach belegt";
@@ -577,6 +583,7 @@
 "Doch nicht %@" = "Doch nicht %@";
 "Doppelklick Raster · %@ 100 %% · ←→ blättern" = "Doppelklick Raster · %@ 100 %% · ←→ blättern";
 "Doppelklick setzt zurück" = "Doppelklick setzt zurück";
+"Doppelklick und %@ 100 %% · ←→ blättern" = "Doppelklick und %@ 100 %% · ←→ blättern";
 "Doppelklick öffnet die Fotos" = "Doppelklick öffnet die Fotos";
 "Doppelt" = "Doppelt";
 "Druck" = "Druck";
@@ -613,6 +620,7 @@
 "Einsetzen" = "Einsetzen";
 "Einstellungen dieses Fotos merken" = "Einstellungen dieses Fotos merken";
 "Einzelbild" = "Einzelbild";
+"Einzelbilder" = "Einzelbilder";
 "Einzeln ansehen" = "Einzeln ansehen";
 "Entfernen" = "Entfernen";
 "Enthaltene Ordner (%lld)" = "Enthaltene Ordner (%lld)";
@@ -749,6 +757,7 @@
 "Fotos ohne Aufnahmedatum behalten" = "Fotos ohne Aufnahmedatum behalten";
 "Fotos ohne Aufnahmedatum gehören zu keinem Monat, lassen sich aber auf jedes Feld ziehen" = "Fotos ohne Aufnahmedatum gehören zu keinem Monat, lassen sich aber auf jedes Feld ziehen";
 "Fotos ohne EXIF-Datum behalten" = "Fotos ohne EXIF-Datum behalten";
+"Fotos ohne Etikett zeigen; ⌘-Klick nimmt sie zu den gewählten Etiketten dazu" = "Fotos ohne Etikett zeigen; ⌘-Klick nimmt sie zu den gewählten Etiketten dazu";
 "Fotos suchen" = "Fotos suchen";
 "Fotos werden analysiert" = "Fotos werden analysiert";
 "Fotos werden angesehen: %@" = "Fotos werden angesehen: %@";
@@ -872,7 +881,7 @@
 "In %lld Tabs aufteilen" = "In %lld Tabs aufteilen";
 "In %lld einzelne Ordner-Tabs aufgeteilt" = "In %lld einzelne Ordner-Tabs aufgeteilt";
 "In %lld einzelne Tabs aufteilen" = "In %lld einzelne Tabs aufteilen";
-"In Auswahlordner verschieben%@%@" = "In Auswahlordner verschieben%@%@";
+"In Auswahlordner verschieben" = "In Auswahlordner verschieben";
 "In Favorit verschieben%@" = "In Favorit verschieben%@";
 "In Landscape Post öffnen" = "In Landscape Post öffnen";
 "In Landscape Post öffnen%@" = "In Landscape Post öffnen%@";
@@ -911,6 +920,7 @@
 "Inspektor" = "Inspektor";
 "Inspektor ein-/ausblenden" = "Inspektor ein-/ausblenden";
 "Inspektor ein/aus" = "Inspektor ein/aus";
+"Inspektor mit Info und Bewertung ein- oder ausblenden" = "Inspektor mit Info und Bewertung ein- oder ausblenden";
 "Inspektor mit Info, Bewertung und Schnell-Entwicklung ein- oder ausblenden" = "Inspektor mit Info, Bewertung und Schnell-Entwicklung ein- oder ausblenden";
 "Intelligentes Album" = "Intelligentes Album";
 "Intelligentes Album „%@“" = "Intelligentes Album „%@“";
@@ -919,6 +929,7 @@
 "Intelligentes Album: Picks (4+ Sterne)" = "Intelligentes Album: Picks (4+ Sterne)";
 "Ist das Laufwerk mit den Fotos angeschlossen?" = "Ist das Laufwerk mit den Fotos angeschlossen?";
 "JPEG konnte nicht geschrieben werden" = "JPEG konnte nicht geschrieben werden";
+"JPEG · RAW wird entwickelt …" = "JPEG · RAW wird entwickelt …";
 "JPEG-Qualität" = "JPEG-Qualität";
 "JPEGs in den Zielordner exportieren; Originale bleiben unverändert" = "JPEGs in den Zielordner exportieren; Originale bleiben unverändert";
 "Jahr" = "Jahr";
@@ -999,6 +1010,7 @@
 "Klick zeigt nur Fotos aus diesem Monat, erneuter Klick alle; ein hierher gezogenes Foto kommt zu diesem Monat dazu" = "Klick zeigt nur Fotos aus diesem Monat, erneuter Klick alle; ein hierher gezogenes Foto kommt zu diesem Monat dazu";
 "Klicke auf ein Tastenfeld und drücke die gewünschte Taste. Mit Esc abbrechen, mit ⌫ Belegung löschen." = "Klicke auf ein Tastenfeld und drücke die gewünschte Taste. Mit Esc abbrechen, mit ⌫ Belegung löschen.";
 "Klicken und neue Taste drücken; Esc bricht ab, Rücktaste entfernt die Belegung" = "Klicken und neue Taste drücken; Esc bricht ab, Rücktaste entfernt die Belegung";
+"Klicken wählt alle Aufnahmen dieses Abschnitts" = "Klicken wählt alle Aufnahmen dieses Abschnitts";
 "Klicken zeigt nur diese Fotos, erneut klicken wieder alle" = "Klicken zeigt nur diese Fotos, erneut klicken wieder alle";
 "Klicken, um die %lld bereits importierten Aufnahmen aus der Auswahl zu entfernen" = "Klicken, um die %lld bereits importierten Aufnahmen aus der Auswahl zu entfernen";
 "Klicken, um einen Wert einzugeben" = "Klicken, um einen Wert einzugeben";
@@ -1091,9 +1103,12 @@
 "Nach Dateityp filtern" = "Nach Dateityp filtern";
 "Nach Import- und Auswahlstatus filtern" = "Nach Import- und Auswahlstatus filtern";
 "Nach Ordner" = "Nach Ordner";
+"Nach Serien gruppieren" = "Nach Serien gruppieren";
+"Nach Serien gruppiert gilt die Reihenfolge der Aufnahmezeit" = "Nach Serien gruppiert gilt die Reihenfolge der Aufnahmezeit";
 "Nach Stern- oder Farbbewertung automatisch zum nächsten Bild springen" = "Nach Stern- oder Farbbewertung automatisch zum nächsten Bild springen";
 "Nach einer Bewertung (1–5) automatisch zum nächsten Foto weiter" = "Nach einer Bewertung (1–5) automatisch zum nächsten Foto weiter";
 "Nach erfolgreichem Kopieren werden die Originale auf der Karte gelöscht. Nicht rückgängig zu machen." = "Nach erfolgreichem Kopieren werden die Originale auf der Karte gelöscht. Nicht rückgängig zu machen.";
+"Nach „%@“ verschieben" = "Nach „%@“ verschieben";
 "Nach „Selects“ verschieben" = "Nach „Selects“ verschieben";
 "Nachzügler in die Session ihres Tages: %@" = "Nachzügler in die Session ihres Tages: %@";
 "Name" = "Name";
@@ -1174,12 +1189,14 @@
 "Nur Aufnahmen bestimmter Kameras anzeigen" = "Nur Aufnahmen bestimmter Kameras anzeigen";
 "Nur Aufnahmen mit diesen Sternen aus dem Sichten importieren" = "Nur Aufnahmen mit diesen Sternen aus dem Sichten importieren";
 "Nur Bild" = "Nur Bild";
+"Nur Fotos (ohne Videos)" = "Nur Fotos (ohne Videos)";
 "Nur Fotos aus diesem Aufnahmejahr verwenden; „Alle Jahre“ nimmt auch ältere" = "Nur Fotos aus diesem Aufnahmejahr verwenden; „Alle Jahre“ nimmt auch ältere";
 "Nur Fotos aus diesem Monat zeigen" = "Nur Fotos aus diesem Monat zeigen";
 "Nur Fotos aus diesem Zeitraum" = "Nur Fotos aus diesem Zeitraum";
 "Nur Fotos auswählen; Videos landen in keiner Stufe" = "Nur Fotos auswählen; Videos landen in keiner Stufe";
-"Nur Fotos mit Etikett „%@“ zeigen; erneuter Klick hebt den Filter auf" = "Nur Fotos mit Etikett „%@“ zeigen; erneuter Klick hebt den Filter auf";
+"Nur Fotos mit Etikett „%@“ zeigen; erneuter Klick hebt den Filter auf, ⌘-Klick nimmt weitere Etiketten dazu" = "Nur Fotos mit Etikett „%@“ zeigen; erneuter Klick hebt den Filter auf, ⌘-Klick nimmt weitere Etiketten dazu";
 "Nur Fotos verwenden, deren EXIF-Aufnahmedatum im Zeitraum liegt" = "Nur Fotos verwenden, deren EXIF-Aufnahmedatum im Zeitraum liegt";
+"Nur Fotos zeigen, deren Dateiname den Text enthält" = "Nur Fotos zeigen, deren Dateiname den Text enthält";
 "Nur JPEG/TIFF/HEIF" = "Nur JPEG/TIFF/HEIF";
 "Nur Ordner-Tabs lassen sich zusammenführen" = "Nur Ordner-Tabs lassen sich zusammenführen";
 "Nur RAW" = "Nur RAW";
@@ -1219,6 +1236,7 @@
 "Ohne Bewertung" = "Ohne Bewertung";
 "Ohne Bewertung (0)" = "Ohne Bewertung (0)";
 "Ohne Datum" = "Ohne Datum";
+"Ohne Etikett" = "Ohne Etikett";
 "Ohne Session arbeiten" = "Ohne Session arbeiten";
 "Ohne Sterne" = "Ohne Sterne";
 "Ohne Vorgabe richtet sich die Mischung danach, was Sie fotografiert haben. Mit einem Regler legen Sie den Anteil eines Themas selbst fest." = "Ohne Vorgabe richtet sich die Mischung danach, was Sie fotografiert haben. Mit einem Regler legen Sie den Anteil eines Themas selbst fest.";
@@ -1376,7 +1394,9 @@
 "Sep" = "Sep";
 "September" = "September";
 "Serie / Stapel" = "Serie / Stapel";
+"Serie auswählen" = "Serie auswählen";
 "Serien (Belichtungs- und Fokusreihen, Serienbilder) und sehr ähnliche Aufnahmen werden zu einem Motiv zusammengefasst. In die Auswahl kommt je Motiv nur das beste Foto, damit das Fotobuch nicht mehrfach dasselbe zeigt." = "Serien (Belichtungs- und Fokusreihen, Serienbilder) und sehr ähnliche Aufnahmen werden zu einem Motiv zusammengefasst. In die Auswahl kommt je Motiv nur das beste Foto, damit das Fotobuch nicht mehrfach dasselbe zeigt.";
+"Serien prüfen" = "Serien prüfen";
 "Serien und fast gleiche Bilder als ein Motiv zählen" = "Serien und fast gleiche Bilder als ein Motiv zählen";
 "Session" = "Session";
 "Session (.lpsession, Capture One .cosessiondb oder Session-Ordner) wählen" = "Session (.lpsession, Capture One .cosessiondb oder Session-Ordner) wählen";
@@ -1662,6 +1682,7 @@
 "Zuerst ein Foto auswählen, dann mit %@ bearbeiten" = "Zuerst ein Foto auswählen, dann mit %@ bearbeiten";
 "Zuerst ein Schlüsselwort eingeben" = "Zuerst ein Schlüsselwort eingeben";
 "Zuerst eine Quelle wählen" = "Zuerst eine Quelle wählen";
+"Zuerst eine Sammlung auswählen" = "Zuerst eine Sammlung auswählen";
 "Zuerst eine Sammlung oder Stufe auswählen" = "Zuerst eine Sammlung oder Stufe auswählen";
 "Zuerst einen Favoriten auswählen" = "Zuerst einen Favoriten auswählen";
 "Zuerst einen Namen eingeben" = "Zuerst einen Namen eingeben";

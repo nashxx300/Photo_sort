@@ -69,13 +69,22 @@ struct CompareItemImage: View {
     var loadsFullResolution = false
     /// Kantenlänge der Miniatur für Kacheln und Filmstreifen (gemeinsamer Cache mit dem Raster: 400/800/1400).
     var thumbnailPixels = 400
+    /// Entwickeltes RAW statt der Vorschau zeigen (`nil` = Vorschau).
+    var developer: (@Sendable (URL) async -> CGImage?)?
+    var onDeveloped: ((Bool) -> Void)?
     var onImageSize: ((CGSize) -> Void)?
 
     @State private var image: CGImage?
+    @State private var developed: (id: String, image: CGImage)?
+
+    private var shown: CGImage? {
+        if developer != nil, let developed, developed.id == item.id { return developed.image }
+        return image
+    }
 
     var body: some View {
         ZStack {
-            if let image {
+            if let image = shown {
                 Image(decorative: image, scale: 1).resizable().interpolation(.high).aspectRatio(contentMode: .fit)
             } else if item.url == nil {
                 LinearGradient(colors: item.placeholder.isEmpty ? [DK.Surface.sunken] : item.placeholder,
@@ -102,6 +111,13 @@ struct CompareItemImage: View {
             if let full = await ThumbnailCache.shared.loadFullResolution(url), !Task.isCancelled {
                 image = full; report(full)
             }
+        }
+        .task(id: developer == nil ? "" : item.id) {
+            onDeveloped?(developed?.id == item.id)
+            guard let developer, let url = item.url else { return }
+            guard let raw = await DevelopedImages.load(url, with: developer), !Task.isCancelled else { return }
+            developed = (item.id, raw)
+            onDeveloped?(true)
         }
         .accessibilityHidden(true)
     }

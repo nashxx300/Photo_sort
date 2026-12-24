@@ -155,6 +155,16 @@ Klicken Sie in der Seitenleiste auf eine Session oder einen Ordner, oder nutzen 
 - **← →** blättern zum vorherigen bzw. nächsten Bild.
 - Das **ⓘ** auf einer Miniatur zeigt Kamera, Objektiv, Belichtung und den vollständigen Pfad.
 
+### Serien zusammen zeigen {#serien}
+Der Knopf **Nach Serien gruppieren** (Stapel-Symbol) in der Filterleiste teilt das Raster in Abschnitte: Belichtungsreihen, Fokusreihen, Serien/Stapel, Sternenaufnahmen, Zeitraffer und Panoramen erhalten je einen eigenen, aufeinanderfolgende Einzelbilder stehen zusammen unter *Einzelbilder*. Er ist anfangs ausgeschaltet.
+
+- Die Abschnitte folgen der Aufnahmezeit; die Sortierung ist solange gesperrt.
+- Die **Kopfzeile** zeigt Art, Anzahl und Uhrzeit. Ein Klick darauf wählt alle Aufnahmen des Abschnitts. Stimmt die Art nicht, ändern Sie sie im Menü der Kopfzeile.
+- Ein kleines Symbol auf der Miniatur zeigt, welche Rolle die Aufnahme in der Serie hat (z. B. Basis, Fokusschritt, Belichtung).
+- Zuerst wird nach Aufnahmedaten gruppiert, dann prüft die App im Hintergrund die Bilder selbst und teilt bei einem Motivwechsel (Aufgabe *Serien prüfen* in der Statusleiste, abbrechbar). Auf Speicherkarten bleibt es bei den Aufnahmedaten.
+- Filter machen die Abschnitte nur kleiner; die Serien werden dabei nicht neu gebildet. Eine geänderte Art gilt, bis Sie eine andere Quelle öffnen.
+- Ziehen eines Auswahlrahmens ist im gruppierten Raster nicht möglich; nutzen Sie ⇧- und ⌘-Klick oder die Kopfzeile.
+
 ### Dichte der Miniaturen {#dichte}
 Die Taste **J** schaltet die Info-Dichte im Raster durch: *Nur Bild*, *Standard* (Sterne, Etikett, Stufe auf dem Bild) und *Ausführlich* (zusätzlich Uhrzeit und Belichtung unter dem Bild). *Nur Bild* ist ideal, um viele Fotos auf einmal zu überblicken.
 

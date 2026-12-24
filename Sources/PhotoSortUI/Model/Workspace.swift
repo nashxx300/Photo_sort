@@ -33,8 +33,8 @@ extension BrowserModel {
 
     /// „ (⌥↑)“ zum Anhängen an Menütexte; leer, wenn die Aktion keine Taste hat.
     func keyHint(_ action: ShortcutAction) -> String {
-        let s = shortcutSettings.shortcut(for: action)
-        return s.isAssigned ? " (\(s.displayString))" : ""
+        let s = shortcutSettings.hint(action)
+        return s.isEmpty ? "" : " (\(s))"
     }
 
     /// In der Seitenleiste etwas geöffnet: Es erscheint in „Sichten“, also dorthin wechseln. Projekt und Entwurf bleiben offen.
@@ -46,12 +46,14 @@ extension BrowserModel {
     /// Einstieg „Fotobuch-Assistent“ (Zauberstab, Werkzeugleiste, Leerzustand): Arbeitsbereich Fotobuch mit einem neuen
     /// Projekt, dessen Quellordner aus der aktuellen Ansicht vorgeschlagen werden.
     public func startPhotobookProject() {
+        guard !isEmbedded else { return }
         switchWorkspace(.photobook)
         photobook.startNewProject()
     }
 
     /// Wie `startPhotobookProject`, für einen Jahreskalender.
     public func startCalendarProject() {
+        guard !isEmbedded else { return }
         switchWorkspace(.photobook)
         photobook.startNewCalendar()
     }
@@ -59,6 +61,7 @@ extension BrowserModel {
     /// Einstieg „Projekt bearbeiten“ (Kontextmenü): Arbeitsbereich Fotobuch mit dem Projekt, seinen gespeicherten
     /// Ordnern und Einstellungen.
     public func editPhotobookProject(_ group: String) {
+        guard !isEmbedded else { return }
         switchWorkspace(.photobook)
         photobook.openProject(group)
     }
@@ -122,6 +125,7 @@ extension BrowserModel {
 
     /// ⌘E: Auswahl (sonst das fokussierte Foto) an Landscape Post übergeben.
     public func openSelectionInLandscapePost() {
+        guard !isEmbedded else { return }
         var urls = selection.targets
         if urls.isEmpty, let focus = selection.focus { urls = [focus] }
         guard !urls.isEmpty else {
@@ -149,6 +153,7 @@ extension BrowserModel {
 
     /// Eine Sammlung als Fotobuch ausgeben. Fehlt ein Laufwerk, entstünde ein unvollständiges Buch.
     func exportPhotobook(collection col: VirtualCollection) {
+        guard !isEmbedded else { return }
         guard offline.requireVolumes(for: col.urls, L("Ausgeben braucht die Originale.")) else { return }
         Task {
             let urls = await Task.detached(priority: .userInitiated) { col.existingURLs }.value

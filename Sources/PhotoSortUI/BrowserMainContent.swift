@@ -49,7 +49,8 @@ struct BrowserMainContent: View {
             } else if browser.photos.isEmpty {
                 DKEmptyState(
                     symbol: "photo.on.rectangle", title: L("Keine Fotos hier"),
-                    message: L("Diese Quelle enthält keine Fotos oder Videos, die Photo_sort kennt."),
+                    message: browser.isEmbedded ? L("Diese Quelle enthält keine unterstützten Fotos oder Videos.")
+                        : L("Diese Quelle enthält keine Fotos oder Videos, die Photo_sort kennt."),
                     action: (L("Anderen Ordner wählen …"), { browser.chooseFolder() })
                 )
             } else if browser.visiblePhotos.isEmpty && filter.isFiltered {
@@ -68,7 +69,11 @@ struct BrowserMainContent: View {
                     case .loupe:
                         if let focus = selection.focus,
                            let photo = browser.visiblePhotos.first(where: { $0.url == focus }) ?? browser.visiblePhotos.first {
-                            LoupeHost(photo: photo)
+                            if let replacement = browser.embedding?.loupeOverride?(photo) {
+                                replacement
+                            } else {
+                                LoupeHost(photo: photo)
+                            }
                         } else {
                             PhotoGridView()
                         }
@@ -142,20 +147,28 @@ struct BrowserEmptyState: View {
                     choice("sdcard", L("Speicherkarte ansehen"), L("Eine Karte ist eingelegt. Fotos ansehen und bewerten, importiert wird danach."),
                            help: Tip.Import.browseFirst) { browser.selectSource(.folder(card.standardizedFileURL)) }
                 }
-                choice("square.and.arrow.down", L("Fotos importieren"), L("Von Speicherkarte oder Ordner auf den Mac kopieren."),
-                       help: Tip.Browser.startImport) { browser.switchWorkspace(.import) }
+                if !browser.isEmbedded {
+                    choice("square.and.arrow.down", L("Fotos importieren"), L("Von Speicherkarte oder Ordner auf den Mac kopieren."),
+                           help: Tip.Browser.startImport) { browser.switchWorkspace(.import) }
+                }
                 choice("folder", L("Ordner ansehen"), L("Fotos, die schon auf dem Mac liegen, ansehen und bewerten."),
                        help: Tip.Browser.openFolder) { browser.chooseFolder() }
-                choice("book.closed", L("Fotobuch oder Jahreskalender"), L("Die besten Fotos aussuchen lassen und selbst nachbessern."),
-                       help: Tip.Browser.startProject) { browser.switchWorkspace(.photobook) }
+                if !browser.isEmbedded {
+                    choice("book.closed", L("Fotobuch oder Jahreskalender"), L("Die besten Fotos aussuchen lassen und selbst nachbessern."),
+                           help: Tip.Browser.startProject) { browser.switchWorkspace(.photobook) }
+                }
             }
             .frame(maxWidth: 460)
             VStack(spacing: DK.Space.s) {
-                Text("Eine Session ist der Ordner zu einem Event, z. B. einer Reise. Der Import legt sie an.")
-                    .font(DK.Font.meta).foregroundStyle(DK.Text.secondary).multilineTextAlignment(.center)
+                if !browser.isEmbedded {
+                    Text("Eine Session ist der Ordner zu einem Event, z. B. einer Reise. Der Import legt sie an.")
+                        .font(DK.Font.meta).foregroundStyle(DK.Text.secondary).multilineTextAlignment(.center)
+                }
                 HStack(spacing: DK.Space.l) {
                     Button("Session öffnen …") { browser.chooseSession() }.help(Tip.Sidebar.openSession)
-                    Button("Erste Schritte") { HelpCenter.open(.kurzanleitung) }.help(Tip.Browser.startHelp)
+                    if !browser.isEmbedded {
+                        Button("Erste Schritte") { HelpCenter.open(.kurzanleitung) }.help(Tip.Browser.startHelp)
+                    }
                 }
                 .buttonStyle(.link)
             }

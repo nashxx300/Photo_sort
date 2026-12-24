@@ -52,6 +52,10 @@ public struct ThumbGridConfig {
     public var infoContent: ((ThumbID) -> AnyView)?
     /// Klick auf das Stapel-Abzeichen einer Zelle (nur bei `stackCount > 1`).
     public var onToggleStack: ((ThumbID) -> Void)?
+    /// Meldet die Spaltenzahl (Pfeil auf/ab).
+    public var onColumns: ((Int) -> Void)?
+    /// Optional: zusätzliches Abzeichen oben links in der Zelle.
+    public var badge: ((ThumbID) -> AnyView?)?
     /// Optional: Gruppen mit Kopfzeile (Sortierung „nach Ordner“). Leer = ein Raster über `ids`.
     public var sections: [ThumbGridSection] = []
     public var sectionHeader: ((ThumbGridSection) -> AnyView)?
@@ -192,6 +196,7 @@ public struct ThumbGridLazy: View {
                                 config.sectionHeader?(section)
                                 cells(section.ids, height: h)
                             }
+                            .id(section.id)
                         }
                     }
                     .padding(inset)
@@ -206,7 +211,12 @@ public struct ThumbGridLazy: View {
                 // Beim Zurückkehren aus der Lupe wird das Raster neu aufgebaut. Ohne diesen Aufruf
                 // startet es oben, obwohl der Fokus unverändert ist.
                 guard config.scrollsToFocus, let f = config.focus else { return }
-                DispatchQueue.main.async { proxy.scrollTo(f, anchor: .center) }
+                // In Gruppen existiert die Zelle erst, wenn ihr Abschnitt aufgebaut ist.
+                let section = config.sections.first { $0.ids.contains(f) }?.id
+                DispatchQueue.main.async {
+                    if let section { proxy.scrollTo(section, anchor: .top) }
+                    DispatchQueue.main.async { proxy.scrollTo(f, anchor: .center) }
+                }
             }
         }
         .onGeometryChange(for: CGSize.self) { $0.size } action: { size in
@@ -218,6 +228,7 @@ public struct ThumbGridLazy: View {
             config.scroll?.scrollTo = { y in position.scrollTo(y: y) }
             update(viewport: config.scroll?.viewportHeight ?? 0)
         }
+        .onChange(of: columnCount, initial: true) { _, n in config.onColumns?(n) }
         .onChange(of: config.ids.count) { update(viewport: config.scroll?.viewportHeight ?? 0) }
         .onChange(of: config.cellWidth) { update(viewport: config.scroll?.viewportHeight ?? 0) }
     }
@@ -233,7 +244,7 @@ public struct ThumbGridLazy: View {
                     width: config.cellWidth,
                     onClick: config.onClick, onOpen: config.onOpen,
                     contextMenu: config.contextMenu, dragItem: config.dragItem, infoContent: config.infoContent,
-                    onToggleStack: config.onToggleStack)
+                    onToggleStack: config.onToggleStack, badge: config.badge)
                 .equatable()
                 .frame(width: config.cellWidth, height: h)
                 .id(id)
@@ -312,6 +323,7 @@ struct ThumbGridLazyCell: View, Equatable {
     let dragItem: ((ThumbID) -> NSItemProvider)?
     let infoContent: ((ThumbID) -> AnyView)?
     var onToggleStack: ((ThumbID) -> Void)?
+    var badge: ((ThumbID) -> AnyView?)?
     @State private var hover = false
     @State private var infoOpen = false
 
@@ -332,6 +344,10 @@ struct ThumbGridLazyCell: View, Equatable {
         let info: (() -> Void)? = infoContent == nil || m.density == .imageOnly ? nil : { infoOpen.toggle() }
         let stack: (() -> Void)? = m.stackCount > 1 ? onToggleStack.map { f in { f(id) } } : nil
         return ThumbCell(model: m, state: s, onInfo: info, onToggleStack: stack)
+            .overlay(alignment: .topLeading) {
+                // Unter dem Stapel-Zähler, falls es einen gibt.
+                badge?(id)?.padding(DK.Space.m).padding(.top, m.stackCount > 1 ? DK.Size.icon : 0)
+            }
             .popover(isPresented: $infoOpen, arrowEdge: .trailing) { infoContent?(id) }
             .onHover { hover = $0 }
             .onTapGesture(count: 2) { onOpen(id) }

@@ -56,6 +56,9 @@ extension PhotoSortSidebarView {
                 .contextMenu {
                     Button("In neuem Tab öffnen") { openTab(.smartAlbum(album.id)) }
                     Button("Umbenennen") { beginRename(.album(album.id)) }
+                    if let menu = browser.embedding?.smartAlbumMenu {
+                        menu(album)
+                    }
                     Divider()
                     Button("Album löschen", role: .destructive) { deleteAlbum(id: album.id) }
                 }

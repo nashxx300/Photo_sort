@@ -8,7 +8,7 @@ extension PhotoSortSidebarView {
     // MARK: Filter
 
     var isFilterActive: Bool {
-        starsFilter != IngestSettings.allStars || fileTypes != .all || labelFilter != nil
+        starsFilter != IngestSettings.allStars || filter.fileChoice != .types(.all) || !filter.labelFilters.isEmpty
     }
 
     var filterSection: some View {
@@ -16,8 +16,8 @@ extension PhotoSortSidebarView {
             if isFilterActive {
                 Button("Zurücksetzen") {
                     starsFilter = IngestSettings.allStars
-                    fileTypes = .all
-                    labelFilter = nil
+                    filter.fileChoice = .types(.all)
+                    filter.labelFilters = []
                 }
                 .font(DK.Font.micro)
                 .buttonStyle(.plain)
@@ -36,8 +36,8 @@ extension PhotoSortSidebarView {
                 Divider().overlay(DK.Line.separator)
 
                 filterTitle(L("Dateityp"))
-                Picker("Dateityp", selection: Binding(get: { fileTypes }, set: { fileTypes = $0 })) {
-                    ForEach(SessionImport.FileTypes.allCases, id: \.self) {
+                Picker("Dateityp", selection: Binding(get: { filter.fileChoice }, set: { filter.fileChoice = $0 })) {
+                    ForEach(ViewFileChoice.all, id: \.self) {
                         Text($0.title).tag($0)
                     }
                 }
@@ -51,6 +51,7 @@ extension PhotoSortSidebarView {
                 HStack(spacing: DK.Space.s) {
                     labelFilterButton(nil)
                     ForEach(DK.Label.names, id: \.self) { labelFilterButton($0) }
+                    if browser.isEmbedded { labelFilterButton("") }
                 }
             }
             .padding(.horizontal, DK.Space.m)
@@ -96,9 +97,13 @@ extension PhotoSortSidebarView {
     }
 
     private func labelFilterButton(_ label: String?) -> some View {
-        let active = labelFilter == label
+        let active = label.map { filter.labelFilters.contains($0) } ?? filter.labelFilters.isEmpty
         return Button {
-            labelFilter = label
+            if let label, !NSEvent.modifierFlags.isDisjoint(with: [.command, .shift]) {
+                filter.toggleLabel(label, adding: true)
+            } else {
+                labelFilter = label
+            }
         } label: {
             Group {
                 if let color = DK.Label.color(named: label) {
@@ -109,6 +114,9 @@ extension PhotoSortSidebarView {
                                     .frame(width: DK.Size.swatch + DK.Space.xs, height: DK.Size.swatch + DK.Space.xs)
                             }
                         }
+                } else if label == "" {
+                    Circle().strokeBorder(active ? DK.Text.primary : DK.Text.secondary, lineWidth: active ? DK.Size.borderThick : 1)
+                        .frame(width: DK.Size.swatch, height: DK.Size.swatch)
                 } else {
                     Text("Alle").font(DK.Font.micro)
                         .padding(.horizontal, DK.Space.xs + 1)
@@ -118,8 +126,8 @@ extension PhotoSortSidebarView {
             }
         }
         .buttonStyle(.plain)
-        .help(label.map { Tip.Browser.labelFilter($0) } ?? Tip.Browser.resetFilter)
-        .accessibilityLabel(label.map { L("Etikett \(Rating.title(ofLabel: $0))") } ?? L("Alle Etiketten"))
+        .help(label.map { $0.isEmpty ? Tip.Browser.unlabeledFilter : Tip.Browser.labelFilter($0) } ?? Tip.Browser.resetFilter)
+        .accessibilityLabel(label.map { $0.isEmpty ? L("Ohne Etikett") : L("Etikett \(Rating.title(ofLabel: $0))") } ?? L("Alle Etiketten"))
         .accessibilityAddTraits(active ? .isSelected : [])
     }
 

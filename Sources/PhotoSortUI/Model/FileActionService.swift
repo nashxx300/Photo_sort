@@ -65,6 +65,7 @@ public final class FileActionService {
     // MARK: - Verschieben / Kopieren / Papierkorb
 
     public func movePhotos(_ targets: [URL], to destination: URL, copy: Bool) async {
+        if !copy, browser.refusesOnCard() { return }
         let session = browser.session
         if copy {
             let r = await copyWithActivity(L("\(BrowserModel.fotos(targets.count)) kopieren")) { p, s in
@@ -93,6 +94,7 @@ public final class FileActionService {
                 registerMoveUndo(MoveRecord(map: moved), name: L("\(BrowserModel.fotos(moved.count)) verschieben"))
                 browser.announce(L("\(moved.count) Foto(s) nach „\(destination.lastPathComponent)“ verschoben"), undoable: true)
                 browser.removePhotosFromCurrentView(Set(moved.keys))
+                browser.embedding?.onFilesMoved?(moved)
             }
         case .failure(let error):
             browser.fail(error.localizedDescription)
@@ -100,6 +102,7 @@ public final class FileActionService {
     }
 
     public func trashPhotos(_ targets: [URL], preferSessionTrash: Bool) async {
+        if browser.refusesOnCard() { return }
         let session = browser.session
         let r = await Self.offMain(session: session) { s in
             try PhotoFileOperations.trashPhotos(targets, session: &s, preferSessionTrash: preferSessionTrash)
@@ -114,6 +117,7 @@ public final class FileActionService {
                 browser.announce(L("\(trashed.count) Foto(s) in den macOS-Papierkorb gelegt"))
             }
             browser.removePhotosFromCurrentView(Set(trashed.keys))
+            if preferSessionTrash && browser.session != nil { browser.embedding?.onFilesMoved?(trashed) }
         case .failure(let error):
             browser.fail(error.localizedDescription)
         }
@@ -132,6 +136,7 @@ public final class FileActionService {
             if let s { browser.session = s }
             browser.status = L("\(restored.count) Foto(s) wiederhergestellt")
             browser.removePhotosFromCurrentView(Set(restored.keys))
+            browser.embedding?.onFilesMoved?(restored)
         case .failure(let error):
             browser.fail(error.localizedDescription)
         }
@@ -168,6 +173,7 @@ public final class FileActionService {
         case .success(let ((out, restored), s)):
             if let s { browser.session = s }
             browser.status = L("\(prefix): \(restored) Foto(s) zurückverschoben")
+            browser.embedding?.onFilesMoved?(out)
             if let src = browser.activeSource { browser.loadSource(src) }
             return out
         case .failure(let error):
@@ -179,7 +185,7 @@ public final class FileActionService {
     // MARK: - Umbenennen
 
     public func performRenamePhoto() async {
-        guard let target = browser.renamePhotoTarget else { return }
+        guard let target = browser.renamePhotoTarget, !browser.refusesOnCard() else { return }
         let input = browser.renamePhotoInput
         let r = await Self.offMain(session: browser.session) { s in
             try PhotoFileOperations.renamePhoto(target, to: input, session: &s)
@@ -191,6 +197,7 @@ public final class FileActionService {
             store.remapFiles([target: renamed])
             browser.saveCollections(store)
             registerRenameUndo(MoveRecord(map: [target: renamed]))
+            browser.embedding?.onFilesMoved?([target: renamed])
             browser.announce(L("Umbenannt in „\(renamed.lastPathComponent)“"), undoable: true)
             if let src = browser.activeSource { browser.loadSource(src) }
         case .failure(let error):
@@ -215,6 +222,7 @@ public final class FileActionService {
                 case .success(let (restored, s)):
                     if let s { model.session = s }
                     redo.map = [newURL: restored]
+                    model.embedding?.onFilesMoved?([newURL: restored])
                     model.status = L("\(prefix): zurückbenannt in „\(oldURL.lastPathComponent)“")
                     if let src = model.activeSource { model.loadSource(src) }
                 case .failure(let error):
@@ -286,6 +294,7 @@ public final class FileActionService {
             }
         }
         browser.remapSourceHistory(from: oldURL, to: newURL)
+        reportMovedFolder(from: oldURL, to: newURL)
         if let src = browser.activeSource {
             let updated = src.remappingFolder(from: oldURL, to: newURL)
             if updated != src {
@@ -293,6 +302,26 @@ public final class FileActionService {
             }
         }
         browser.status = message
+    }
+
+    /// Alle Dateien eines umbenannten bzw. verschobenen Ordners (alt → neu) an die Host-App melden.
+    func reportMovedFolder(from old: URL, to new: URL) {
+        guard let report = browser.embedding?.onFilesMoved else { return }
+        Task {
+            let moved = await Task.detached(priority: .userInitiated) { Self.movedFiles(from: old, to: new) }.value
+            if !moved.isEmpty { report(moved) }
+        }
+    }
+
+    /// Liest den Ordner an seinem neuen Platz; die alten Pfade ergeben sich aus den relativen.
+    nonisolated static func movedFiles(from old: URL, to new: URL) -> [URL: URL] {
+        guard let walk = FileManager.default.enumerator(atPath: new.path) else { return [:] }
+        var out: [URL: URL] = [:]
+        while let rel = walk.nextObject() as? String {
+            guard walk.fileAttributes?[.type] as? FileAttributeType == .typeRegular else { continue }
+            out[old.appendingPathComponent(rel).standardizedFileURL] = new.appendingPathComponent(rel).standardizedFileURL
+        }
+        return out
     }
 
     func registerFolderUndo(_ record: MoveRecord) {
@@ -325,6 +354,7 @@ public final class FileActionService {
                         }
                     }
                     model.remapSourceHistory(from: newURL, to: restored)
+                    model.files.reportMovedFolder(from: newURL, to: restored)
                     if let src = model.activeSource {
                         model.loadSource(src.remappingFolder(from: newURL, to: restored))
                     }

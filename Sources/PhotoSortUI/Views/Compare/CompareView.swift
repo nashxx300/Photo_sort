@@ -25,6 +25,8 @@ public struct CompareView: View {
     public var onSelectCandidate: (CompareItem.ID) -> Void
     /// Kürzel für die Tooltips der Knöpfe.
     public var shortcuts: ShortcutSettings
+    /// Entwickeltes Vollbild für RAWs, ab dem ersten Vergrößern.
+    public var developedImage: (@Sendable (URL) async -> CGImage?)?
 
     public init(pinned: CompareItem, candidate: CompareItem, activeSide: Binding<CompareSide>,
                 zoom: CompareZoomState, filmstrip: [CompareItem] = [], showsFilmstrip: Bool = true,
@@ -48,15 +50,22 @@ public struct CompareView: View {
         self.shortcuts = shortcuts
     }
 
+    /// Fassung, die RAWs ab dem Vergrößern mit `developer` entwickelt zeigt.
+    func developing(_ developer: (@Sendable (URL) async -> CGImage?)?) -> CompareView {
+        var view = self
+        view.developedImage = developer
+        return view
+    }
+
     private var active: CompareItem { activeSide == .pinned ? pinned : candidate }
     private var stripVisible: Bool { showsFilmstrip && !filmstrip.isEmpty }
 
     public var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 0) {
-                ComparePane(side: .pinned, item: pinned, isActive: activeSide == .pinned, zoom: zoom) { activeSide = .pinned }
+                ComparePane(side: .pinned, item: pinned, isActive: activeSide == .pinned, zoom: zoom, developedImage: developedImage) { activeSide = .pinned }
                 Rectangle().fill(DK.Line.strong).frame(width: 1)
-                ComparePane(side: .candidate, item: candidate, isActive: activeSide == .candidate, zoom: zoom) { activeSide = .candidate }
+                ComparePane(side: .candidate, item: candidate, isActive: activeSide == .candidate, zoom: zoom, developedImage: developedImage) { activeSide = .candidate }
             }
             if stripVisible {
                 Filmstrip(items: filmstrip, focusedID: candidate.id, pinnedID: pinned.id, onSelect: onSelectCandidate)
@@ -81,7 +90,15 @@ struct ComparePane: View {
     let item: CompareItem
     let isActive: Bool
     let zoom: CompareZoomState
+    var developedImage: (@Sendable (URL) async -> CGImage?)?
     let onActivate: () -> Void
+
+    /// `true`, wenn die gezeigte Fassung das entwickelte RAW ist.
+    @State private var showsRaw = false
+    private var developer: (@Sendable (URL) async -> CGImage?)? {
+        guard !zoom.transform(for: side).isFit, let url = item.url, DevelopedImages.isRaw(url) else { return nil }
+        return developedImage
+    }
 
     @State private var imageSize = CGSize(width: 3, height: 2)
     @State private var dragStart: CGSize?
@@ -93,7 +110,8 @@ struct ComparePane: View {
             GeometryReader { geo in
                 let t = zoom.transform(for: side)
                 let fitted = Self.fit(imageSize, in: geo.size)
-                CompareItemImage(item: item, loadsFullResolution: true) { imageSize = $0 }
+                CompareItemImage(item: item, loadsFullResolution: true, developer: developer,
+                                 onDeveloped: { showsRaw = $0 }) { imageSize = $0 }
                     .frame(width: geo.size.width, height: geo.size.height)
                     .scaleEffect(t.scale)
                     .offset(t.offset)
@@ -133,9 +151,16 @@ struct ComparePane: View {
             Text(side.role)
                 .font(DK.Font.micro.weight(.semibold)).tracking(0.6)
                 .foregroundStyle(side == .candidate ? DK.State.accent : DK.Text.secondary)
+                .fixedSize()
             Text(item.name).font(DK.Font.meta).foregroundStyle(DK.Text.secondary).lineLimit(1).truncationMode(.middle)
+                .layoutPriority(1)
             Spacer(minLength: DK.Space.s)
-            StarsView(stars: item.stars).font(DK.Font.micro)
+            if developer != nil {
+                Text(showsRaw ? "RAW" : L("JPEG · RAW wird entwickelt …"))
+                    .font(DK.Font.micro).foregroundStyle(DK.Text.secondary).lineLimit(1)
+                    .fixedSize(horizontal: showsRaw, vertical: false)   // „RAW“ nie abschneiden
+            }
+            StarsView(stars: item.stars, style: .onPanel).font(DK.Font.micro).fixedSize()
             if let tier = item.tier { DKTierBadge(tier: tier) }
         }
         .padding(.horizontal, DK.Space.m)

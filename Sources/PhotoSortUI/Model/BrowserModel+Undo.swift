@@ -14,24 +14,29 @@ extension BrowserModel {
 
     /// Sammlungs-Stand vor einer Änderung; Undo stellt ihn wieder her und registriert das Gegenstück (Redo).
     public func registerCollectionsUndo(previous: VirtualCollectionStore, name: String) {
+        let seen = foreignChanges.count
         registerUndo(name) { model in
             let current = model.collectionStore
             model.registerCollectionsUndo(previous: current, name: name)
             let prefix = model.undoManager.isRedoing ? L("Wiederholt") : L("Rückgängig")
             // Das Ziel für Must Have ist keine Verschiebung: Rückgängig dreht eine spätere Änderung nicht zurück.
-            var restored = previous
-            for g in previous.groupNames where current.settings(forGroup: g) != nil {
+            // Was andere seither gespeichert haben, bleibt: in den alten Stand einarbeiten.
+            let target = model.foreignChanges.dropFirst(seen).reduce(previous) {
+                VirtualCollectionStore.merged(base: $1.before, ours: $1.after, theirs: $0)
+            }
+            var restored = target
+            for g in target.groupNames where current.settings(forGroup: g) != nil {
                 // Ein Kalender kann ein anderes Projekt gleichen Namens ersetzt haben; dessen Ziel gilt hier nicht.
-                if previous.isCalendar(group: g) || current.isCalendar(group: g) {
+                if target.isCalendar(group: g) || current.isCalendar(group: g) {
                     let ids = Set(current.collections(inGroup: g).map(\.id))
-                    guard previous.collections(inGroup: g).contains(where: { ids.contains($0.id) }) else { continue }
+                    guard target.collections(inGroup: g).contains(where: { ids.contains($0.id) }) else { continue }
                 }
                 let n = current.mustHaveTarget(forGroup: g)
                 if restored.mustHaveTarget(forGroup: g) != n { restored.setMustHaveTarget(n, forGroup: g) }
             }
             restored.keepCalendarOptions(of: current)
             // „Offline verfügbar“ ist ein Schalter, kein Schritt: Rückgängig dreht ihn nicht mit zurück.
-            for g in previous.groupNames where current.groupNames.contains(g) {
+            for g in target.groupNames where current.groupNames.contains(g) {
                 restored.setOffline(current.isOffline(group: g), group: g)
             }
             model.saveCollections(restored)

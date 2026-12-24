@@ -131,7 +131,7 @@ extension PhotoSortSidebarView {
     var newSessionSheet: some View {
         let clean = newSessionName.trimmingCharacters(in: .whitespacesAndNewlines)
         return DKSheet(
-            title: L("Neue Session"), help: { HelpCenter.open(.start) },
+            title: L("Neue Session"), help: browser.isEmbedded ? nil : { HelpCenter.open(.start) },
             primary: .init(L("Anlegen"), help: Tip.Sidebar.newSession,
                            disabledReason: clean.isEmpty ? L("Zuerst einen Namen eingeben") : nil) {
                 showNewSessionSheet = false

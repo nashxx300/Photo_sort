@@ -16,13 +16,16 @@ struct LoupeHost: View {
             photos: browser.loupePhotos,
             ratingFor: { browser.rating(for: $0) },
             colorForLabel: { browser.colorForLabel($0) },
-            developSettings: browser.developStore.settings(for: photo.url),
+            developSettings: browser.developSettings(for: photo.url),
             zoomScale: Binding(get: { browser.loupeZoom }, set: { browser.loupeZoom = $0 }),
             showFilmstrip: Binding(get: { browser.showLoupeFilmstrip }, set: { browser.showLoupeFilmstrip = $0 }),
             showOriginal: Binding(get: { browser.loupeShowOriginal }, set: { browser.loupeShowOriginal = $0 }),
             zoomToggleToken: browser.loupeZoomToggleToken,
             zoomCommand: browser.loupeZoomCommand,
             handHeld: browser.spaceHand.isHeld,
+            keepsZoom: browser.embedding?.keepsLoupeZoom == true,
+            doubleClickZooms: browser.embedding?.doubleClickZooms == true,
+            fullImage: browser.embedding?.loupeFullImage,
             infoLevel: browser.loupeInfoLevel,
             shortcuts: browser.shortcutSettings,
             onSelectPhoto: { url in selection.select(only: url) },
@@ -37,7 +40,7 @@ struct LoupeHost: View {
             onHandDrag: { browser.spaceHand.noteDrag() },
             onCycleInfo: { browser.loupeInfoLevel = (browser.loupeInfoLevel + 1) % 3 },
             onSetStars: { stars in browser.ratings.setStars(stars, for: [photo.url], allowAutoAdvance: false) },
-            onSetColorLabel: { label in browser.ratings.setColorLabel(label, for: [photo.url], allowAutoAdvance: false) }
+            onSetColorLabel: browser.cardRatings != nil ? nil : { label in browser.ratings.setColorLabel(label, for: [photo.url], allowAutoAdvance: false) }
         )
         .onChange(of: photo.url, initial: true) { _, url in
             if isProject { browser.loadProjectLoupeInfo(for: url) }

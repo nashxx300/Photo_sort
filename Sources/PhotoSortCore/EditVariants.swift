@@ -92,6 +92,7 @@ public struct EditVariantStore: Codable, Equatable, Sendable {
         enc.outputFormatting = [.prettyPrinted, .sortedKeys]
         enc.dateEncodingStrategy = .iso8601
         try StoreFile.write(enc.encode(self), to: url)
+        NotificationCenter.default.post(name: .photoSortEditVariantsChanged, object: nil)
     }
 
     // MARK: Abfragen
@@ -215,6 +216,10 @@ public struct EditVariantStore: Codable, Equatable, Sendable {
             .map { $0.appending(path: "Output", directoryHint: .isDirectory) }
         return candidates.first(where: exists) ?? dir.appending(path: "Output", directoryHint: .isDirectory)
     }
+}
+
+public extension Notification.Name {
+    static let photoSortEditVariantsChanged = Notification.Name("photoSortEditVariantsChanged")
 }
 
 /// Anordnung von Original und Varianten im Raster: Varianten folgen ihrem Original und sind zugeklappt verborgen.

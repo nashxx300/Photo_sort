@@ -37,6 +37,7 @@
 "%@ konnte nicht geöffnet werden: %@" = "%@ could not be opened: %@";
 "%@ kopieren" = "Copy %@";
 "%@ leer: %@" = "%@ empty: %@";
+"%@ lässt sich nicht sperren und wird deshalb nicht überschrieben" = "%@ cannot be locked and is therefore not overwritten";
 "%@ mit mehr als %lld Fotos: %@" = "%@ with more than %lld photos: %@";
 "%@ mit weniger als %lld Fotos: %@" = "%@ with fewer than %lld photos: %@";
 "%@ nach „%@“ verschieben" = "Move %@ to “%@”";
@@ -51,6 +52,7 @@
 "%@ von %@ auf dem Mac · %@" = "%@ of %@ on the Mac · %@";
 "%@ von %@" = "%@ of %@";
 "%@ wieder aufnehmen" = "Include %@ again";
+"%@ wird gerade von anderer Stelle gespeichert und wird deshalb nicht überschrieben" = "%@ is being saved elsewhere and is therefore not overwritten";
 "%@ zu „%@“ hinzufügen" = "Add %@ to “%@”";
 "%@ zu „%@“ hinzugefügt" = "%@ added to “%@”";
 "%@ zurücksetzen" = "Reset %@";
@@ -315,9 +317,13 @@
 "Angezeigte abziehen" = "Subtract Shown";
 "Angezeigte hinzufügen" = "Add Shown";
 "Angezeigte umkehren" = "Invert Shown";
+"Art dieser Serie ändern" = "Change the type of this series";
 "Auswahl ersetzen, ergänzen, abziehen oder umkehren; ⌘A wählt nur die angezeigten" = "Replace, extend, subtract or invert the selection; ⌘A selects only the photos shown";
 "Bei den Sternen ist nichts gewählt." = "No star level is selected.";
+"Belichtungs-, Fokus- und andere Serien erkennen und als Abschnitte zeigen" = "Detect exposure, focus and other series and show them as sections";
+"Diese Quelle enthält keine unterstützten Fotos oder Videos." = "This source contains no supported photos or videos.";
 "Diesen Ordner als Ziel nehmen; angelegt wird dort erst beim Import" = "Use this folder as destination; nothing is created there until you import";
+"Einzelbilder" = "Single shots";
 "Event" = "Event";
 "Anlegen & hinzufügen" = "Create & Add";
 "Anlegen" = "Create";
@@ -527,6 +533,7 @@
 "Dez" = "Dec";
 "Dezember" = "December";
 "Dialog schließen" = "Close dialog";
+"Die Karte bleibt beim Sichten unverändert" = "The card stays unchanged while culling";
 "Die Analyse läuft bereits" = "The analysis is already running";
 "Die Analyse läuft noch" = "The analysis is still running";
 "Die Einstellungen dieses Projekts Schritt für Schritt durchgehen" = "Go through the settings of this project step by step";
@@ -871,7 +878,6 @@
 "In %lld Tabs aufteilen" = "Split into %lld Tabs";
 "In %lld einzelne Ordner-Tabs aufgeteilt" = "Split into %lld separate folder tabs";
 "In %lld einzelne Tabs aufteilen" = "Split into %lld Separate Tabs";
-"In Auswahlordner verschieben%@%@" = "Move to Selects Folder%@%@";
 "In Favorit verschieben%@" = "Move to Favorite%@";
 "Gefunden: %@. Für %lld Seiten wären %lld nötig." = "Found: %1$@. For %2$lld pages, %3$lld would be needed.";
 "In Landscape Post öffnen" = "Open in Landscape Post";
@@ -910,6 +916,7 @@
 "Insekten" = "Insects";
 "Inspektor ein-/ausblenden" = "Show/Hide Inspector";
 "Inspektor ein/aus" = "Show/hide inspector";
+"Inspektor mit Info und Bewertung ein- oder ausblenden" = "Show or hide the inspector with info and rating";
 "Inspektor mit Info, Bewertung und Schnell-Entwicklung ein- oder ausblenden" = "Show or hide the inspector with info, rating and quick develop";
 "Inspektor" = "Inspector";
 "Intelligentes Album „%@“" = "Smart album “%@”";
@@ -999,6 +1006,7 @@
 "Klick zeigt nur Fotos aus diesem Monat, erneuter Klick alle; ein hierher gezogenes Foto kommt zu diesem Monat dazu" = "Click to show only photos from this month, click again to show all; a photo dragged here is added to this month";
 "Klicke auf ein Tastenfeld und drücke die gewünschte Taste. Mit Esc abbrechen, mit ⌫ Belegung löschen." = "Click a key field and press the key you want. Esc cancels, ⌫ removes the shortcut.";
 "Klicken und neue Taste drücken; Esc bricht ab, Rücktaste entfernt die Belegung" = "Click and press a new key; Esc cancels, Delete removes the shortcut";
+"Klicken wählt alle Aufnahmen dieses Abschnitts" = "Click to select all shots in this section";
 "Klicken zeigt nur diese Fotos, erneut klicken wieder alle" = "Click to show only these photos, click again to show all";
 "Klicken, um die %lld bereits importierten Aufnahmen aus der Auswahl zu entfernen" = "Click to remove the %lld already imported photos from the selection";
 "Klicken, um einen Wert einzugeben" = "Click to enter a value";
@@ -1091,6 +1099,8 @@
 "Nach Dateityp filtern" = "Filter by file type";
 "Nach Import- und Auswahlstatus filtern" = "Filter by import and selection status";
 "Nach Ordner" = "By Folder";
+"Nach Serien gruppieren" = "Group by series";
+"Nach Serien gruppiert gilt die Reihenfolge der Aufnahmezeit" = "When grouped by series, photos are ordered by capture time";
 "Nach Stern- oder Farbbewertung automatisch zum nächsten Bild springen" = "Jump to the next photo automatically after a star or color rating";
 "Nach einer Bewertung (1–5) automatisch zum nächsten Foto weiter" = "Move on to the next photo automatically after a rating (1–5)";
 "Nach erfolgreichem Kopieren werden die Originale auf der Karte gelöscht. Nicht rückgängig zu machen." = "After copying successfully, the originals on the card are deleted. This cannot be undone.";
@@ -1178,8 +1188,8 @@
 "Nur Fotos aus diesem Monat zeigen" = "Show Only Photos from This Month";
 "Nur Fotos aus diesem Zeitraum" = "Only photos from this period";
 "Nur Fotos auswählen; Videos landen in keiner Stufe" = "Pick photos only; videos do not go into any tier";
-"Nur Fotos mit Etikett „%@“ zeigen; erneuter Klick hebt den Filter auf" = "Show only photos with the label “%@”; click again to remove the filter";
 "Nur Fotos verwenden, deren EXIF-Aufnahmedatum im Zeitraum liegt" = "Only use photos whose EXIF capture date lies within the period";
+"Nur Fotos zeigen, deren Dateiname den Text enthält" = "Show only photos whose file name contains the text";
 "Nur JPEG/TIFF/HEIF" = "JPEG/TIFF/HEIF only";
 "Nur Ordner-Tabs lassen sich zusammenführen" = "Only folder tabs can be merged";
 "Nur RAW" = "RAW only";
@@ -1376,7 +1386,9 @@
 "Sep" = "Sep";
 "September" = "September";
 "Serie / Stapel" = "Series / stack";
+"Serie auswählen" = "Select series";
 "Serien (Belichtungs- und Fokusreihen, Serienbilder) und sehr ähnliche Aufnahmen werden zu einem Motiv zusammengefasst. In die Auswahl kommt je Motiv nur das beste Foto, damit das Fotobuch nicht mehrfach dasselbe zeigt." = "Series (exposure and focus brackets, bursts) and very similar shots are combined into one subject. Only the best photo of each subject is picked, so that the photo book does not show the same thing several times.";
+"Serien prüfen" = "Checking series";
 "Serien und fast gleiche Bilder als ein Motiv zählen" = "Count series and nearly identical photos as one subject";
 "Sichern …" = "Save…";
 "Sichern" = "Save";
@@ -1662,6 +1674,7 @@
 "Zuerst ein Foto auswählen, dann mit %@ bearbeiten" = "Select a photo first, then edit it with %@";
 "Zuerst ein Schlüsselwort eingeben" = "Enter a keyword first";
 "Zuerst eine Quelle wählen" = "Choose a source first";
+"Zuerst eine Sammlung auswählen" = "Select a collection first";
 "Zuerst eine Sammlung oder Stufe auswählen" = "Select a collection or tier first";
 "Zuerst einen Favoriten auswählen" = "Select a favorite first";
 "Zuerst einen Namen eingeben" = "Enter a name first";
@@ -1790,6 +1803,7 @@
 "z. B. Fotobuch Großformat" = "e.g. Large Format Photo Book";
 "z. B. Fotobuch Madeira" = "e.g. Photo Book Madeira";
 "z. B. Madeira" = "e.g. Madeira";
+"z. B. Madeira" = "e.g. Madeira";
 "z. B. Reise" = "e.g. Trip";
 "z. B. Web oder Druck" = "e.g. Web or Print";
 "zu klein" = "too small";
@@ -1834,3 +1848,11 @@
 "✓ Bereits importiert: %@" = "✓ Already imported: %@";
 "✓ Zielsammlung" = "✓ Target Collection";
 "✓ alle %lld" = "✓ all %lld";
+"Nur Fotos (ohne Videos)" = "Photos Only (no Videos)";
+"Nach „%@“ verschieben" = "Move to “%@”";
+"In Auswahlordner verschieben" = "Move to Selects Folder";
+"JPEG · RAW wird entwickelt …" = "JPEG · developing RAW…";
+"Doppelklick und %@ 100 %% · ←→ blättern" = "Double-click and %@ 100%% · ←→ page";
+"Nur Fotos mit Etikett „%@“ zeigen; erneuter Klick hebt den Filter auf, ⌘-Klick nimmt weitere Etiketten dazu" = "Show only photos labeled “%@”; click again to remove the filter, ⌘-click adds more labels";
+"Fotos ohne Etikett zeigen; ⌘-Klick nimmt sie zu den gewählten Etiketten dazu" = "Show photos without a label; ⌘-click adds them to the chosen labels";
+"Ohne Etikett" = "No Label";

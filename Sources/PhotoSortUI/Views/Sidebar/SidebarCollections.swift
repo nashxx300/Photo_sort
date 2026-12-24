@@ -7,8 +7,8 @@ import UniformTypeIdentifiers
 extension PhotoSortSidebarView {
 
     private var hasActiveCollection: Bool {
-        if case .collection = activeSource { return true }
-        return false
+        guard case .collection(let id) = activeSource else { return false }
+        return browser.selectableCollections.contains { $0.id == id }
     }
 
     /// „−“: löscht die aktive Sammlung; bei einem Projekt erst Rückfrage (Stufe oder ganzes Projekt).
@@ -146,7 +146,8 @@ extension PhotoSortSidebarView {
             HStack(spacing: DK.Space.xs) {
                 DKSidebarIconButton("plus", help: Tip.Sidebar.newCollection) { createCollectionAndRename() }
                 DKSidebarIconButton("minus", help: Tip.Sidebar.deleteCollection,
-                                    disabledReason: hasActiveCollection ? nil : Tip.Sidebar.noCollectionSelected) {
+                                    disabledReason: hasActiveCollection ? nil : browser.isEmbedded
+                                        ? Tip.Sidebar.noFreeCollectionSelected : Tip.Sidebar.noCollectionSelected) {
                     deleteActiveCollection()
                 }
             }
@@ -231,7 +232,9 @@ extension PhotoSortSidebarView {
         }
         Divider()
         if !col.items.isEmpty {
-            if let group = col.groupName, collectionStore.isCalendar(group: group) {
+            if browser.isEmbedded {
+                // Fotobuch und Kalender gibt es hier nicht.
+            } else if let group = col.groupName, collectionStore.isCalendar(group: group) {
                 Button("Kalender ausgeben …") { browser.exportCalendar(group) }
             } else {
                 Button("Als Fotobuch-JPEG exportieren …") {

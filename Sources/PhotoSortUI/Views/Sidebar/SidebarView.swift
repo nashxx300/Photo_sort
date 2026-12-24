@@ -80,13 +80,14 @@ public struct PhotoSortSidebarView: View {
         VStack(spacing: 0) {
             ScrollView {
                 VStack(alignment: .leading, spacing: DK.Space.s) {
+                    if let extra = browser.embedding?.sidebarExtra { extra() }
                     sessionSection
                     if let s = session {
                         sessionFoldersSection(s)
                         albumsSection(s)
                         favoritesSection(s)
                     }
-                    projectsSection
+                    if !browser.isEmbedded { projectsSection }
                     collectionsSection
                     systemFoldersSection
                 }

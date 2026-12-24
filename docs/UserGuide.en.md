@@ -155,6 +155,16 @@ Click a session or a folder in the sidebar, or use **Folder / Card…** in the t
 - **← →** go to the previous or next photo.
 - The **ⓘ** on a thumbnail shows camera, lens, exposure and the full path.
 
+### Showing series together {#serien}
+The **Group by series** button (stack symbol) in the filter bar splits the grid into sections: exposure brackets, focus brackets, series/stacks, star shots, time-lapses and panoramas each get their own section, consecutive single shots are collected under *Single shots*. It is off at first.
+
+- The sections follow the capture time; the sort order is locked meanwhile.
+- The **header** shows type, number and time. A click on it selects all shots of the section. If the type is wrong, change it in the header's menu.
+- A small symbol on the thumbnail shows the role of the shot within the series (for example base, focus step, exposure).
+- Shots are first grouped by their capture data, then the app checks the images themselves in the background and splits where the subject changes (task *Checking series* in the status bar, can be cancelled). On memory cards only the capture data counts.
+- Filters only make the sections smaller; series are not formed again. A changed type applies until you open another source.
+- Dragging a selection rectangle is not possible in the grouped grid; use ⇧ and ⌘ clicks or the header.
+
 ### Density of the thumbnails {#dichte}
 The **J** key cycles through the info density in the grid: *Image Only*, *Standard* (stars, label, tier on the photo) and *Detailed* (also time and exposure below the photo). *Image Only* is ideal for viewing many photos at once.
 

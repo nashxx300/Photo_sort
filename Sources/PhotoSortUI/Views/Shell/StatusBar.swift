@@ -54,7 +54,8 @@ struct StatusBar: View {
                 .popover(isPresented: $showTasks) { tasksPopover }
             }
 
-            if browser.workspace != .import {
+            // Eingebettet steht der Größenregler in der Leiste oben.
+            if browser.workspace != .import, !browser.isEmbedded {
                 Slider(value: $browser.thumbSize, in: DKShell.thumbRange, step: DKShell.thumbStep) {
                     Text("Größe")
                 } minimumValueLabel: {
@@ -93,8 +94,10 @@ struct StatusBar: View {
     private var filterSummary: String {
         var parts: [String] = []
         if filter.starsFilter != IngestSettings.allStars { parts.append(L("Sterne")) }
-        if let label = filter.labelFilter { parts.append(Rating.title(ofLabel: label)) }
-        if filter.fileTypes != .all { parts.append(filter.fileTypes.title) }
+        for label in filter.labelFilters.sorted() {
+            parts.append(label.isEmpty ? L("Ohne Etikett") : Rating.title(ofLabel: label))
+        }
+        if filter.fileChoice != .types(.all) { parts.append(filter.fileChoice.title) }
         let query = filter.searchText.trimmingCharacters(in: .whitespaces)
         if !query.isEmpty { parts.append(L("„\(query)“")) }
         return parts.joined(separator: " · ")

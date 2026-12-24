@@ -299,6 +299,7 @@ public final class PhotobookReviewModel {
 extension BrowserModel {
     /// Startet den geführten Durchgang für ein Projekt; Seitenleiste und Inspektor treten zurück.
     public func startReview(_ group: String) {
+        guard !isEmbedded else { return }
         guard collectionStore.groupNames.contains(group) else { return }
         guard !(photobook.selectedGroup == group && photobook.pendingTiers != nil) else {
             announce(photobook.isCalendar

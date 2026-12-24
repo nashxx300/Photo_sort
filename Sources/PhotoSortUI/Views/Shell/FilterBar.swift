@@ -1,3 +1,4 @@
+import AppKit
 import PhotoSortCore
 import SwiftUI
 
@@ -23,12 +24,21 @@ struct FilterBar: View {
     private func controls(iconOnlyReset: Bool = false) -> some View {
         @Bindable var filter = filter
         return HStack(spacing: DK.Space.m) {
+            // Vorn: bleibt auch in schmalen Fenstern sichtbar, wo die Leiste seitlich rollt.
+            Toggle(isOn: Binding(get: { browser.groupsBySeries }, set: { browser.groupsBySeries = $0 })) {
+                Image(systemName: "square.stack.3d.up")
+            }
+            .toggleStyle(.button)
+            .controlSize(.small)
+            .help(Tip.Browser.groupBySeries)
+            .accessibilityLabel("Nach Serien gruppieren")
+
             StarFilterPicker(stars: $filter.starsFilter, isFilter: true)
 
             labelChips
 
-            Picker("Dateityp", selection: $filter.fileTypes) {
-                ForEach(SessionImport.FileTypes.allCases, id: \.self) { Text($0.filterTitle).tag($0) }
+            Picker("Dateityp", selection: $filter.fileChoice) {
+                ForEach(ViewFileChoice.all, id: \.self) { Text($0.filterTitle).tag($0) }
             }
             .labelsHidden()
             .fixedSize()
@@ -41,7 +51,7 @@ struct FilterBar: View {
             .labelsHidden()
             .fixedSize()
             .controlSize(.small)
-            .help(Tip.Browser.sortOrder)
+            .help(Tip.Browser.sortOrder, disabledReason: browser.groupsBySeries ? Tip.Browser.sortOrderBySeries : nil)
 
             Toggle(isOn: $filter.includeSubfolders) {
                 Image(systemName: "list.bullet.indent")
@@ -79,19 +89,26 @@ struct FilterBar: View {
 
     private var labelChips: some View {
         HStack(spacing: DK.Space.xs) {
-            ForEach(DK.Label.names, id: \.self) { name in
-                let active = filter.labelFilter == name
-                Button { filter.toggleLabel(name) } label: {
-                    Circle()
-                        .fill(DK.Label.color(named: name) ?? DK.Text.tertiary)
-                        .frame(width: DKShell.labelDot, height: DKShell.labelDot)
-                        .overlay(Circle().strokeBorder(DK.State.focusRing, lineWidth: active ? 2 : 0))
-                        .opacity(active || filter.labelFilter == nil ? 1 : DK.State.dimmed)
-                        .contentShape(Rectangle())
+            ForEach(browser.isEmbedded ? DK.Label.names + [""] : DK.Label.names, id: \.self) { name in
+                let active = filter.labelFilters.contains(name)
+                Button {
+                    filter.toggleLabel(name, adding: !NSEvent.modifierFlags.isDisjoint(with: [.command, .shift]))
+                } label: {
+                    Group {
+                        if name.isEmpty {
+                            Circle().strokeBorder(DK.Text.secondary, lineWidth: 1)
+                        } else {
+                            Circle().fill(DK.Label.color(named: name) ?? DK.Text.tertiary)
+                        }
+                    }
+                    .frame(width: DKShell.labelDot, height: DKShell.labelDot)
+                    .overlay(Circle().strokeBorder(DK.State.focusRing, lineWidth: active ? 2 : 0))
+                    .opacity(active || filter.labelFilters.isEmpty ? 1 : DK.State.dimmed)
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .help(Tip.Browser.labelFilter(name))
-                .accessibilityLabel("Etikett \(Rating.title(ofLabel: name))")
+                .help(name.isEmpty ? Tip.Browser.unlabeledFilter : Tip.Browser.labelFilter(name))
+                .accessibilityLabel(name.isEmpty ? L("Ohne Etikett") : L("Etikett \(Rating.title(ofLabel: name))"))
                 .accessibilityAddTraits(active ? .isSelected : [])
             }
         }

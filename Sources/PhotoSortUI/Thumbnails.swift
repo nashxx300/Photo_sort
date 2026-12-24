@@ -184,10 +184,16 @@ public extension Rating {
 
 public struct StarsView: View {
     public let stars: Int
+    /// `onPanel`: folgt dem Modus, sonst weiß für Fotos und dunkle Felder.
+    public let style: DKRatingControl.Style
 
-    public init(stars: Int) {
+    public init(stars: Int, style: DKRatingControl.Style = .onPhoto) {
         self.stars = stars
+        self.style = style
     }
+
+    private var filled: Color { style == .onPhoto ? DK.Rating.star : DK.Rating.starOnPanel }
+    private var empty: Color { style == .onPhoto ? DK.Rating.starEmpty : DK.Rating.starEmptyOnPanel }
 
     public var body: some View {
         if stars < 0 {
@@ -196,7 +202,7 @@ public struct StarsView: View {
             HStack(spacing: 1) {
                 ForEach(0..<5, id: \.self) { i in
                     Image(systemName: i < stars ? "star.fill" : "star")
-                        .foregroundStyle(i < stars ? DK.Rating.star : DK.Rating.starEmpty)
+                        .foregroundStyle(i < stars ? filled : empty)
                 }
             }
         }

@@ -21,6 +21,12 @@ struct PhotoSortLoupeView: View {
     var zoomCommand = LoupeZoomCommand()
     /// Leertaste gedrückt: Hand-Werkzeug (Cursor, Ziehen verschiebt den Ausschnitt).
     var handHeld = false
+    /// Zoom und Ausschnitt beim Blättern behalten.
+    var keepsZoom = false
+    /// Doppelklick: 100 % an der geklickten Stelle; „100 %“ = ein Bildpunkt je Bildschirmpunkt.
+    var doubleClickZooms = false
+    /// Entwickeltes Vollbild für RAWs (nach dem eingebetteten JPEG).
+    var fullImage: (@Sendable (URL) async -> CGImage?)?
     /// Info-Einblendung: 0 aus, 1 Name + Bewertung, 2 volle Belichtungsdaten.
     var infoLevel = 0
     /// Für die Kürzel in den Tooltips.
@@ -33,7 +39,8 @@ struct PhotoSortLoupeView: View {
     /// Info-Einblendung weiterschalten (Taste I).
     var onCycleInfo: () -> Void = {}
     let onSetStars: (Int) -> Void
-    let onSetColorLabel: (String?) -> Void
+    /// `nil`: keine Etiketten (Speicherkarte, dort gibt es nur Sterne).
+    let onSetColorLabel: ((String?) -> Void)?
 
     @State private var baseImage: CGImage?
     @State private var displayImage: CGImage?
@@ -48,6 +55,14 @@ struct PhotoSortLoupeView: View {
     @State private var hoverPoint: CGPoint?
     @State private var preloadTask: Task<Void, Never>?
     @State private var fullResTask: Task<Void, Never>?
+    /// Aufnahme, für die `fullResTask` lädt.
+    @State private var fullResURL: URL?
+
+    /// Entwickler für diese Aufnahme; nur RAWs haben einen.
+    private var developer: (@Sendable (URL) async -> CGImage?)? {
+        if DevelopedImages.isRaw(photo.url) { return fullImage }
+        return nil
+    }
 
     /// Bildschirm-Vorschaugröße für die Lupe (Retina-scharf beim Einpassen, ~14 MB statt 180 MB Voll-RAW).
     private static let previewSize = 2400
@@ -64,6 +79,13 @@ struct PhotoSortLoupeView: View {
         let fitFactor = min(viewportSize.width / max(imgW, 1), viewportSize.height / max(imgH, 1))
         guard fitFactor > 0 else { return 2.5 }
         let backing = NSScreen.main?.backingScaleFactor ?? 2.0
+        if doubleClickZooms {
+            // Aus der Größe der Datei, damit sich beim Nachladen des Vollbilds nichts verschiebt.
+            let fitted = LoupeZoomMath.fittedSize(image: CGSize(width: imgW, height: imgH), viewport: viewportSize)
+            let pixels = CGFloat(max(photo.width, photo.height, img.width, img.height))
+            let exact = pixels / max(fitted.width, fitted.height, 1) / backing
+            return min(max(exact, 1.05), LoupeZoomMath.maxScale)
+        }
         // 1:1 Pixel-Darstellung auf dem Bildschirm (mit sinnvoller Unter-/Obergrenze)
         let raw = (1.0 / fitFactor) / max(backing * 0.5, 1.0)
         return min(max(raw, 2.0), 8.0)
@@ -83,18 +105,32 @@ struct PhotoSortLoupeView: View {
             footerBar
         }
         .onAppear { showOriginal = false }
-        .onChange(of: photo.url) { _, _ in
-            fullResTask?.cancel()
-            loadingFullRes = false
+        .onChange(of: photo.url) { _, url in
+            if fullResURL != url {
+                fullResTask?.cancel()
+                loadingFullRes = false
+            }
             showOriginal = false
-            zoomScale = 1.0
-            panOffset = .zero
-            dragStartOffset = .zero
+            if !keepsZoom {
+                zoomScale = 1.0
+                panOffset = .zero
+                dragStartOffset = .zero
+            }
         }
         .onChange(of: zoomScale) { _, newScale in
             if newScale <= 1.01 {
                 panOffset = .zero
                 dragStartOffset = .zero
+                // Eingepasst wieder die Vorschau der Kamera zeigen, nicht die eigene Entwicklung.
+                if developer != nil, isFullResolution || loadingFullRes {
+                    fullResTask?.cancel()
+                    loadingFullRes = false
+                    isFullResolution = false
+                    if let preview = ThumbnailCache.shared.cached(photo.url, size: Self.previewSize) {
+                        baseImage = preview
+                        applyDevelopSettings(developSettings)
+                    }
+                }
             } else if !isFullResolution && !loadingFullRes {
                 loadFullResolutionOnDemand(for: photo.url)
             }
@@ -157,6 +193,15 @@ struct PhotoSortLoupeView: View {
                 VStack {
                     HStack {
                         Spacer()
+                        if zoomScale > 1.01, developer != nil {
+                            Text(isFullResolution ? "RAW" : L("JPEG · RAW wird entwickelt …"))
+                                .font(DK.Font.micro.weight(.semibold))
+                                .foregroundStyle(DK.Text.onPhoto)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 5)
+                                .background(Capsule().fill(DK.State.scrimSolid))
+                                .padding(.vertical, 12)
+                        }
                         if zoomScale > 1.01 || loadingFullRes {
                             HStack(spacing: 6) {
                                 if loadingFullRes && zoomScale > 1.01 {
@@ -180,6 +225,7 @@ struct PhotoSortLoupeView: View {
                             .padding(.horizontal, 10)
                             .padding(.vertical, 5)
                             .background(Capsule().fill(DK.State.scrimSolid))
+                            .environment(\.colorScheme, .dark)   // dunkles Feld: heller Knopf auch im hellen Modus
                             .padding(12)
                         }
                     }
@@ -193,8 +239,10 @@ struct PhotoSortLoupeView: View {
             }
             .onAppear { viewportSize = geo.size }
             .onChange(of: geo.size) { _, newSize in viewportSize = newSize }
-            .onTapGesture(count: 2) {
-                onExitLoupe()
+            .onTapGesture(count: 2, coordinateSpace: .local) { location in
+                guard doubleClickZooms else { return onExitLoupe() }
+                hoverPoint = location
+                toggle100PercentZoom()
             }
             .gesture(
                 DragGesture(minimumDistance: 2)
@@ -308,23 +356,25 @@ struct PhotoSortLoupeView: View {
             }
 
             // Anklickbare Farbetiketten
-            HStack(spacing: 5) {
-                ForEach(Rating.labels, id: \.self) { lbl in
-                    let isActive = currentRating.label == lbl
-                    Button {
-                        onSetColorLabel(isActive ? nil : lbl)
-                    } label: {
-                        Circle()
-                            .fill(colorForLabel(lbl) ?? DK.Text.tertiary)
-                            .frame(width: 11, height: 11)
-                            .overlay {
-                                if isActive {
-                                    Circle().stroke(Color.primary, lineWidth: 1.5).frame(width: 15, height: 15)
+            if let onSetColorLabel {
+                HStack(spacing: 5) {
+                    ForEach(Rating.labels, id: \.self) { lbl in
+                        let isActive = currentRating.label == lbl
+                        Button {
+                            onSetColorLabel(isActive ? nil : lbl)
+                        } label: {
+                            Circle()
+                                .fill(colorForLabel(lbl) ?? DK.Text.tertiary)
+                                .frame(width: 11, height: 11)
+                                .overlay {
+                                    if isActive {
+                                        Circle().stroke(Color.primary, lineWidth: 1.5).frame(width: 15, height: 15)
+                                    }
                                 }
-                            }
+                        }
+                        .buttonStyle(.plain)
+                        .help("Farbetikett \(Rating.title(ofLabel: lbl))")
                     }
-                    .buttonStyle(.plain)
-                    .help("Farbetikett \(Rating.title(ofLabel: lbl))")
                 }
             }
 
@@ -364,7 +414,9 @@ struct PhotoSortLoupeView: View {
                 .help(L("Vergrößern"), action: .zoomIn, settings: shortcuts)
             }
 
-            Text("Doppelklick Raster · \(shortcuts.shortcut(for: .toggleZoom).displayString) 100 % · ←→ blättern")
+            Text(doubleClickZooms
+                 ? L("Doppelklick und \(shortcuts.hint(.toggleZoom)) 100 % · ←→ blättern")
+                 : L("Doppelklick Raster · \(shortcuts.shortcut(for: .toggleZoom).displayString) 100 % · ←→ blättern"))
                 .font(DK.Font.micro)
                 .foregroundStyle(DK.Text.secondary)
         }
@@ -429,6 +481,9 @@ struct PhotoSortLoupeView: View {
     private func startPreload(around url: URL) {
         preloadTask?.cancel()
         guard let i = photos.firstIndex(where: { $0.url == url }) else { return }
+        // Bei 100 % mit eigenem Entwickler: die direkten Nachbarn als eingebettetes JPEG in voller Größe.
+        let large = developer != nil && zoomScale > 1.01
+            ? [1, -1].compactMap { photos.indices.contains(i + $0) && !photos[i + $0].isVideo ? photos[i + $0].url : nil } : []
         let neighbours = [1, -1, 2, -2, 3, -3].compactMap { d -> URL? in
             photos.indices.contains(i + d) && !photos[i + d].isVideo ? photos[i + d].url : nil
         }
@@ -440,6 +495,12 @@ struct PhotoSortLoupeView: View {
                         _ = await ThumbnailCache.shared.load(u, size: Self.previewSize, priority: .low)
                     }
                 }
+                for u in large {
+                    group.addTask {
+                        guard !Task.isCancelled else { return }
+                        _ = await ThumbnailCache.shared.load(u, size: DevelopedImages.jpegSize, priority: .low)
+                    }
+                }
             }
         }
     }
@@ -449,6 +510,11 @@ struct PhotoSortLoupeView: View {
     private func loadFullResolutionOnDemand(for url: URL) {
         fullResTask?.cancel()
         loadingFullRes = true
+        fullResURL = url
+        if let developer {
+            fullResTask = Task { await develop(url, with: developer) }
+            return
+        }
         fullResTask = Task {
             if let full = await ThumbnailCache.shared.loadFullResolution(url) {
                 guard !Task.isCancelled, photo.url == url else { return }
@@ -458,6 +524,26 @@ struct PhotoSortLoupeView: View {
             }
             if photo.url == url { loadingFullRes = false }
         }
+    }
+
+    /// Erst das eingebettete JPEG in voller Größe, dann das entwickelte RAW. Ausschnitt und Zoom bleiben, weil beide
+    /// eingepasst und gleich vergrößert werden. Beim Weiterblättern wird abgebrochen.
+    private func develop(_ url: URL, with developer: @Sendable (URL) async -> CGImage?) async {
+        if DevelopedImages.cached(url) == nil,
+           let jpeg = await ThumbnailCache.shared.load(url, size: DevelopedImages.jpegSize, priority: .veryHigh) {
+            guard !Task.isCancelled else { return }
+            baseImage = jpeg
+            applyDevelopSettings(developSettings)
+        }
+        guard !Task.isCancelled else { return }
+        let raw = await DevelopedImages.load(url, with: developer)
+        guard !Task.isCancelled else { return }
+        if let raw {
+            baseImage = raw
+            applyDevelopSettings(developSettings)
+            isFullResolution = true
+        }
+        loadingFullRes = false
     }
 
     private func clampedOffset(_ offset: CGSize, in size: CGSize, scale: CGFloat) -> CGSize {
@@ -490,7 +576,8 @@ struct PhotoSortLoupeView: View {
 
     private func loadLoupeImages(for url: URL) async {
         // 1. Vollauflösung schon im Cache? Sofort zeigen.
-        if let fullCached = ThumbnailCache.shared.cached(url, size: 0) {
+        if let fullCached = developer == nil ? ThumbnailCache.shared.cached(url, size: 0)
+            : (zoomScale > 1.01 ? DevelopedImages.cached(url) : nil) {
             baseImage = fullCached
             applyDevelopSettings(developSettings)
             isFullResolution = true

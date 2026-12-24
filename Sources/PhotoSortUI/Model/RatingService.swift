@@ -110,9 +110,19 @@ public final class RatingService {
         }
     }
 
+    /// Eingebettet: Fällt das fokussierte Foto durch die Bewertung aus dem Filter, rückt der Fokus auf das nächste
+    /// (sonst spränge das Weitergehen an den Anfang).
+    private func reconciledHiddenFocus(_ previous: [URL]) -> Bool {
+        guard browser.isEmbedded, let focus = browser.selection.focus, previous.contains(focus),
+              !browser.selection.order.contains(focus) else { return false }
+        browser.selection.reconcile(previousOrder: previous)
+        return true
+    }
+
     public func setStars(_ value: Int, for explicitTargets: [URL]? = nil, allowAutoAdvance: Bool = true) {
         let targets = explicitTargets ?? browser.selection.targets
         guard !targets.isEmpty else { return }
+        let previousOrder = browser.selection.order
         if browser.cardRatings == nil {
             guard browser.offline.requireVolumes(for: targets, Self.needsVolume) else { return }
             readStored(targets)
@@ -139,6 +149,7 @@ public final class RatingService {
         }
         let action = value == 0 ? L("Sterne entfernen") : value == 1 ? L("1 Stern") : L("\(value) Sterne")
         registerUndo(before: before, after: starsSnapshot(targets), name: "\(action) (\(BrowserModel.fotos(targets.count)))")
+        if reconciledHiddenFocus(previousOrder) { return }
         if allowAutoAdvance && browser.autoAdvance && targets.count == 1 {
             browser.selection.move(1)
         }
@@ -146,7 +157,9 @@ public final class RatingService {
 
     public func setColorLabel(_ label: String?, for explicitTargets: [URL]? = nil, allowAutoAdvance: Bool = true) {
         let targets = explicitTargets ?? browser.selection.targets
-        guard !targets.isEmpty, browser.offline.requireVolumes(for: targets, Self.needsVolume) else { return }
+        guard !targets.isEmpty, !browser.refusesOnCard(),
+              browser.offline.requireVolumes(for: targets, Self.needsVolume) else { return }
+        let previousOrder = browser.selection.order
         if browser.cardRatings == nil { readStored(targets) }
         let before = fileSnapshot(targets)   // Etiketten liegen auch bei Karten in `ratingsByURL`
         let byURL = Dictionary(browser.photos.map { ($0.url, $0) }, uniquingKeysWith: { a, _ in a })
@@ -167,6 +180,7 @@ public final class RatingService {
         } else {
             browser.status = L("Farbetikett für \(targets.count) Aufnahme(n) entfernt")
         }
+        if reconciledHiddenFocus(previousOrder) { return }
         if allowAutoAdvance && browser.autoAdvance && targets.count == 1 {
             browser.selection.move(1)
         }
@@ -174,6 +188,7 @@ public final class RatingService {
 
     /// Verschiebt Auswahl bzw. fokussiertes Foto der aktiven Stufen-Sammlung direkt in die Zielstufe.
     public func moveTargetsToTier(_ tier: CurationTier, targets explicitTargets: [URL]? = nil) {
+        guard !browser.isEmbedded else { return }
         guard case .collection(let sourceID) = browser.activeSource,
               let src = browser.collectionStore.collection(id: sourceID), src.groupName != nil, src.tier != nil else {
             browser.status = L("Stufen-Kürzel wirken nur in einer Vorauswahl-Sammlung (Must Have / Nice / Additional / Rest)")
@@ -199,6 +214,7 @@ public final class RatingService {
     }
 
     public func moveTargetsBetweenTiers(_ urls: [URL], fromCollectionID sourceID: UUID, promote: Bool) {
+        guard !browser.isEmbedded else { return }
         let previous = browser.collectionStore
         var store = browser.collectionStore
         guard let result = store.moveBetweenTiers(urls, fromCollectionID: sourceID, promote: promote) else {
@@ -220,6 +236,7 @@ public final class RatingService {
 
     /// Gruppenname der aktiven Fotobuch-Sammlung (nur dort ist der Stufentausch aktiv).
     var activePhotobookGroup: String? {
+        if browser.isEmbedded { return nil }
         // Im Arbeitsbereich Fotobuch gilt das geöffnete (gespeicherte) Projekt.
         if browser.workspace == .photobook, let g = browser.photobook?.selectedGroup { return g }
         guard case .collection(let id) = browser.activeSource,
@@ -231,6 +248,7 @@ public final class RatingService {
     /// - Returns: `true`, wenn getauscht wurde.
     @discardableResult
     public func swapTiers(_ a: URL, _ b: URL) -> Bool {
+        guard !browser.isEmbedded else { return false }
         guard let group = activePhotobookGroup else {
             browser.status = L("Stufen tauschen gibt es nur in einer Fotobuch-Sammlung")
             return false
@@ -254,6 +272,7 @@ public final class RatingService {
     /// Gibt die Anzahl verschobener Fotos zurück.
     @discardableResult
     public func moveToTier(_ tier: CurationTier, urls: [URL], inGroup group: String) -> Int {
+        guard !browser.isEmbedded else { return 0 }
         let previous = browser.collectionStore
         var store = browser.collectionStore
         var moved = 0

@@ -124,7 +124,12 @@ public struct BrowserTab: Identifiable, Equatable, Sendable {
     public var source: LibrarySource?
     public var starsFilter: Set<Int>
     public var fileTypes: SessionImport.FileTypes
-    public var labelFilter: String?
+    public var labelFilters: Set<String>
+    public var excludeVideos = false
+    public var labelFilter: String? {
+        get { labelFilters.count == 1 ? labelFilters.first : nil }
+        set { labelFilters = newValue.map { [$0] } ?? [] }
+    }
     public var sortOrder: PhotoSortOrder
     public var loupe: Bool
     public var searchText = ""
@@ -142,7 +147,7 @@ public struct BrowserTab: Identifiable, Equatable, Sendable {
         self.source = source
         self.starsFilter = starsFilter
         self.fileTypes = fileTypes
-        self.labelFilter = labelFilter
+        self.labelFilters = labelFilter.map { [$0] } ?? []
         self.sortOrder = sortOrder
         self.loupe = loupe
     }

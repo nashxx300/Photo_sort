@@ -71,10 +71,15 @@ public struct ThumbCellModel: Equatable, Sendable {
     public var stackCount: Int = 1
     /// Tooltip des Stapel-Abzeichens; ohne Angabe der Text für ähnliche Fotos.
     public var stackHelp: String?
+    /// Symbol und Name der Rolle in einer Serie (nur in echten Serien).
+    public var roleSymbol: String?
+    public var roleTitle: String?
     /// Zeilen bei „Ausführlich“: Uhrzeit hinter dem Namen, darunter Belichtung.
     public var timeText: String?
     public var exifText: String?
     public var density: ThumbDensity = .standard
+    /// Abgeblendet wie ein abgelehntes Foto (Host-App).
+    public var isDimmed = false
 
     public init(id: String, title: String, image: ThumbImageSource = .none, load: ThumbLoadState = .ready,
                 rating: Int = 0, label: String? = nil, tier: CurationTier? = nil, source: String? = nil,
@@ -219,9 +224,12 @@ public struct ThumbCell: View, Equatable {
                 case let .file(url, px): ThumbnailImage(url: url, size: px)
                 }
             }
-            .opacity(model.isRejected ? DK.State.rejectedDim : 1)
+            .opacity(model.isRejected || model.isDimmed ? DK.State.rejectedDim : 1)
         }
     }
+
+    /// Nur mit Inhalt liegt unten ein dunkler Verlauf auf dem Bild.
+    private var hasFooter: Bool { model.rating != 0 || isHover || model.tier != nil || model.source != nil }
 
     @ViewBuilder private var overlays: some View {
         if model.density != .imageOnly {
@@ -241,7 +249,7 @@ public struct ThumbCell: View, Equatable {
                     }
                     .font(DK.Font.micro)
                     .padding(.horizontal, DK.Space.xs).padding(.vertical, 3)
-                    .background(DK.State.scrim)
+                    .background { if hasFooter { DK.State.scrim } }
                 }
                 // Oben
                 VStack {
@@ -249,6 +257,7 @@ public struct ThumbCell: View, Equatable {
                         if model.stackCount > 1 { stackBadge }
                         Spacer(minLength: 0)
                         HStack(spacing: 2) {
+                            if let role = model.roleSymbol { statusIcon(role) }
                             if model.flags.contains(.inCollection) { statusIcon("bookmark.fill") }
                             if model.flags.contains(.developed) { statusIcon("gearshape.fill") }
                             if model.flags.contains(.imported) { statusIcon("checkmark.circle.fill") }
@@ -326,6 +335,7 @@ public struct ThumbCell: View, Equatable {
         if let t = model.tier { p.append(t.title) }
         if let s = model.source { p.append(s) }
         if model.stackCount > 1 { p.append(L("Stapel mit \(model.stackCount) Fotos")) }
+        if let r = model.roleTitle { p.append(r) }
         if model.flags.contains(.inCollection) { p.append(L("in Sammlung")) }
         if model.flags.contains(.developed) { p.append(L("entwickelt")) }
         if model.flags.contains(.imported) { p.append(L("importiert")) }

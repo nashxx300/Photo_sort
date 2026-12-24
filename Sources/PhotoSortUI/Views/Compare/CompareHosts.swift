@@ -31,6 +31,7 @@ struct CompareHostView: View {
                 },
                 shortcuts: browser.shortcutSettings
             )
+            .developing(browser.embedding?.loupeFullImage)
         } else {
             DKEmptyState(symbol: "rectangle.split.2x1", title: L("Kein Vergleich möglich"),
                          message: L("Für den Vergleich braucht es mindestens zwei sichtbare Fotos."),

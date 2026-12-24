@@ -24,15 +24,18 @@ struct InspectorView: View {
                 InspectorInfoSection(loader: loader, url: shownURL)
                 InspectorCollectionsSection(url: shownURL)
                 InspectorRatingSection(loader: loader)
-                DKPanel(L("Schnell-Entwicklung"), icon: "slider.horizontal.3", id: "inspector.develop") {
-                    if let url = browser.viewTarget ?? selection.focus ?? browser.visiblePhotos.first?.url {
-                        BrowserDevelopPanel(currentURL: url)
-                    } else {
-                        Text("Zuerst ein Foto auswählen")
-                            .font(DK.Font.body)
-                            .foregroundStyle(DK.Text.tertiary)
+                if !browser.isEmbedded {
+                    DKPanel(L("Schnell-Entwicklung"), icon: "slider.horizontal.3", id: "inspector.develop") {
+                        if let url = browser.viewTarget ?? selection.focus ?? browser.visiblePhotos.first?.url {
+                            BrowserDevelopPanel(currentURL: url)
+                        } else {
+                            Text("Zuerst ein Foto auswählen")
+                                .font(DK.Font.body)
+                                .foregroundStyle(DK.Text.tertiary)
+                        }
                     }
                 }
+                if let extra = browser.embedding?.inspectorExtra { extra(shownURL) }
             }
         }
         .background(DK.Surface.panel)
@@ -106,7 +109,8 @@ struct InspectorRatingSection: View {
         @Bindable var browser = browser
         let targets = browser.viewTarget.map { [$0] } ?? selection.targets
         let store = browser.collectionStore
-        let group = InspectorLogic.projectGroup(for: targets, active: browser.ratings.activePhotobookGroup, store: store)
+        let group = browser.isEmbedded ? nil
+            : InspectorLogic.projectGroup(for: targets, active: browser.ratings.activePhotobookGroup, store: store)
         // Zeigt das Fotobuch einen noch nicht übernommenen Vorschlag, gelten dessen Stufen (wie ⌥1–⌥4 und Ziehen).
         let pending = browser.workspace == .photobook && group != nil && group == browser.photobook.selectedGroup
             ? browser.photobook.pendingTiers : nil
@@ -132,6 +136,8 @@ struct InspectorRatingSection: View {
                         get: { summary.label.uniformValue ?? nil },
                         set: { browser.ratings.setColorLabel($0, for: targets, allowAutoAdvance: false) }),
                     isMixed: summary.label.isMixed, shortcuts: labelShortcuts)
+                    .disabled(browser.cardRatings != nil)   // auf der Karte gibt es nur Sterne
+                    .opacity(browser.cardRatings != nil ? DK.Opacity.mixed : 1)
                     .help(Tip.Inspector.label, disabledReason: enabled ? nil : Tip.Inspector.noSelection)
 
                 if browser.workspace == .photobook, browser.photobook.isCalendar, enabled {
@@ -175,8 +181,8 @@ struct InspectorRatingSection: View {
         var out: [String: String] = [:]
         for action in RatingAction.colorActions {
             guard let name = action.labelValue ?? nil else { continue }
-            let sc = browser.shortcutSettings.shortcut(for: action)
-            if sc.isAssigned { out[name] = sc.displayString }
+            let key = browser.shortcutSettings.hint(action)
+            if !key.isEmpty { out[name] = key }
         }
         return out
     }
@@ -193,6 +199,7 @@ struct InspectorCollectionsSection: View {
         DKPanel(L("Sammlungen"), icon: "rectangle.stack", id: "inspector.collections") {
             if let url {
                 let collections = browser.collectionStore.collections(containing: url)
+                    .filter { !browser.isEmbedded || $0.tier == nil }
                 if collections.isEmpty {
                     Text("In keiner Sammlung")
                         .font(DK.Font.body)

@@ -24,7 +24,7 @@ extension PhotoSortSidebarView {
         }) {
             let items: [(title: String, symbol: String, url: URL)] = [
                 (L("Aufnahmeordner"), "camera", s.url(.capture)),
-                (L("Auswahlordner"), "tray.and.arrow.down", s.url(.selects)),
+                (browser.embedding?.selectsFolderName ?? L("Auswahlordner"), "tray.and.arrow.down", s.url(.selects)),
                 (L("Ausgabeordner"), "gearshape", s.url(.output)),
                 (L("Papierkorb"), "trash", s.url(.trash)),
             ]
@@ -181,6 +181,9 @@ extension PhotoSortSidebarView {
         }
         Button("Im Finder zeigen") {
             NSWorkspace.shared.activateFileViewerSelecting([folder])
+        }
+        if let menu = browser.embedding?.folderMenu {
+            menu(folder)
         }
         Divider()
         Button(
