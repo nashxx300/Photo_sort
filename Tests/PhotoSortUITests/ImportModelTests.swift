@@ -321,4 +321,66 @@ final class ImportModelTests: XCTestCase {
         m.resetSeqn()
         XCTAssertEqual(m.settings.seqn, "PM-0001")
     }
+
+    /// Was in der offenen Session liegt, fehlt in einer neuen: Die Markierung „Importiert“ gilt nur für das Ziel.
+    func testImportedMarksFollowTarget() async throws {
+        let session = try Session.create(name: "Offen", in: dir)
+        for f in files.prefix(2) { try FileManager.default.copyItem(at: f, to: session.url(.capture).appendingPathComponent(f.lastPathComponent)) }
+        let m = makeModel()
+        m.context.activeSession = session
+        m.newSession = false
+        m.settings.rename = false
+        await ready(m)
+        let two = Set(files.prefix(2).map(\.lastPathComponent))
+        XCTAssertEqual(Set(m.alreadyImportedURLs.map(\.lastPathComponent)), two)
+        m.deselectAlreadyImported()
+        m.replan()
+        await m.planTask?.value
+        XCTAssertEqual(m.plan?.items.count, 1)
+        XCTAssertEqual(Set(m.alreadyImportedURLs.map(\.lastPathComponent)), two, "abgewählt, aber weiter importiert")
+        m.newSession = true
+        m.replan()
+        await m.planTask?.value
+        XCTAssertEqual(m.alreadyImportedURLs, [])
+    }
+
+    /// Scheitert alles, bleibt keine leere Session zurück; sonst käme bei jedem Versuch eine weitere dazu.
+    func testFailedImportLeavesNoEmptySession() async throws {
+        let m = makeModel(runner: { plan, _, _, _ in
+            for root in plan.newSessionRoots { _ = try Session.create(name: root.lastPathComponent, in: root.deletingLastPathComponent()) }
+            throw PhotoSortError.message("voll")
+        })
+        m.settings.primary = dir.path
+        m.settings.sessionName = "PS-Test-\(UUID().uuidString)"
+        // Das leere Gerüst landet im Papierkorb des Benutzers: dort wieder wegräumen.
+        let trash = try FileManager.default.url(for: .trashDirectory, in: .userDomainMask, appropriateFor: nil, create: false)
+        defer { try? FileManager.default.removeItem(at: trash.appendingPathComponent(m.settings.sessionName)) }
+        await ready(m)
+        let root = try XCTUnwrap(m.plan?.newSessionRoot)
+        m.start()
+        await m.runTask?.value
+        XCTAssertFalse(m.running)
+        XCTAssertFalse(m.error.isEmpty)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: root.path))
+    }
+
+    /// Schnelle Änderungen hintereinander: Es gilt die letzte.
+    func testQuickChangesPlanLastState() async {
+        let m = makeModel()
+        await ready(m)
+        for f in files.prefix(2) {
+            m.selectedURLs = m.selectedURLs.filter { $0.lastPathComponent != f.lastPathComponent }
+            m.replan()
+        }
+        XCTAssertNotNil(m.importBlockReason, "bis dahin gesperrt")
+        await m.planTask?.value
+        XCTAssertEqual(m.plan?.items.map(\.source.lastPathComponent), [files[2].lastPathComponent])
+        XCTAssertFalse(m.planning)
+    }
+
+    func testShiftRangeFollowsShownOrder() {
+        let p = files.compactMap(PhotoInfo.stub), shown = [p[2], p[0], p[1]]
+        XCTAssertEqual(ImportRules.range(from: files[0], to: files[2], in: shown), [files[2], files[0]])
+        XCTAssertNil(ImportRules.range(from: files[1], to: files[2], in: [p[2]]), "Anfang ausgeblendet")
+    }
 }

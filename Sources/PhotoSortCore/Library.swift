@@ -244,15 +244,48 @@ public enum Library {
 
     /// Schreibt Bewertung und Etikett ins Sidecar; vorhandene andere XMP-Daten bleiben erhalten.
     public static func setRating(_ r: Rating, for url: URL) throws {
-        try XMPSidecar.update(sidecarURL(for: url)) { meta in
-            CGImageMetadataSetValueWithPath(meta, nil, "xmp:Rating" as CFString, String(r.stars) as CFString)
-            if let l = r.label {
-                CGImageMetadataSetValueWithPath(meta, nil, "xmp:Label" as CFString, (germanToEnglish[l] ?? l) as CFString)
-            } else {
-                CGImageMetadataRemoveTagWithPath(meta, nil, "xmp:Label" as CFString)
-            }
-        }
+        try XMPSidecar.update(sidecarURL(for: url)) { write(r, to: $0) }
         PhotoMetadataCache.shared.updateRating(r, for: url)
+    }
+
+    private static func write(_ r: Rating, to meta: CGMutableImageMetadata) {
+        CGImageMetadataSetValueWithPath(meta, nil, "xmp:Rating" as CFString, String(r.stars) as CFString)
+        if let l = r.label {
+            CGImageMetadataSetValueWithPath(meta, nil, "xmp:Label" as CFString, (germanToEnglish[l] ?? l) as CFString)
+        } else {
+            CGImageMetadataRemoveTagWithPath(meta, nil, "xmp:Label" as CFString)
+        }
+    }
+
+    /// Ergänzt (`text`, durch Komma getrennt) und entfernt Schlüsselwörter im Sidecar. Sterne aus Capture One und DxO
+    /// gelten nur, solange deren Datei neuer ist als das Sidecar; sie kommen deshalb mit hinein und gingen sonst verloren.
+    public static func changeKeywords(adding text: String = "", removing: Set<String> = [], for url: URL) throws {
+        let sidecar = sidecarURL(for: url), path = MetaField.keywords.xmp.path, new = keywordList(text)
+        func changed(_ old: [String]) -> [String] {
+            let kept = old.filter { !removing.contains($0) }
+            return kept + new.filter { !kept.contains($0) }
+        }
+        let old = XMPSidecar.value(.keywords, in: sidecar)
+        guard changed(old) != old else { return }
+        let rating = newerRating(for: url)
+        try XMPSidecar.update(sidecar) { meta in
+            let list = changed(XMPSidecar.strings(meta, path))
+            if list.isEmpty {
+                CGImageMetadataRemoveTagWithPath(meta, nil, path as CFString)
+            } else {
+                XMPSidecar.set(meta, path, .bag, list)
+            }
+            if let rating { write(rating, to: meta) }
+        }
+    }
+
+    /// Bewertung, die nur gilt, weil sie jünger ist als das Sidecar.
+    private static func newerRating(for url: URL) -> Rating? {
+        guard let info = PhotoInfo.stub(url) else { return nil }
+        let sidecar = sidecarURL(for: url), date = modified(sidecar), rating = rating(for: info)
+        if let cos = CaptureOne.settingsURL(for: url), modified(cos) > date, CaptureOne.rating(settings: cos) != nil { return rating }
+        let own = XMPSidecar.read(sidecar).flatMap { CGImageMetadataCopyStringValueWithPath($0, nil, "xmp:Rating" as CFString) as String? }.flatMap { Int($0) }
+        return modified(dopURL(for: url)) > date && (own ?? 0) != 0 && own != rating.stars ? rating : nil
     }
 
     // Bridge schreibt die Etikettnamen in der Sprache der Oberfläche; wir speichern englisch

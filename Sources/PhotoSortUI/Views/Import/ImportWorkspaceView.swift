@@ -34,6 +34,7 @@ struct ImportWorkspaceView: View {
                 browser.switchWorkspace(.library)
                 browser.selectSource(.folder(url.standardizedFileURL))
             })
+            .disabled(model.running)
             Spacer(minLength: 0)
             if !browser.showInspector {
                 // Inspektor ausgeblendet: Hauptknopf bleibt erreichbar.

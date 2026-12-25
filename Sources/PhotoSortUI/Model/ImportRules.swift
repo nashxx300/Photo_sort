@@ -21,6 +21,14 @@ enum ImportRules {
         stars.contains(rating) || (isVideo && rating == 0 && !stars.isEmpty)
     }
 
+    /// ⇧-Klick: alles zwischen dem letzten und diesem Klick, in der angezeigten Reihenfolge. `nil`, wenn der letzte
+    /// inzwischen ausgeblendet ist.
+    static func range(from last: URL, to url: URL, in shown: [PhotoInfo]) -> [URL]? {
+        guard last != url, let a = shown.firstIndex(where: { $0.url == last }),
+              let b = shown.firstIndex(where: { $0.url == url }) else { return nil }
+        return shown[min(a, b)...max(a, b)].map(\.url)
+    }
+
     /// Was aus der Auswahl wird.
     struct Counts: Equatable {
         var selected = 0

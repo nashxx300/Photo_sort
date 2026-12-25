@@ -11,6 +11,8 @@ struct TextPromptSheet: View {
     let confirmTitle: String
     var help: (() -> Void)?
     @Binding var text: String
+    /// Grund, warum dieser Name nicht geht.
+    var problem: (String) -> String? = { _ in nil }
     let onConfirm: () -> Void
     let onCancel: () -> Void
     @FocusState private var focused: Bool
@@ -20,7 +22,7 @@ struct TextPromptSheet: View {
     var body: some View {
         DKSheet(
             title: title, help: help,
-            primary: .init(confirmTitle, disabledReason: trimmed.isEmpty ? L("Zuerst einen Namen eingeben") : nil, run: onConfirm),
+            primary: .init(confirmTitle, disabledReason: trimmed.isEmpty ? L("Zuerst einen Namen eingeben") : problem(trimmed), run: onConfirm),
             cancel: onCancel
         ) {
             Form {

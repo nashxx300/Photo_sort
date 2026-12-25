@@ -90,6 +90,8 @@ public struct SessionImport: Sendable {
         public var logKey: String? = nil
         /// Laut Protokoll schon importiert (`target` = frühere Kopie).
         public var alreadyImported = false
+        /// Die Datei selbst bringt Sterne von der Kamera mit, die beim Sichten weggenommen wurden.
+        var clearsEmbeddedRating = false
     }
 
     public var items: [Item]
@@ -503,7 +505,7 @@ public struct SessionImport: Sendable {
                 // Schon importiert? Auch unter NAME_2, NAME_3 … (früherer Namenskonflikt).
                 var k = 2, cand = target
                 while o.skipExisting && fm.fileExists(atPath: cand.path) && !skip {
-                    if size(cand) == fsize && !used.contains(cand.path.lowercased()) { skip = true; target = cand }
+                    if !used.contains(cand.path.lowercased()), isCopy(cand, of: f, size: fsize) { skip = true; target = cand }
                     cand = dir.appendingPathComponent("\(name)_\(k).\(ext)")
                     k += 1
                 }
@@ -522,7 +524,8 @@ public struct SessionImport: Sendable {
                 bk = (sub.isEmpty ? b : b.appendingPathComponent(sub)).appendingPathComponent(target.lastPathComponent)
             }
             let rating = infoByURL[f].map { stars($0, o) } ?? override(f, o)
-            items.append(Item(source: f, target: target, backup: bk, skip: skip, rating: rating, size: fsize, logKey: logKey))
+            items.append(Item(source: f, target: target, backup: bk, skip: skip, rating: rating, size: fsize, logKey: logKey,
+                              clearsEmbeddedRating: rating == 0 && (infoByURL[f]?.embeddedRating ?? 0) != 0))
         }
         var p = SessionImport(items: items, folders: folders,
                               nextSeqn: IngestSequence.advance(o.seqn, by: seqnCount),
@@ -532,6 +535,30 @@ public struct SessionImport: Sendable {
         p.addKeywords = o.addKeywords
         p.importLog = o.importLog
         return p
+    }
+
+    /// Ist `copy` eine frühere Kopie von `source`? Name und Größe reichen nicht: Unkomprimierte RAWs einer Kamera sind
+    /// alle gleich groß, und Namen wiederholen sich (zweite Kamera, übergelaufener Zähler). Kopien behalten das
+    /// Dateidatum; stimmt es nicht, entscheiden Stichproben aus dem Inhalt.
+    static func isCopy(_ copy: URL, of source: URL, size fsize: Int) -> Bool {
+        guard size(copy) == fsize else { return false }
+        let source = source.resolvingSymlinksInPath()
+        func modified(_ u: URL) -> Date? { (try? FileManager.default.attributesOfItem(atPath: u.path))?[.modificationDate] as? Date }
+        // Karten mit FAT speichern die Zeit auf zwei Sekunden genau.
+        if let a = modified(copy), let b = modified(source), abs(a.timeIntervalSince(b)) <= 2 { return true }
+        guard let a = samples(copy, size: fsize) else { return false }
+        return a == samples(source, size: fsize)
+    }
+
+    /// Anfang (dort stehen Aufnahmezeit und Vorschau), Mitte und Ende einer Datei.
+    private static func samples(_ u: URL, size: Int) -> [Data]? {
+        guard let h = try? FileHandle(forReadingFrom: u) else { return nil }
+        defer { try? h.close() }
+        let part = 64 * 1024
+        return try? [0, max(0, size / 2 - part / 2), max(0, size - part)].map { offset in
+            try h.seek(toOffset: UInt64(offset))
+            return try h.read(upToCount: part) ?? Data()
+        }
     }
 
     /// Größe der Datei selbst, auch wenn `u` ein Symlink ist.
@@ -558,8 +585,12 @@ public struct SessionImport: Sendable {
             }
         }
         let todo = items.filter { !$0.skip }
+        func saveLog(_ log: ImportLog?) {
+            guard let log else { return }
+            StoreFile.saveReporting(L("Import-Protokoll")) { try log.save() }
+        }
         if todo.isEmpty {
-            try? importLog?.save()
+            saveLog(importLog)
             return []
         }
 
@@ -579,6 +610,8 @@ public struct SessionImport: Sendable {
         }
         let stateLock = NSLock()
         let sidecarLock = NSLock()
+        let pairRatings = Self.pairRatings(todo)
+        var newSidecars = Set<String>()   // von diesem Import angelegt
         var log = importLog
         var done: [URL] = []
         var errors: [String] = []
@@ -628,10 +661,13 @@ public struct SessionImport: Sendable {
                         // RAW und JPEG teilen sich ggf. ein Sidecar; Zugriff seriell absichern.
                         sidecarLock.lock()
                         do {
+                            let sideKey = tside.path.lowercased()
+                            let isNew = newSidecars.contains(sideKey) || !localFM.fileExists(atPath: tside.path)
+                            if isNew { newSidecars.insert(sideKey) }
                             if localFM.fileExists(atPath: side.path), !localFM.fileExists(atPath: tside.path) {
                                 try localFM.copyItem(at: side, to: tside)
                             }
-                            try self.writeXMP(it, tside)
+                            try self.writeXMP(it, tside, rating: pairRatings[Self.pairKey(it.target)], keepsRating: !isNew)
                             sidecarLock.unlock()
                         } catch {
                             // Das Bild selbst ist kopiert; die Sicherungskopie darf daran nicht scheitern.
@@ -665,25 +701,41 @@ public struct SessionImport: Sendable {
         }
         group.wait()
 
-        try? log?.save()
+        saveLog(log)
         if !errors.isEmpty && done.isEmpty { throw PhotoSortError.message(L("Import fehlgeschlagen: ") + errors.joined(separator: "; ")) }
         // Reihenfolge des Plans, nicht die zufällige der parallelen Kopien.
         let finished = Set(done)
         return todo.map(\.target).filter { finished.contains($0) }
     }
 
-    func writeXMP(_ it: Item, _ sidecar: URL) throws {
+    static func pairKey(_ target: URL) -> String { target.deletingPathExtension().path.lowercased() }
+
+    /// Sterne je Zielname: RAW und JPEG teilen sich ein Sidecar und werden parallel kopiert. Die Sterne der RAW gehen vor,
+    /// unbewertet zählt nur, wenn beide es sind.
+    static func pairRatings(_ items: [Item]) -> [String: (stars: Int, clears: Bool)] {
+        var out: [String: (stars: Int, clears: Bool, raw: Bool)] = [:]
+        for it in items {
+            guard let r = it.rating else { continue }
+            let k = pairKey(it.target), raw = MediaTypes.rawExtensions.contains(it.source.pathExtension.lowercased())
+            guard let old = out[k] else { out[k] = (r, it.clearsEmbeddedRating, raw); continue }
+            let better = r != 0 && (old.stars == 0 || (raw && !old.raw))
+            out[k] = (better ? r : old.stars, old.clears || it.clearsEmbeddedRating, better ? raw : old.raw)
+        }
+        return out.mapValues { ($0.stars, $0.clears) }
+    }
+
+    /// `keepsRating`: Das Sidecar lag schon vor dem Import im Ziel, z. B. weil die RAW früher importiert und seither
+    /// bewertet wurde. Seine Sterne sind neuer als die auf der Karte.
+    func writeXMP(_ it: Item, _ sidecar: URL, rating: (stars: Int, clears: Bool)?, keepsRating: Bool) throws {
         let renamed = it.source.deletingPathExtension().lastPathComponent != it.target.deletingPathExtension().lastPathComponent
-        let fm = FileManager.default
-        let hasSidecar = fm.fileExists(atPath: sidecar.path)
-        let needRating = (it.rating ?? 0) != 0
-        guard !metadata.isEmpty || renamed || needRating else { return }
+        let hasRating = XMPSidecar.read(sidecar).map { CGImageMetadataCopyTagWithPath($0, nil, "xmp:Rating" as CFString) != nil } ?? false
+        var stars: Int?
+        if let rating, !(keepsRating && hasRating), rating.stars != 0 || hasRating || rating.clears { stars = rating.stars }
         // Ohne geändertes Sidecar nichts anlegen, wenn es nichts zu schreiben gibt.
-        if !hasSidecar && metadata.isEmpty && !renamed && !needRating { return }
+        guard !metadata.isEmpty || renamed || stars != nil else { return }
         try XMPSidecar.update(sidecar) { meta in
-            if let r = it.rating,
-               r != 0 || CGImageMetadataCopyTagWithPath(meta, nil, "xmp:Rating" as CFString) != nil {
-                CGImageMetadataSetValueWithPath(meta, nil, "xmp:Rating" as CFString, String(r) as CFString)
+            if let stars {
+                CGImageMetadataSetValueWithPath(meta, nil, "xmp:Rating" as CFString, String(stars) as CFString)
             }
             // RAW und JPEG teilen sich ein Sidecar; der Name der RAW gewinnt.
             let raw = MediaTypes.rawExtensions.contains(it.source.pathExtension.lowercased())

@@ -112,6 +112,9 @@ public struct PhotoSortSidebarView: View {
         .background(DK.Surface.panel)
         .onChange(of: selectedPhotoURLs) { _, _ in reloadKeywords() }
         .onAppear { reloadKeywords() }
+        .onChange(of: browser.folderRevisions) { old, new in
+            reloadSubfolders(of: new.keys.filter { new[$0] != old[$0] && subfolderCache[$0] != nil })
+        }
         .sheet(isPresented: $showNewSessionSheet) { newSessionSheet }
         .confirmationDialog(
             "Was soll gelöscht werden?",
@@ -163,6 +166,13 @@ public struct PhotoSortSidebarView: View {
             }
         }
     }
+}
+
+/// Kontextmenü, das erst beim Öffnen entsteht. Sonst berechnet jede Zeile ihres bei jedem Neuzeichnen, bei großen Projekten
+/// also mit jeder neuen Auswahl die Ordner Tausender Fotos.
+struct LazyMenu<Content: View>: View {
+    @ViewBuilder let content: () -> Content
+    var body: some View { content() }
 }
 
 /// Verlauf zuletzt geöffneter Sessions (gespeichert in UserDefaults).

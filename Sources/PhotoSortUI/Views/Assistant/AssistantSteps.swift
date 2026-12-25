@@ -70,7 +70,9 @@ struct AssistantRangeStep: View {
                     model.draft = d
                 }))
                 .help(limited ? Tip.Assistant.day : "")
-                AssistantNote(L("Balken: Fotos je Tag, farbig die für „Must Have“ gewählten. Ein Warnzeichen heißt: von diesem Tag ist keines dabei."))
+                AssistantNote(DayStripChart.marksGaps(days)
+                              ? L("Balken: Fotos je Tag, farbig die für „Must Have“ gewählten. Ein Warnzeichen heißt: von diesem Tag ist keines dabei.")
+                              : L("Balken: Fotos je Tag, farbig die für „Must Have“ gewählten."))
             }
             let n = model.photosWithoutDate
             AssistantOption(note: n == 1 ? L("Ein Foto hat kein Aufnahmedatum, zum Beispiel aus Nachrichten-Apps.")

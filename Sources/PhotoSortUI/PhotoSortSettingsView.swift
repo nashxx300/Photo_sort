@@ -289,12 +289,20 @@ private struct ShortcutRecorderButton: View {
         }
         .onDisappear {
             stopMonitor()
+            if isRecording { onCancel() }
         }
     }
 
     private func startMonitor() {
         stopMonitor()
+        let window = NSApp.keyWindow
         monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+            // Inzwischen in einem anderen Fenster: Die Taste gehört dorthin.
+            if let window, event.window !== window {
+                stopMonitor()
+                onCancel()
+                return event
+            }
             // Esc bricht ab
             if event.keyCode == 53 {
                 stopMonitor()

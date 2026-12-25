@@ -17,6 +17,8 @@ public struct ImportLog: Sendable {
     private var byNameAndSize: [String: [(t: Int, path: String)]] = [:]
     /// Neue Einträge je Zielordner, die `save` in dessen gemeinsames Protokoll schreibt (Schlüssel → relativer Pfad).
     private var sharedAdds: [URL: [String: String]] = [:]
+    /// Alle neuen Einträge seit dem Laden.
+    private var adds: [String: String] = [:]
     let url: URL
     /// Zielordner mit gemeinsamem Protokoll; in ihnen sucht `target` auch nach gleichen Aufnahmen.
     public let roots: [URL]
@@ -94,6 +96,7 @@ public struct ImportLog: Sendable {
 
     public mutating func add(key: String, target: URL) {
         entries[key] = target.path
+        adds[key] = target.path
         indexEntry(key: key, path: target.path)
         for root in roots {
             if let rel = Self.relative(target, to: root) { sharedAdds[root, default: [:]][key] = rel; break }
@@ -136,7 +139,11 @@ public struct ImportLog: Sendable {
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         let enc = JSONEncoder()
         enc.outputFormatting = [.sortedKeys]
-        try StoreFile.write(enc.encode(entries), to: url)
+        // Ein anderes Fenster oder Landscape Post kann seit dem Laden importiert haben: dessen Einträge behalten.
+        var own = StoreFile.load([String: String].self, from: url) ?? [:]
+        own.merge(entries) { saved, _ in saved }
+        own.merge(adds) { _, new in new }
+        try StoreFile.write(enc.encode(own), to: url)
         for (root, adds) in sharedAdds where !adds.isEmpty {
             var merged = Self.readShared(root)
             merged.merge(adds) { _, new in new }

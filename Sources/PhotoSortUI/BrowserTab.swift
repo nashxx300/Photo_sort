@@ -486,6 +486,7 @@ private struct TabSummaryPopoverView: View {
     let totalBytes: Int64?
     let onOpenFoldersInNewTab: ([URL]) -> Void
     let onSplitTab: () -> Void
+    @Environment(BrowserModel.self) private var browser: BrowserModel?
 
     private var formattedSize: String {
         guard let bytes = totalBytes else { return L("Wird berechnet …") }
@@ -545,14 +546,14 @@ private struct TabSummaryPopoverView: View {
                         .font(DK.Font.micro)
                         .buttonStyle(.link)
                     } else if case .collection = tab.source {
-                        let existingFolders = folders.filter { FileManager.default.fileExists(atPath: $0.path) }
-                        if !existingFolders.isEmpty {
-                            Button("Alle in neuem Tab öffnen") {
-                                onOpenFoldersInNewTab(existingFolders)
-                            }
-                            .font(DK.Font.micro)
-                            .buttonStyle(.link)
+                        // Erst beim Klick prüfen: Ein getrenntes Netzlaufwerk hielte sonst schon die Anzeige auf.
+                        Button("Alle in neuem Tab öffnen") {
+                            let existing = folders.filter { FileManager.default.fileExists(atPath: $0.path) }
+                            if existing.isEmpty { browser?.fail(L("Quellordner nicht erreichbar (Laufwerk getrennt?)")) }
+                            onOpenFoldersInNewTab(existing)
                         }
+                        .font(DK.Font.micro)
+                        .buttonStyle(.link)
                     }
                 }
 

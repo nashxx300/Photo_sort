@@ -120,7 +120,7 @@ struct PhotoInfoPopoverView: View {
                         StarsView(stars: rating.stars)
                             .font(DK.Font.micro)
                         if let lbl = rating.label {
-                            Text(lbl)
+                            Text(Rating.title(ofLabel: lbl))
                                 .font(DK.Font.micro)
                                 .padding(.horizontal, 6)
                                 .padding(.vertical, 1)

@@ -45,6 +45,18 @@ public final class ImportModel {
         var readOnly: Bool
         /// Wirksame Sterne je Aufnahme (Sichten, sonst Sidecar oder Kamera).
         var stars: [URL: Int]
+        /// Zielordner, in denen nach früheren Kopien gesucht wurde.
+        var roots: [URL]
+    }
+
+    /// Wohin und unter welchem Namen kopiert wird. Ändert sich das, gilt „liegt schon im Ziel“ nicht mehr.
+    private struct Destination: Equatable {
+        var newSession: Bool
+        var folder: String
+        var primary: String?
+        var sessionName: String
+        var fileName: String
+        var transliterate: Bool
     }
 
     public typealias Scanner = @Sendable (URL) -> [PhotoInfo]
@@ -95,6 +107,13 @@ public final class ImportModel {
     @ObservationIgnored private let cardFinder: CardFinder
     @ObservationIgnored private let runner: Runner
     @ObservationIgnored private var generation = 0
+    /// Frühere Kopien laut Import-Protokoll und die dabei durchsuchten Zielordner.
+    @ObservationIgnored private var loggedTargets: [URL: URL] = [:]
+    @ObservationIgnored private var loggedRoots: [URL] = []
+    /// Was laut Plan schon im Ziel liegt, ohne im Protokoll zu stehen.
+    @ObservationIgnored private var foundTargets: (destination: Destination, targets: [URL: URL])?
+    /// Optionen des aktuellen Plans samt Import-Protokoll.
+    @ObservationIgnored private var plannedOptions: SessionImport.Options?
     @ObservationIgnored private var cachedSource: URL?
     @ObservationIgnored private var hasInitializedSelection = false
     @ObservationIgnored private var activityID: UUID?
@@ -214,6 +233,8 @@ public final class ImportModel {
         selectedURLs = []
         alreadyImportedURLs = []
         importedTargets = [:]
+        loggedTargets = [:]
+        foundTargets = nil
         hasInitializedSelection = false
         cardRatings = nil
         ratings = [:]
@@ -375,6 +396,13 @@ public final class ImportModel {
     }
 
     public func options() -> SessionImport.Options {
+        var o = optionsWithoutLog()
+        o.importLog = ImportLog(roots: ImportLog.settingsRoots(settings))
+        return o
+    }
+
+    /// Das Import-Protokoll liegt zum Teil im Zielordner, vielleicht auf einem Netzlaufwerk: nur im Hintergrund laden.
+    private func optionsWithoutLog() -> SessionImport.Options {
         var o = SessionImport.Options()
         o.only = selectedURLs
         o.stars = settings.stars
@@ -390,7 +418,6 @@ public final class ImportModel {
         o.addKeywords = meta.addKeywords
         o.transliterate = settings.transliterate
         o.skipExisting = settings.onlyNew
-        o.importLog = ImportLog()
         o.folder = newSession ? "" : folder
         o.backup = settings.useSecondary ? settings.secondary.map { URL(fileURLWithPath: $0) } : nil
         return o
@@ -437,20 +464,24 @@ public final class ImportModel {
         }()
         let givenRatings: CardRatings? = context.initialSource?.standardizedFileURL == std ? context.initialCardRatings : nil
 
+        let roots = ImportLog.settingsRoots(settings)
+        // Beim Aufziehen eines Rahmens oder beim Tippen folgt gleich die nächste Änderung; nur die letzte zählt.
+        let waits = cached != nil && plan != nil
+
         planTask = Task { [weak self] in
+            if waits { try? await Task.sleep(for: .milliseconds(120)) }
+            guard !Task.isCancelled else { return }
             var infos = cached
             if infos == nil {
                 let scan = await Task.detached(priority: .userInitiated) { () -> SourceScan in
                     let infos = preloaded ?? scanner(src)
-                    let log = ImportLog()
-                    var targets: [URL: URL] = [:]
-                    for info in infos { if let t = log.target(info) { targets[info.url] = t } }
+                    let targets = Self.targets(infos, ImportLog(roots: roots))
                     let ratings = givenRatings ?? CardRatings.forSource(src)
                     let readOnly = (try? src.resourceValues(forKeys: [.volumeIsReadOnlyKey]))?.volumeIsReadOnly ?? false
                     let lookup = ratings?.lookup
                     let stars = Dictionary(zip(infos, Library.ratings(for: infos)).map { ($0.url, lookup?($0) ?? $1.stars) },
                                            uniquingKeysWith: { a, _ in a })
-                    return SourceScan(infos: infos, targets: targets, ratings: ratings, readOnly: readOnly, stars: stars)
+                    return SourceScan(infos: infos, targets: targets, ratings: ratings, readOnly: readOnly, stars: stars, roots: roots)
                 }.value
                 guard let self, gen == self.generation, !Task.isCancelled else { return }
                 self.adopt(scan, for: src)
@@ -462,17 +493,31 @@ public final class ImportModel {
                 ?? FileManager.default.urls(for: .picturesDirectory, in: .userDomainMask)[0]
             let name = self.settings.sessionName
             let session = self.context.activeSession
-            let o = self.options()
-            let p = await Task.detached(priority: .userInitiated) { () -> SessionImport? in
-                fresh
+            let base = self.optionsWithoutLog()
+            let searchAgain = self.loggedRoots != roots
+            let (p, o, targets) = await Task.detached(priority: .userInitiated) { () -> (SessionImport?, SessionImport.Options, [URL: URL]?) in
+                var o = base
+                let log = ImportLog(roots: roots)
+                o.importLog = log
+                let p = fresh
                     ? SessionImport.plan(rawInfos: infos, newSessionIn: parent, sessionName: name, options: o)
                     : session.map { SessionImport.plan(rawInfos: infos, session: $0, options: o) }
+                return (p, o, searchAgain ? Self.targets(infos, log) : nil)
             }.value
             guard gen == self.generation, !Task.isCancelled else { return }
+            if let targets { self.loggedTargets = targets; self.loggedRoots = roots }
             self.plan = p
-            self.mergePlanSkippedIntoImported(p)
+            self.plannedOptions = o
+            self.updateImported(p)
             self.planning = false
         }
+    }
+
+    /// Frühere Kopien der Aufnahmen, soweit es sie noch gibt.
+    nonisolated private static func targets(_ infos: [PhotoInfo], _ log: ImportLog) -> [URL: URL] {
+        var out: [URL: URL] = [:]
+        for info in infos { if let t = log.target(info) { out[info.url] = t } }
+        return out
     }
 
     private func adopt(_ scan: SourceScan, for src: URL) {
@@ -489,6 +534,8 @@ public final class ImportModel {
             }
         }
         sourceReadOnly = scan.readOnly
+        loggedTargets = scan.targets
+        loggedRoots = scan.roots
         importedTargets = scan.targets
         alreadyImportedURLs = Set(scan.targets.keys)
         if !hasInitializedSelection {
@@ -502,22 +549,20 @@ public final class ImportModel {
         }
     }
 
-    private func mergePlanSkippedIntoImported(_ plan: SessionImport?) {
-        guard let plan else { return }
-        var changed = false
-        var targets = importedTargets
-        var imported = alreadyImportedURLs
-        for item in plan.items where item.skip || item.alreadyImported {
-            if imported.insert(item.source).inserted { changed = true }
-            if targets[item.source] == nil {
-                targets[item.source] = item.target
-                changed = true
-            }
+    /// „Importiert“ sind Aufnahmen laut Protokoll und solche, die der Plan im Ziel findet. Letztere gelten nur für dieses
+    /// Ziel: Nach dem Wechsel in eine andere Session blieben sie sonst als erledigt markiert, obwohl sie dort fehlen.
+    private func updateImported(_ plan: SessionImport?) {
+        let here = Destination(newSession: newSession, folder: folder, primary: settings.primary, sessionName: settings.sessionName,
+                               fileName: settings.rename ? settings.fileName : "", transliterate: settings.transliterate)
+        var found = foundTargets?.destination == here ? foundTargets?.targets ?? [:] : [:]
+        for item in plan?.items ?? [] {
+            if item.skip, !item.alreadyImported { found[item.source] = item.target } else if settings.onlyNew { found[item.source] = nil }
         }
-        if changed {
-            importedTargets = targets
-            alreadyImportedURLs = imported
-        }
+        foundTargets = (here, found)
+        let targets = loggedTargets.merging(found) { logged, _ in logged }
+        guard targets != importedTargets else { return }
+        importedTargets = targets
+        alreadyImportedURLs = Set(targets.keys)
     }
 
     // MARK: Lauf
@@ -529,8 +574,8 @@ public final class ImportModel {
         cancelRequested = false
         error = ""
         progress = (0, plan.toCopy)
-        let o = options()
-        let folder = folder
+        let o = plannedOptions ?? options()
+        let folder = folder, source = source
         let runner = self.runner
         activityID = activity?.begin(title: L("Import · 0 von \(plan.toCopy)"), progress: 0) { [weak self] in
             self?.cancel()
@@ -539,21 +584,21 @@ public final class ImportModel {
         let warnings = ImportWarnings()
         stopFlag = flag
         runTask = Task { [weak self] in
-            let (outcome, created) = await Task.detached(priority: .userInitiated) { () -> (Result<[URL], Error>, [URL]) in
-                // Nur Sitzungsordner, die dieser Import selbst anlegt, dürfen beim Abbruch wieder weg.
+            let outcome = await Task.detached(priority: .userInitiated) { () -> Result<[URL], Error> in
+                // Nur Sitzungsordner, die dieser Import selbst anlegt, dürfen wieder weg, wenn nichts hineinkam.
                 let fresh = Self.sessionRoots(plan).filter { !FileManager.default.fileExists(atPath: $0.path) }
-                do {
-                    return (.success(try runner(plan, { n, total in
+                let outcome = Result {
+                    try runner(plan, { n, total in
                         Task { @MainActor in self?.report(n, total) }
-                    }, { flag.isSet }, { warnings.add($0) })), fresh)
-                } catch {
-                    return (.failure(error), fresh)
+                    }, { flag.isSet }, { warnings.add($0) })
                 }
+                if ((try? outcome.get())?.count ?? 0) < plan.toCopy { for root in fresh { Session.trashIfSkeleton(root) } }
+                return outcome
             }.value
             guard let self else { return }
             switch outcome {
             case .success(let done):
-                self.finish(plan, o, folder, done, stopped: flag.isSet, created: created, warnings: warnings.all)
+                self.finish(plan, o, folder, done, stopped: flag.isSet, source: source, warnings: warnings.all)
             case .failure(let err):
                 self.fail("\(err)")
             }
@@ -586,11 +631,10 @@ public final class ImportModel {
     }
 
     private func finish(_ plan: SessionImport, _ o: SessionImport.Options, _ folder: String, _ done: [URL], stopped: Bool,
-                        created: [URL], warnings: [String]) {
+                        source: URL?, warnings: [String]) {
         activity?.finish(activityID); activityID = nil
         let newRoots = plan.newSessionRoots.isEmpty ? [plan.newSessionRoot].compactMap({ $0 }) : plan.newSessionRoots
         if stopped && done.isEmpty {
-            Task.detached(priority: .utility) { for root in created { Session.trashIfSkeleton(root) } }
             running = false
             error = L("Import abgebrochen, nichts kopiert.")
             toasts?.show(error)
@@ -601,7 +645,10 @@ public final class ImportModel {
         meta.noteUsed()
         if persist {
             let s = persistentSettings, m = meta
-            Task.detached(priority: .utility) { try? s.save(); try? m.save() }
+            // Ohne die weitergezählten Nummern begänne der nächste Import wieder mit denselben.
+            Task.detached(priority: .utility) {
+                StoreFile.saveReporting(L("Import-Einstellungen")) { try s.save(); try m.save() }
+            }
         }
         running = false
         let failed = stopped ? 0 : plan.toCopy - done.count

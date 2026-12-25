@@ -35,6 +35,15 @@ public struct DayStripChart: View {
     private var calendar: Calendar { .current }
     private var maxTotal: Int { max(days.map(\.total).max() ?? 1, 1) }
 
+    /// Tage vom ersten bis zum letzten; dazwischen können welche ohne Fotos liegen.
+    static func span(_ days: [DayStripEntry]) -> Int {
+        guard let a = days.map(\.day).min(), let b = days.map(\.day).max() else { return 0 }
+        return (Calendar.current.dateComponents([.day], from: a, to: b).day ?? 0) + 1
+    }
+
+    /// Bei längeren Zeiträumen lägen die Warnzeichen übereinander.
+    static func marksGaps(_ days: [DayStripEntry]) -> Bool { span(days) <= 45 }
+
     private func isSelected(_ d: DayStripEntry) -> Bool {
         guard let s = selectedDay else { return false }
         return calendar.isDate(d.day, inSameDayAs: s)
@@ -58,8 +67,13 @@ public struct DayStripChart: View {
         .accessibilityLabel("Tages-Streifen, \(days.count) Tage")
     }
 
+    private func label(_ format: Date.FormatStyle, centered: Bool) -> some AxisMark {
+        AxisValueLabel(format: format, centered: centered).font(DK.Font.micro).foregroundStyle(DK.Text.secondary)
+    }
+
     private var chart: some View {
-        Chart(days) { d in
+        let span = Self.span(days), marksGaps = Self.marksGaps(days)
+        return Chart(days) { d in
             let dim = selectedDay != nil && !isSelected(d)
             BarMark(x: .value("Tag", d.day, unit: .day), y: .value(CurationTier.mustHave.title, d.mustHave))
                 .foregroundStyle(DK.Tier.color(.mustHave))
@@ -68,7 +82,7 @@ public struct DayStripChart: View {
                 .foregroundStyle(DK.Text.tertiary)
                 .opacity(dim ? DK.State.dimmed : 1)
                 .annotation(position: .top, spacing: 1) {
-                    if d.isGap {
+                    if d.isGap, marksGaps {
                         Image(systemName: "exclamationmark.triangle.fill")
                             .font(DK.Font.micro)
                             .foregroundStyle(DK.Feedback.warning)
@@ -78,10 +92,14 @@ public struct DayStripChart: View {
         .chartYScale(domain: 0...(Double(maxTotal) * 1.3))
         .chartYAxis(.hidden)
         .chartXAxis {
-            AxisMarks(values: .stride(by: .day)) { _ in
-                AxisValueLabel(format: .dateTime.day(), centered: true)
-                    .font(DK.Font.micro)
-                    .foregroundStyle(DK.Text.secondary)
+            if span <= 31 {
+                AxisMarks(values: .stride(by: .day)) { _ in label(.dateTime.day(), centered: true) }
+            } else if span <= 100 {
+                AxisMarks(values: .stride(by: .day, count: 7)) { _ in label(.dateTime.day().month(.defaultDigits), centered: false) }
+            } else {
+                AxisMarks(values: .stride(by: .month, count: 1 + span / 400)) { _ in
+                    label(span <= 400 ? .dateTime.month(.abbreviated) : .dateTime.month(.abbreviated).year(.twoDigits), centered: false)
+                }
             }
         }
         .chartOverlay { proxy in

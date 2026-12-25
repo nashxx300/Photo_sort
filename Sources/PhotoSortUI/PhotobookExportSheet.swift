@@ -148,6 +148,7 @@ public struct PhotobookExportSheet: View {
                 message: L("Größe, Qualität, Nummerierung und Entwicklung. Der Zielordner gehört nicht zum Rezept."),
                 confirmTitle: L("Sichern"), help: { HelpCenter.open(.export) },
                 text: $newRecipeName,
+                problem: { currentValues(named: $0).isStandard ? L("So heißt schon das feste Rezept") : nil },
                 onConfirm: saveRecipe,
                 onCancel: { askRecipeName = false }
             )
@@ -261,12 +262,8 @@ public struct PhotobookExportSheet: View {
                 }
             } else if let res = result {
                 Section("Ergebnis") {
-                    Label(
-                        L("\(res.exported.count) JPEGs erfolgreich exportiert")
-                            + (res.usedExternalCount > 0 ? L(" (\(res.usedExternalCount) aus Output/)") : ""),
-                        systemImage: "checkmark.circle.fill"
-                    )
-                    .foregroundStyle(DK.Feedback.success)
+                    let look = Self.look(res)
+                    Label(look.text, systemImage: look.symbol).foregroundStyle(look.color)
 
                     if !res.errors.isEmpty {
                         DKBanner(.warning, L("\(res.errors.count) Fehler: \(res.errors.prefix(3).joined(separator: "; "))"))
@@ -275,6 +272,14 @@ public struct PhotobookExportSheet: View {
             }
         }
         .frame(height: 560)
+    }
+
+    /// Ergebniszeile. Ein Abbruch oder ein Export ohne eine einzige Datei ist kein Erfolg.
+    static func look(_ r: PhotobookExportResult) -> (text: String, symbol: String, color: Color) {
+        let external = r.usedExternalCount > 0 ? L(" (\(r.usedExternalCount) aus Output/)") : ""
+        if r.cancelled { return (L("Abgebrochen, \(r.exported.count) JPEGs bereits exportiert") + external, "stop.circle.fill", DK.Feedback.warning) }
+        if r.exported.isEmpty { return (L("Nichts exportiert"), "xmark.octagon.fill", DK.Feedback.error) }
+        return (L("\(r.exported.count) JPEGs erfolgreich exportiert") + external, "checkmark.circle.fill", DK.Feedback.success)
     }
 
     /// Grund, warum „Export starten“ gesperrt ist; `nil` = Start möglich.

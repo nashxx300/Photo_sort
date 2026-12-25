@@ -84,6 +84,13 @@ public final class BrowserModel {
     /// Dateipfad → Sammlungsnamen; vorab berechnet, damit Rasterkacheln nicht alle Sammlungen linear durchsuchen.
     public internal(set) var collectionMembership: [String: [String]]
 
+    /// Zählt je Ordner hoch, sobald darin Unterordner dazukommen oder verschwinden; der Ordnerbaum liest ihn dann neu.
+    private(set) var folderRevisions: [URL: Int] = [:]
+
+    func foldersChanged(in parents: [URL]) {
+        for p in Set(parents.map(\.standardizedFileURL)) { folderRevisions[p, default: 0] += 1 }
+    }
+
     // MARK: Tabs
 
     public var tabs: [BrowserTab]

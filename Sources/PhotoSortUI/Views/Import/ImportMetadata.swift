@@ -114,7 +114,7 @@ public struct MetadataSheet: View {
         try? FileManager.default.createDirectory(at: MetadataTemplate.directory, withIntermediateDirectories: true)
         p.directoryURL = MetadataTemplate.directory
         guard p.runModal() == .OK, let u = p.url else { return }
-        var t = MetadataTemplate.load(from: u)
+        guard var t = StoreFile.load(MetadataTemplate.self, from: u) else { return }   // Eingaben behalten
         t.recents = meta.recents
         meta = t
     }
@@ -128,6 +128,6 @@ public struct MetadataSheet: View {
         guard p.runModal() == .OK, let u = p.url else { return }
         var t = meta
         t.recents = [:]
-        try? t.save(to: u)
+        StoreFile.saveReporting(L("Metadatenvorlage")) { try t.save(to: u) }
     }
 }

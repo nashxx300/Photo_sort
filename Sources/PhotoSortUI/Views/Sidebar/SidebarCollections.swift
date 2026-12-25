@@ -135,7 +135,7 @@ extension PhotoSortSidebarView {
             .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
             .help(Tip.Sidebar.tierRow(tier: tier, count: col.items.count))
             .modifier(CollectionDropModifier(col: col, side: self))
-            .contextMenu { collectionContextMenu(col) }
+            .contextMenu { LazyMenu { collectionContextMenu(col) } }
     }
 
     // MARK: Sammlungen
@@ -188,14 +188,13 @@ extension PhotoSortSidebarView {
             }
         }
         .modifier(CollectionDropModifier(col: col, side: self))
-        .contextMenu { collectionContextMenu(col) }
+        .contextMenu { LazyMenu { collectionContextMenu(col) } }
     }
 
     @ViewBuilder
     func collectionContextMenu(_ col: VirtualCollection) -> some View {
         let isTarget = collectionStore.targetCollectionID == col.id
-        // Kein Dateisystem-Zugriff beim Aufbau des Menüs (wird bei jedem Neuzeichnen ausgewertet);
-        // die Existenz der Ordner wird erst beim Klick geprüft.
+        // Kein Dateisystem-Zugriff beim Aufbau des Menüs; die Existenz der Ordner wird erst beim Klick geprüft.
         let srcFolders = col.sourceFolders
         let existingFolders: () -> [URL] = {
             srcFolders.filter { FileManager.default.fileExists(atPath: $0.path) }

@@ -126,12 +126,13 @@ public struct VirtualCollection: Codable, Identifiable, Equatable, Sendable {
 
     /// Eindeutige Quellordner der enthaltenen Aufnahmen (reine String-Operation, kein Dateisystem-Zugriff).
     public var sourceFolders: [URL] {
-        var seen = Set<String>()
+        var seen = Set<Substring>()
         var out: [URL] = []
         for p in items {
-            let dir = (p as NSString).deletingLastPathComponent
+            guard let slash = p.utf8.lastIndex(of: UInt8(ascii: "/")) else { continue }
+            let dir = p[..<slash]
             if seen.insert(dir).inserted {
-                out.append(URL(filePath: dir, directoryHint: .isDirectory).standardizedFileURL)
+                out.append(URL(filePath: dir.isEmpty ? "/" : String(dir), directoryHint: .isDirectory).standardizedFileURL)
             }
         }
         return out

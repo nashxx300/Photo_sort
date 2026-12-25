@@ -63,6 +63,7 @@ extension BrowserModel {
         followMoves { $0.remapFolder(from: old, to: new) } develop: { $0.remapFolder(from: old, to: new) }
             variants: { $0.remapFolder(from: old, to: new) }
         photobook.followMoves(PathMove(folder: old, to: new))
+        foldersChanged(in: [old.deletingLastPathComponent(), new.deletingLastPathComponent()])
     }
 
     private func followMoves(_ collections: (inout VirtualCollectionStore) -> Void, develop: (inout QuickDevelopStore) -> Void,

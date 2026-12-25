@@ -50,8 +50,8 @@ final class HelpWindow: NSObject, NSWindowDelegate {
         // Sonst hängt macOS die Hilfe je nach Systemeinstellung als Tab an das Hauptfenster.
         win.tabbingMode = .disallowed
         win.isReleasedWhenClosed = false
-        win.setFrameAutosaveName("PhotoSortHelpWindow")
         win.center()
+        win.setFrameAutosaveName("PhotoSortHelpWindow")   // danach, sonst ginge die gemerkte Lage verloren
         win.delegate = self
         webView = web
         window = win

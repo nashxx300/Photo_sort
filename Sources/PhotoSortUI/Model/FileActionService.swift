@@ -287,6 +287,7 @@ public final class FileActionService {
                     }
                     switch r {
                     case .success(let copied):
+                        browser.foldersChanged(in: [targetFolder])
                         browser.status = L("Ordner „\(copied.lastPathComponent)“ nach „\(targetFolder.lastPathComponent)“ kopiert")
                     case .failure(let error):
                         browser.fail(Self.message(for: error))

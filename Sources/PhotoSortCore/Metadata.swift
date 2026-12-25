@@ -167,7 +167,8 @@ public enum XMPSidecar {
         if let data = data(sidecar), let m = CGImageMetadataCreateFromXMPData(data as CFData),
            let mm = CGImageMetadataCreateMutableCopy(m) {
             meta = mm
-        } else if let size = (try? FileManager.default.attributesOfItem(atPath: sidecar.path))?[.size] as? Int, size > 0 {
+        } else if let size = (try? FileManager.default.attributesOfItem(atPath: sidecar.path))?[.size] as? Int, size > 0,
+                  !isEmptyXMP(sidecar) {
             // Vorhanden, aber nicht lesbar (z. B. von einem anderen Programm): nicht durch ein leeres ersetzen.
             throw PhotoSortError.message(L("XMP \(sidecar.lastPathComponent) ist nicht lesbar und bleibt unverändert"))
         } else {
@@ -178,10 +179,28 @@ public enum XMPSidecar {
             CGImageMetadataRegisterNamespaceForPrefix(meta, ns.uri as CFString, ns.prefix as CFString, &err)
         }
         change(meta)
+        // Ein XMP ohne ein einziges Feld kann ImageIO nicht mehr lesen, z. B. nach dem Entfernen des letzten Schlüsselworts.
+        // „iio“ sind eigene Merker von ImageIO, sie stehen nicht in der Datei.
+        let tags = CGImageMetadataCopyTags(meta) as? [CGImageMetadataTag] ?? []
+        if !tags.contains(where: { CGImageMetadataTagCopyPrefix($0) as String? != "iio" }) {
+            CGImageMetadataSetValueWithPath(meta, nil, "xmp:MetadataDate" as CFString, Date().ISO8601Format() as CFString)
+        }
         guard let out = CGImageMetadataCreateXMPData(meta, nil) else {
             throw PhotoSortError.message(L("XMP für \(sidecar.lastPathComponent) konnte nicht erzeugt werden"))
         }
         try (out as Data).write(to: sidecar, options: .atomic)
+    }
+
+    /// Gültiges XMP ohne Felder. Ältere Fassungen hinterließen es nach dem Entfernen des letzten Schlüsselworts; zu
+    /// verlieren gibt es darin nichts.
+    private static func isEmptyXMP(_ sidecar: URL) -> Bool {
+        guard let data = data(sidecar), let xml = try? XMLDocument(data: data, options: .nodeLoadExternalEntitiesNever),
+              let root = xml.rootElement(), let rdf = root.name == "rdf:RDF" ? root : root.elements(forName: "rdf:RDF").first else { return false }
+        return (rdf.children ?? []).allSatisfy { node in
+            guard let e = node as? XMLElement else { return node.kind == .comment || node.stringValue?.allSatisfy(\.isWhitespace) == true }
+            return e.name == "rdf:Description" && (e.children ?? []).allSatisfy { $0.kind != .element }
+                && (e.attributes ?? []).allSatisfy { $0.name == "rdf:about" }
+        }
     }
 
     static func set(_ meta: CGMutableImageMetadata, _ path: String, _ kind: MetaField.Kind, _ values: [String]) {

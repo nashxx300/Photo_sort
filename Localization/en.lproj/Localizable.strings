@@ -1857,3 +1857,13 @@
 "Nur Fotos mit Etikett „%@“ zeigen; erneuter Klick hebt den Filter auf, ⌘-Klick nimmt weitere Etiketten dazu" = "Show only photos labeled “%@”; click again to remove the filter, ⌘-click adds more labels";
 "Fotos ohne Etikett zeigen; ⌘-Klick nimmt sie zu den gewählten Etiketten dazu" = "Show photos without a label; ⌘-click adds them to the chosen labels";
 "Ohne Etikett" = "No Label";
+"Import-Protokoll" = "Import log";
+"Import-Einstellungen" = "Import settings";
+"Metadatenvorlage" = "Metadata template";
+"Von dieser Datei gibt es keine Vorschau" = "No preview available for this file";
+"Schlüsselwörter bei %@ nicht gespeichert: %@" = "Keywords of %@ not saved: %@";
+"Session nicht gespeichert: %@" = "Session not saved: %@";
+"Abgebrochen, %lld JPEGs bereits exportiert" = "Cancelled, %lld JPEGs already exported";
+"Nichts exportiert" = "Nothing exported";
+"So heißt schon das feste Rezept" = "The built-in recipe already has this name";
+"Balken: Fotos je Tag, farbig die für „Must Have“ gewählten." = "Bars: photos per day, those chosen for “Must Have” in color.";

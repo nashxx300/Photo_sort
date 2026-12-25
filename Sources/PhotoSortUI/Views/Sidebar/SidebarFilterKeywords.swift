@@ -197,43 +197,34 @@ extension PhotoSortSidebarView {
 
     func addKeyword() {
         let raw = newKeywordInput.trimmingCharacters(in: .whitespacesAndNewlines)
-        let urls = selectedPhotoURLs
-        guard !raw.isEmpty, !urls.isEmpty else { return }
+        guard !raw.isEmpty, !selectedPhotoURLs.isEmpty else { return }
         newKeywordInput = ""
-        Task {
-            await Task.detached(priority: .userInitiated) {
-                for u in urls {
-                    try? XMPSidecar.update(Library.sidecarURL(for: u)) { meta in
-                        XMPSidecar.apply([.keywords: raw], addKeywords: true, to: meta)
-                    }
-                }
-            }.value
-            reloadKeywords()
-            onKeywordsChanged()
-        }
+        changeKeywords { try Library.changeKeywords(adding: raw, for: $0) }
     }
 
     func removeKeyword(_ kw: String) {
+        changeKeywords { try Library.changeKeywords(removing: [kw], for: $0) }
+    }
+
+    private func changeKeywords(_ change: @escaping @Sendable (URL) throws -> Void) {
         let urls = selectedPhotoURLs
-        guard !urls.isEmpty else { return }
+        guard !urls.isEmpty, !browser.refusesOnCard() else { return }
         Task {
-            await Task.detached(priority: .userInitiated) {
-                for u in urls {
-                    let sidecar = Library.sidecarURL(for: u)
-                    let updated = XMPSidecar.value(.keywords, in: sidecar).filter { $0 != kw }
-                    try? XMPSidecar.update(sidecar) { meta in
-                        if updated.isEmpty {
-                            CGImageMetadataRemoveTagWithPath(meta, nil, "dc:subject" as CFString)
-                        } else {
-                            XMPSidecar.apply([.keywords: updated.joined(separator: ", ")], addKeywords: false, to: meta)
-                        }
-                    }
-                }
+            let errors = await Task.detached(priority: .userInitiated) {
+                urls.compactMap { u in Result { try change(u) }.failure?.localizedDescription }
             }.value
             reloadKeywords()
-            onKeywordsChanged()
+            if let first = errors.first {
+                browser.fail(L("Schlüsselwörter bei \(BrowserModel.fotos(errors.count)) nicht gespeichert: \(first)"))
+            } else {
+                onKeywordsChanged()
+            }
         }
     }
+}
+
+private extension Result {
+    var failure: Failure? { if case .failure(let e) = self { e } else { nil } }
 }
 
 /// Einfache Umbruch-Ansicht für Schlüsselwort-Chips.

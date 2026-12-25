@@ -134,7 +134,7 @@ extension PhotoSortSidebarView {
                     .onDrop(of: [.fileURL], isTargeted: dropTargetBinding(for: std)) { providers in
                         handleDrop(providers: providers, onto: std)
                     }
-                    .contextMenu { folderContextMenu(for: std, isFavorite: true) }
+                    .contextMenu { LazyMenu { folderContextMenu(for: std, isFavorite: true) } }
                 }
             }
         }
@@ -143,10 +143,8 @@ extension PhotoSortSidebarView {
     // MARK: - Alben & Favoriten
 
     func addSmartAlbum(name: String, rule: SmartRule) {
-        guard var s = session else { return }
         let a = SmartAlbum(name: name, rule: rule)
-        try? s.setSmartAlbum(a)
-        onSessionChanged(s)
+        guard changeSession({ try $0.setSmartAlbum(a) }) else { return }
         browser.selectSource(.smartAlbum(a.id))
     }
 
@@ -160,18 +158,29 @@ extension PhotoSortSidebarView {
     }
 
     func deleteAlbum(id: UUID) {
-        guard var s = session else { return }
-        try? s.deleteAlbum(id)
-        onSessionChanged(s)
+        guard changeSession({ try $0.deleteAlbum(id) }), let s = session else { return }
         if activeSource == .album(id) || activeSource == .smartAlbum(id) {
             browser.selectSource(.folder(s.url(.capture).standardizedFileURL))
         }
     }
 
     func addSelection(toAlbum id: UUID) {
-        guard var s = session, !selectedPhotoURLs.isEmpty else { return }
-        try? s.add(selectedPhotoURLs, toAlbum: id)
+        let urls = selectedPhotoURLs
+        guard !urls.isEmpty else { return }
+        changeSession { try $0.add(urls, toAlbum: id) }
+    }
+
+    /// Ändert die Session. Lässt sie sich nicht speichern (schreibgeschützt, voll), bleibt alles beim Alten und die Meldung
+    /// sagt es; sonst wäre die Änderung nach dem nächsten Öffnen verschwunden.
+    @discardableResult
+    func changeSession(_ change: (inout Session) throws -> Void) -> Bool {
+        guard var s = session else { return false }
+        do { try change(&s) } catch {
+            browser.fail(L("Session nicht gespeichert: \(error.localizedDescription)"))
+            return false
+        }
         onSessionChanged(s)
+        return true
     }
 
     func chooseFavoriteFolder() {
@@ -186,15 +195,11 @@ extension PhotoSortSidebarView {
     }
 
     func addFavorite(_ url: URL) {
-        guard var s = session else { return }
-        try? s.addFavorite(url)
-        onSessionChanged(s)
+        changeSession { try $0.addFavorite(url) }
     }
 
     func removeFavorite(_ url: URL) {
-        guard var s = session else { return }
-        try? s.removeFavorite(url)
-        onSessionChanged(s)
+        changeSession { try $0.removeFavorite(url) }
     }
 
     func selectedFavoriteURL(in s: Session) -> URL? {

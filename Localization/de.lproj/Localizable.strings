@@ -1856,3 +1856,13 @@
 "✓ Bereits importiert: %@" = "✓ Bereits importiert: %@";
 "✓ Zielsammlung" = "✓ Zielsammlung";
 "✓ alle %lld" = "✓ alle %lld";
+"Import-Protokoll" = "Import-Protokoll";
+"Import-Einstellungen" = "Import-Einstellungen";
+"Metadatenvorlage" = "Metadatenvorlage";
+"Von dieser Datei gibt es keine Vorschau" = "Von dieser Datei gibt es keine Vorschau";
+"Schlüsselwörter bei %@ nicht gespeichert: %@" = "Schlüsselwörter bei %@ nicht gespeichert: %@";
+"Session nicht gespeichert: %@" = "Session nicht gespeichert: %@";
+"Abgebrochen, %lld JPEGs bereits exportiert" = "Abgebrochen, %lld JPEGs bereits exportiert";
+"Nichts exportiert" = "Nichts exportiert";
+"So heißt schon das feste Rezept" = "So heißt schon das feste Rezept";
+"Balken: Fotos je Tag, farbig die für „Must Have“ gewählten." = "Balken: Fotos je Tag, farbig die für „Must Have“ gewählten.";

@@ -255,13 +255,18 @@ public struct ImportGridView: View {
     private let ratings: [URL: Int]
 
     @State private var thumbSize: Double = 130
-    @State private var lastFocusedIndex: Int?
+    /// Zuletzt angeklickte Aufnahme (Anfang eines ⇧-Bereichs).
+    @State private var lastClicked: URL?
     @State private var statusFilter: ImportStatusFilter = .all
     @State private var selectedDays: Set<String> = []      // leer = alle Tage
     @State private var selectedCameras: Set<String> = []   // leer = alle Kameras
     @State private var searchText: String = ""
     @State private var groupByDay: Bool = true
     @State private var previewPhoto: PhotoInfo?
+    /// Reihenfolge der Großvorschau, wie beim Öffnen gezeigt: Beim Abwählen verschwände das Foto sonst unter
+    /// „Ausgewählt“ aus der Liste, und Blättern ginge nicht mehr.
+    @State private var previewPhotos: [PhotoInfo] = []
+    @State private var dayKeys = DayKeys()
     @GestureState private var marquee: CGRect?
     @State private var marqueeBase: (start: CGPoint, urls: Set<URL>)?
     @State private var cellFrames: [URL: CGRect] = [:]
@@ -305,9 +310,15 @@ public struct ImportGridView: View {
         return f
     }()
 
+    /// Tag je Aufnahmezeit: Formatieren ist langsam, und jede Änderung der Ansicht braucht alle Tage.
+    private final class DayKeys { var known: [Date: String] = [:] }
+
     private func dayKey(for p: PhotoInfo) -> String {
         guard let d = p.date else { return "0000-00-00" }
-        return Self.dayKeyFormatter.string(from: d)
+        if let key = dayKeys.known[d] { return key }
+        let key = Self.dayKeyFormatter.string(from: d)
+        dayKeys.known[d] = key
+        return key
     }
 
     private func dayTitle(for key: String) -> String {
@@ -436,20 +447,29 @@ public struct ImportGridView: View {
     private struct DayGroup: Identifiable {
         let key: String
         let title: String
-        let photos: [(index: Int, photo: PhotoInfo)]
+        let photos: [PhotoInfo]
         var id: String { key }
     }
 
-    private var groupedVisiblePhotos: [DayGroup] {
-        let indexed = visiblePhotos.enumerated().map { (index: $0.offset, photo: $0.element) }
-        let dict = Dictionary(grouping: indexed) { dayKey(for: $0.photo) }
+    private func grouped(_ photos: [PhotoInfo]) -> [DayGroup] {
+        let dict = Dictionary(grouping: photos, by: dayKey(for:))
         return dict.keys.sorted().map { key in
             DayGroup(key: key, title: dayTitle(for: key), photos: dict[key] ?? [])
         }
     }
 
-    private var selectedVisibleCount: Int {
-        visiblePhotos.filter { selectedURLs.contains($0.url) }.count
+    /// Einmal je Durchlauf berechnet; jede dieser Listen geht über alle Aufnahmen.
+    private struct Content {
+        var days: [DaySummary]
+        var visible: [PhotoInfo]
+        var groups: [DayGroup]?
+        /// Wie angezeigt: mit Tagesgruppen nach Tagen, sonst in der Reihenfolge der Quelle.
+        var shown: [PhotoInfo] { groups?.flatMap(\.photos) ?? visible }
+    }
+
+    private var content: Content {
+        let days = availableDays, visible = visiblePhotos
+        return Content(days: days, visible: visible, groups: groupByDay && days.count > 1 ? grouped(visible) : nil)
     }
 
     private func rating(for p: PhotoInfo) -> Int {
@@ -461,19 +481,20 @@ public struct ImportGridView: View {
     // MARK: - Body
 
     public var body: some View {
+        let content = content
         VStack(spacing: 0) {
             overviewBar
             Divider()
-            filterBar
+            filterBar(content.days)
             Divider()
-            selectionBar
+            selectionBar(content.visible)
             Divider()
-            gridContent
+            gridContent(content)
         }
         .sheet(item: previewBinding) { item in
             ImportQuickPreviewSheet(
                 photo: item.photo,
-                photos: visiblePhotos,
+                photos: previewPhotos,
                 selectedURLs: $selectedURLs,
                 alreadyImportedURLs: alreadyImportedURLs,
                 importedTargets: importedTargets,
@@ -608,8 +629,9 @@ public struct ImportGridView: View {
 
     // MARK: - Zeile 2: Kombinierbare Filter
 
-    private var filterBar: some View {
-        HStack(spacing: 8) {
+    private func filterBar(_ availableDays: [DaySummary]) -> some View {
+        let availableCameras = availableCameras
+        return HStack(spacing: 8) {
             Picker("Status", selection: $statusFilter) {
                 ForEach(ImportStatusFilter.allCases, id: \.self) { f in
                     Text(f.title).tag(f)
@@ -721,7 +743,7 @@ public struct ImportGridView: View {
 
     // MARK: - Zeile 3: Kombinierbare Selektions-Aktionen
 
-    private var selectionBar: some View {
+    private func selectionBar(_ visiblePhotos: [PhotoInfo]) -> some View {
         HStack(spacing: 6) {
             Menu("Auswählen") {
                 Button("Nur die angezeigten", action: selectVisible)
@@ -748,7 +770,7 @@ public struct ImportGridView: View {
             .help("Auswahl ersetzen, ergänzen, abziehen oder umkehren; ⌘A wählt nur die angezeigten")
             // ⌘A gilt auch bei geschlossenem Menü.
             .background {
-                Button("", action: selectVisible)
+                Button("", action: selectAllShortcut)
                     .keyboardShortcut("a", modifiers: .command)
                     .opacity(0)
                     .accessibilityHidden(true)
@@ -756,7 +778,7 @@ public struct ImportGridView: View {
 
             Divider().frame(height: 16)
 
-            Text("\(selectedVisibleCount)/\(visiblePhotos.count) sichtbar")
+            Text("\(visiblePhotos.count { selectedURLs.contains($0.url) })/\(visiblePhotos.count) sichtbar")
                 .font(DK.Font.micro)
                 .foregroundStyle(DK.Text.secondary)
                 .lineLimit(1)
@@ -784,9 +806,14 @@ public struct ImportGridView: View {
         selectedURLs = Set(visiblePhotos.map(\.url))
     }
 
+    /// ⌘A im Suchfeld meint den Text, nicht die Fotos.
+    private func selectAllShortcut() {
+        if let text = NSApp.keyWindow?.firstResponder as? NSText { text.selectAll(nil) } else { selectVisible() }
+    }
+
     // MARK: - Raster-Inhalt
 
-    @ViewBuilder private var gridContent: some View {
+    @ViewBuilder private func gridContent(_ content: Content) -> some View {
         if photos.isEmpty {
             VStack(spacing: 8) {
                 Spacer()
@@ -799,7 +826,7 @@ public struct ImportGridView: View {
                 Spacer()
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-        } else if visiblePhotos.isEmpty {
+        } else if content.visible.isEmpty {
             VStack(spacing: 8) {
                 Spacer()
                 Image(systemName: "line.3.horizontal.decrease.circle")
@@ -819,15 +846,13 @@ public struct ImportGridView: View {
             let columns = [GridItem(.adaptive(minimum: thumbSize, maximum: thumbSize * 1.5), spacing: 8)]
             ScrollView {
                 ZStack(alignment: .topLeading) {
-                    if groupByDay && availableDays.count > 1 {
+                    if let groups = content.groups {
                         LazyVStack(alignment: .leading, spacing: 14) {
-                            ForEach(groupedVisiblePhotos) { group in
+                            ForEach(groups) { group in
                                 VStack(alignment: .leading, spacing: 6) {
                                     dayHeader(for: group)
                                     LazyVGrid(columns: columns, spacing: 8) {
-                                        ForEach(group.photos, id: \.photo.url) { entry in
-                                            cell(for: entry.photo, index: entry.index)
-                                        }
+                                        ForEach(group.photos, id: \.url) { cell(for: $0) }
                                     }
                                 }
                             }
@@ -835,9 +860,7 @@ public struct ImportGridView: View {
                         .padding(12)
                     } else {
                         LazyVGrid(columns: columns, spacing: 8) {
-                            ForEach(Array(visiblePhotos.enumerated()), id: \.element.url) { index, photo in
-                                cell(for: photo, index: index)
-                            }
+                            ForEach(content.visible, id: \.url) { cell(for: $0) }
                         }
                         .padding(12)
                     }
@@ -854,7 +877,7 @@ public struct ImportGridView: View {
     }
 
     private func dayHeader(for group: DayGroup) -> some View {
-        let urls = group.photos.map(\.photo.url)
+        let urls = group.photos.map(\.url)
         let newInGroup = urls.filter { !alreadyImportedURLs.contains($0) }
         let selectedInGroup = urls.filter { selectedURLs.contains($0) }
 
@@ -917,7 +940,7 @@ public struct ImportGridView: View {
         .background(RoundedRectangle(cornerRadius: DK.Radius.control).fill(DK.Surface.raised))
     }
 
-    private func cell(for photo: PhotoInfo, index: Int) -> some View {
+    private func cell(for photo: PhotoInfo) -> some View {
         ImportGridCell(
             photo: photo,
             isSelected: selectedURLs.contains(photo.url),
@@ -926,10 +949,9 @@ public struct ImportGridView: View {
             skipExisting: onlyNew,
             rating: rating(for: photo),
             thumbSize: thumbSize,
-            onToggle: {
-                handleToggle(photo: photo, index: index)
-            },
+            onToggle: { handleToggle(photo) },
             onPreview: {
+                previewPhotos = content.shown
                 previewPhoto = photo
             }
         )
@@ -985,13 +1007,10 @@ public struct ImportGridView: View {
         starsFilter = IngestSettings.allStars
     }
 
-    private func handleToggle(photo: PhotoInfo, index: Int) {
-        let mods = NSEvent.modifierFlags
+    private func handleToggle(_ photo: PhotoInfo) {
         let targetState = !selectedURLs.contains(photo.url)
-        if mods.contains(.shift), let last = lastFocusedIndex, last != index, last < visiblePhotos.count {
-            let low = min(last, index)
-            let high = max(last, index)
-            let range = visiblePhotos[low...high].map(\.url)
+        if NSEvent.modifierFlags.contains(.shift), let last = lastClicked,
+           let range = ImportRules.range(from: last, to: photo.url, in: content.shown) {
             if targetState {
                 selectedURLs.formUnion(range)
             } else {
@@ -1004,7 +1023,7 @@ public struct ImportGridView: View {
                 selectedURLs.remove(photo.url)
             }
         }
-        lastFocusedIndex = index
+        lastClicked = photo.url
     }
 }
 
@@ -1020,6 +1039,9 @@ private struct ImportQuickPreviewSheet: View {
 
     @Environment(\.dismiss) private var dismiss
     @State private var image: CGImage?
+    /// Aufnahme, zu der `image` gehört.
+    @State private var shown: URL?
+    @State private var failed = false
 
     private var currentIndex: Int? {
         photos.firstIndex(where: { $0.url == photo.url })
@@ -1087,6 +1109,9 @@ private struct ImportQuickPreviewSheet: View {
                         .resizable()
                         .scaledToFit()
                         .padding(12)
+                } else if failed {
+                    DKEmptyState(symbol: photo.isVideo ? "video" : "photo", title: L("Von dieser Datei gibt es keine Vorschau"),
+                                 message: photo.fileName)
                 } else {
                     ProgressView()
                 }
@@ -1117,7 +1142,16 @@ private struct ImportQuickPreviewSheet: View {
         }
         .frame(minWidth: 760, idealWidth: 920, minHeight: 560, idealHeight: 680)
         .task(id: ImageRevision.id(photo.url)) {
-            image = await ThumbnailCache.shared.load(photo.url, size: 1600)
+            let url = photo.url, cache = ThumbnailCache.shared
+            // Das vorige Foto darf nicht unter dem neuen Namen stehen bleiben: Das Häkchen darüber gilt schon dem neuen.
+            if shown != url {
+                image = [1600, 800, 400].lazy.compactMap { cache.cached(url, size: $0) }.first
+                shown = url
+            }
+            failed = false
+            let loaded = await cache.load(url, size: 1600)
+            guard !Task.isCancelled else { return }
+            if let loaded { image = loaded } else { failed = image == nil }
         }
     }
 }

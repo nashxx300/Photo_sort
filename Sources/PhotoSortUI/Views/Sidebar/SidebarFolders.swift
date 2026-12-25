@@ -117,7 +117,7 @@ extension PhotoSortSidebarView {
                 .onDrop(of: [.fileURL], isTargeted: dropTargetBinding(for: std)) { providers in
                     handleDrop(providers: providers, onto: std)
                 }
-                .contextMenu { folderContextMenu(for: std, isFavorite: isFav) }
+                .contextMenu { LazyMenu { folderContextMenu(for: std, isFavorite: isFav) } }
 
                 if isExpanded && depth < 16 {
                     ForEach(children, id: \.self) { child in
@@ -242,7 +242,6 @@ extension PhotoSortSidebarView {
         let copy = NSEvent.modifierFlags.contains(.option)
         extractFileURLs(from: providers) { urls in
             guard !urls.isEmpty else { return }
-            subfolderCache[targetFolder] = nil
             browser.files.handleDrop(urls: urls, onto: targetFolder, copy: copy)
         }
         return true
@@ -281,7 +280,6 @@ extension PhotoSortSidebarView {
     func reloadSubfolders(of urls: [URL]) {
         for raw in urls {
             let u = raw.standardizedFileURL
-            subfolderCache[u] = nil
             Task { await loadSubfoldersAsync(of: u) }
         }
     }
