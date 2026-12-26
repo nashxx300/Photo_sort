@@ -32,7 +32,8 @@ final class WindowLayoutTests: XCTestCase {
         sidebarSplit.setPosition(741, ofDividerAt: 0)
         try await Task.sleep(for: .milliseconds(400))
 
-        XCTAssertLessThanOrEqual(sidebarSplit.arrangedSubviews[0].frame.width, DKShell.sidebarWidth.max)
+        // macOS 26 zählt 8 Punkte Rand der schwebenden Seitenleiste mit, macOS 27 nicht.
+        XCTAssertLessThanOrEqual(sidebarSplit.arrangedSubviews[0].frame.width, DKShell.sidebarWidth.max + 8)
         for s in allSplitViews(in: content) {
             XCTAssertLessThanOrEqual(s.frame.width, 1000.5, "Inhalt ragt aus dem Fenster")
             for v in s.arrangedSubviews { XCTAssertLessThanOrEqual(v.frame.maxX, 1000.5) }

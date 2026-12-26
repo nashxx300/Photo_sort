@@ -85,6 +85,11 @@ struct ShellToolbar: CustomizableToolbarContent {
             .help("Ausgewählte Fotos exportieren (⇧⌘E)")
         }
 
+        moreItems
+    }
+
+    /// Eigener Teil, weil eine Werkzeugleiste vor Swift 6.4 höchstens zehn Einträge auf einmal aufnimmt.
+    @ToolbarContentBuilder private var moreItems: some CustomizableToolbarContent {
         ToolbarItem(id: "import", placement: .primaryAction) {
             Button("Importieren …", systemImage: "square.and.arrow.down") { browser.switchWorkspace(.import) }
                 .help(Tip.Browser.importPhotos, action: .workspaceImport, settings: browser.shortcutSettings)

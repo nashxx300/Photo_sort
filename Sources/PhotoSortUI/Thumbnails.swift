@@ -223,7 +223,7 @@ public final class ThumbnailCache: @unchecked Sendable {
         let path = url.path
         let version = lock.withLock { () -> String in
             if seen[path] != nil { nextWaiter += 1; seen[path]?.order = nextWaiter }
-            return version(path)
+            return self.version(path)
         }
         return "\(size)|\(version)|\(path)"
     }
