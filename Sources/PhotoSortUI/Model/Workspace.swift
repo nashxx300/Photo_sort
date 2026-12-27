@@ -80,8 +80,9 @@ extension BrowserModel {
             initialSource: folder,
             preloadedPhotos: photos.isEmpty ? nil : photos,
             initialSelection: selection.selection,
-            preferOnlySelection: selection.selection.count > 1,
+            preferOnlySelection: importsExactSelection || selection.selection.count > 1,
             activeSession: session,
+            sessions: recentSessions,
             initialCardRatings: cardRatings,
             preferCard: isViewingSessionFolder
         )
@@ -107,12 +108,18 @@ extension BrowserModel {
     }
 
     /// Beim Öffnen des Arbeitsbereichs Import: ohne laufenden Import und ohne bisherige Quelle den Kontext
-    /// der Ansicht übernehmen, Karten im Hintergrund suchen und planen. Sonst bleibt der Stand erhalten.
+    /// der Ansicht übernehmen, Karten im Hintergrund suchen und planen. Sonst bleibt der Stand erhalten, bis auf das,
+    /// was inzwischen beim Sichten markiert oder bewertet wurde.
     public func prepareImportWorkspace() async {
-        let m = importer
-        guard !m.running, m.source == nil else { return }
-        m.reset(context: importContext)
-        await m.begin()
+        let m = importer, exact = importsExactSelection, context = importContext
+        importsExactSelection = false
+        guard !m.running else { return }
+        if m.source == nil {
+            m.reset(context: context)
+            await m.begin()
+        } else {
+            await m.resume(context: context, exactSelection: exact)
+        }
     }
 
     /// Tab: Seitenleiste und Inspektor gemeinsam ein-/ausblenden. Ist eine von beiden sichtbar, werden

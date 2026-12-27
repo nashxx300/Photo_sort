@@ -205,6 +205,8 @@ extension BrowserModel {
                 guard let current = left.removeValue(forKey: p.url) else { continue }
                 photos.append(current)
                 photoRoles.append(role)
+                // Ohne Varianten kein `standardizedFileURL`: Das fragt für jedes Foto das Dateisystem.
+                guard !variants.isEmpty else { continue }
                 for v in variants[current.url.standardizedFileURL.path] ?? [] where left.removeValue(forKey: v.url) != nil {
                     photos.append(v)
                     photoRoles.append(.unused)

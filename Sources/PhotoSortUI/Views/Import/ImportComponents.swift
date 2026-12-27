@@ -174,8 +174,10 @@ struct ImportOptionsForm: View {
             }
             if showMore {
                 if model.newSession { sessionNameSection }
-                fileNameSection
-                metadataSection
+                if !(naming != nil && !model.newSession) {
+                    fileNameSection
+                    metadataSection
+                }
                 backupSection
                 cardSection
             }
@@ -185,25 +187,26 @@ struct ImportOptionsForm: View {
         .disabled(model.running)
     }
 
+    /// Benennung der offenen Session, die gerade fortgesetzt wird.
+    private var naming: NamingContinuation? { model.plan?.naming }
+
     // MARK: Das Nötige
 
     private var targetSection: some View {
         Section("Wohin") {
-            if model.hasSession, let session = model.context.activeSession {
-                Picker("Importieren in", selection: $model.newSession) {
-                    Text("Neue Session").tag(true)
-                    Text("Offene Session „\(session.name)“").tag(false)
-                }
-                .pickerStyle(.radioGroup)
-                .help(Tip.Import.importInto)
+            Picker("Importieren in", selection: $model.newSession) {
+                Text("Neue Session").tag(true)
+                Text("Vorhandene Session").tag(false)
             }
+            .pickerStyle(.radioGroup)
+            .help(Tip.Import.importInto)
             if model.newSession {
                 if model.usedFields.contains(.event) {
-                    TextField("Event", text: Binding(
-                        get: { model.meta[.event] },
-                        set: { model.meta[.event] = $0; if !$0.isEmpty { model.meta.enabled.insert(.event) } }),
-                              prompt: Text("z. B. Madeira"))
-                        .help(Tip.Import.occasion)
+                    eventField
+                    if model.emptyFields.contains(MetaField.event.title), model.plan?.newSessionRoots.isEmpty == false {
+                        Text("Noch kein Event: Session und Dateien heißen dann nur nach Datum und Nummer.")
+                            .font(DK.Font.micro).foregroundStyle(DK.Feedback.warning)
+                    }
                 }
                 if SessionImport.nameContainsDay(model.settings.sessionName) {
                     Picker("Sessions", selection: $model.settings.sessionPerDay) {
@@ -232,29 +235,74 @@ struct ImportOptionsForm: View {
                     }
                 }
             } else {
+                LabeledContent("Session") {
+                    SessionPicker(choices: model.sessionChoices, days: model.selectedDays, selected: model.targetSession?.root) { u in
+                        Task { await model.chooseSession(u) }
+                    }
+                    .help(Tip.Import.chooseSession)
+                }
+                if let m = model.dayMismatch {
+                    SessionDayHint(days: model.selectedDays, own: m.own, better: m.better) { u in
+                        Task { await model.chooseSession(u) }
+                    }
+                }
                 TextField("Unterordner in Capture (leer = direkt)", text: $model.folder)
                     .help(Tip.Import.subfolder)
+            }
+            if model.newSession, let joined = model.plan?.joinedSessionRoots, !joined.isEmpty {
+                let names = joined.map(\.lastPathComponent).joined(separator: ", ")
+                Text(MetaField.used(in: model.settings.sessionName).contains(.event)
+                     ? L("Vom selben Tag gibt es schon „\(names)“, die Aufnahmen kommen dorthin. Für eine eigene Session ein anderes Event eintragen.")
+                     : L("Vom selben Tag gibt es schon „\(names)“, die Aufnahmen kommen dorthin."))
+                    .font(DK.Font.micro).foregroundStyle(DK.Feedback.warning)
+            }
+            if !model.newSession || model.plan?.joinedSessionRoots.isEmpty == false {
+                Toggle("Namen und Nummern der Session fortsetzen", isOn: $model.continuesNaming)
+                    .help(Tip.Import.continueNaming)
+                if !model.newSession, model.continuesNaming, !model.planning, model.plan != nil {
+                    Text(naming.map { L("Weiter mit Nummer \($0.seqn). Metadaten wie bei den vorhandenen Aufnahmen.") }
+                         ?? L("In dieser Session gibt es noch keine passend nummerierten Namen. Es gelten die Einstellungen unter „Weitere Optionen“."))
+                        .font(DK.Font.micro).foregroundStyle(DK.Text.secondary)
+                }
+            }
+        }
+    }
+
+    /// Event mit den zuletzt benutzten zur Auswahl.
+    private var eventField: some View {
+        LabeledContent("Event") {
+            HStack(spacing: DK.Space.xs) {
+                TextField("Event", text: Binding(
+                    get: { model.meta[.event] },
+                    set: { model.meta[.event] = $0; if !$0.isEmpty { model.meta.enabled.insert(.event) } }),
+                          prompt: Text("z. B. Madeira"))
+                    .labelsHidden()
+                    .multilineTextAlignment(.trailing)
+                    .help(Tip.Import.occasion)
+                Menu {
+                    ForEach(model.meta.recents[.event] ?? [], id: \.self) { v in
+                        Button(v) { model.meta[.event] = v; model.meta.enabled.insert(.event) }
+                    }
+                } label: { Image(systemName: "chevron.down") }
+                    .menuStyle(.borderlessButton).fixedSize()
+                    .menuIndicator(.hidden)
+                    .disabled((model.meta.recents[.event] ?? []).isEmpty)
+                    .help("Zuletzt benutzt")
+                    .accessibilityLabel("Zuletzt benutzte Werte für \(MetaField.event.title)")
             }
         }
     }
 
     private var filterSection: some View {
         Section("Was") {
-            if model.cardSelection > 1 {
-                Picker("Auswahl", selection: Binding(get: { model.onlySelection }, set: { model.setOnlySelection($0) })) {
-                    Text("Alle der Karte").tag(false)
-                    Text("Nur die \(model.cardSelection) ausgewählten").tag(true)
-                }
-                .pickerStyle(.radioGroup)
-                .help(Tip.Import.selectionMode)
-            }
             VStack(alignment: .leading, spacing: DK.Space.s) {
                 Text("Sterne")
                 StarFilterPicker(stars: $model.settings.stars)
             }
             .help(Tip.Import.stars)
             if model.ignoresStarPreference {
-                Text("Keine Sterne in der Quelle: Unbewertete werden mitimportiert.")
+                Text(model.onlySelection ? "Deine Auswahl gilt unabhängig von den Sternen."
+                     : "Keine Sterne in der Quelle: Unbewertete werden mitimportiert.")
                     .font(DK.Font.micro).foregroundStyle(DK.Text.secondary)
             }
             if model.cardRatings != nil {
@@ -354,14 +402,16 @@ struct ImportOptionsForm: View {
 
     private var cardSection: some View {
         Section("Karte") {
-            // Beides ist noch nicht umgesetzt: sichtbar gesperrt, damit niemand die Karte für gelöscht oder ausgeworfen hält.
-            Toggle("Importierte Dateien von der Karte löschen", isOn: .constant(false))
-                .help(Tip.Import.deleteAfter, disabledReason: Tip.Import.cardActionMissing)
+            // Ohne Host-App, die beides ausführt: sichtbar gesperrt, damit niemand die Karte für gelöscht oder ausgeworfen hält.
+            let missing = model.handlesCard ? nil : Tip.Import.cardActionMissing
+            Toggle("Importierte Dateien von der Karte löschen",
+                   isOn: model.handlesCard ? $model.settings.deleteAfterImport : .constant(false))
+                .help(Tip.Import.deleteAfter, disabledReason: missing)
             if model.source.flatMap(CardRatings.cardRoot(of:)) != nil {
-                Toggle("Karte danach auswerfen", isOn: .constant(false))
-                    .help(Tip.Import.eject, disabledReason: Tip.Import.cardActionMissing)
+                Toggle("Karte danach auswerfen", isOn: model.handlesCard ? $model.settings.eject : .constant(false))
+                    .help(Tip.Import.eject, disabledReason: missing)
             }
-            Text(Tip.Import.cardActionMissing).font(DK.Font.micro).foregroundStyle(DK.Text.secondary)
+            if let missing { Text(missing).font(DK.Font.micro).foregroundStyle(DK.Text.secondary) }
         }
     }
 }

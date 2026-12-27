@@ -201,7 +201,7 @@ public struct ImportGridCell: View {
                 Spacer(minLength: 0)
 
                 if let r = rating, r != 0 {
-                    StarsView(stars: r)
+                    StarsView(stars: r, style: .onPanel)
                         .font(DK.Font.micro)
                 }
             }
@@ -253,6 +253,8 @@ public struct ImportGridView: View {
     @Binding public var onlyNew: Bool
     /// Wirksame Sterne je Aufnahme; fehlt eine, gelten Sichten oder Kamera.
     private let ratings: [URL: Int]
+    /// Nur die beim Sichten markierten Aufnahmen: Das Raster zeigt zunächst genau diese.
+    private let onlySelection: Bool
 
     @State private var thumbSize: Double = 130
     /// Zuletzt angeklickte Aufnahme (Anfang eines ⇧-Bereichs).
@@ -281,8 +283,10 @@ public struct ImportGridView: View {
         fileTypes: Binding<SessionImport.FileTypes>,
         starsFilter: Binding<Set<Int>>,
         onlyNew: Binding<Bool>,
-        ratings: [URL: Int] = [:]
+        ratings: [URL: Int] = [:],
+        onlySelection: Bool = false
     ) {
+        self.onlySelection = onlySelection
         self.ratings = ratings
         self.photos = photos
         self._selectedURLs = selectedURLs
@@ -502,6 +506,9 @@ public struct ImportGridView: View {
                 onNavigate: { next in previewPhoto = next }
             )
         }
+        .onChange(of: onlySelection, initial: true) { old, new in
+            if new { statusFilter = .onlySelected } else if old { statusFilter = .all }
+        }
     }
 
     private struct PreviewWrapper: Identifiable {
@@ -547,7 +554,7 @@ public struct ImportGridView: View {
             Spacer(minLength: 4)
 
             let openNew = unselectedNewURLs
-            if !openNew.isEmpty {
+            if !openNew.isEmpty, !onlySelection {
                 HStack(spacing: 5) {
                     Button {
                         statusFilter = (statusFilter == .unselectedNew ? .all : .unselectedNew)

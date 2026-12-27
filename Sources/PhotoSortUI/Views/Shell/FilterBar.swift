@@ -8,15 +8,26 @@ struct FilterBar: View {
     @Environment(FilterState.self) private var filter
     @Environment(BrowserModel.self) private var browser
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Verfügbare Breite und Breite der Leiste mit beschriftetem „Filter zurücksetzen“.
+    @State private var width: CGFloat = 0
+    @State private var fullWidth: CGFloat = 0
 
     var body: some View {
         // Bei wenig Platz seitlich rollen. Sonst erzwingt die Leiste ihre volle Breite und schiebt
-        // Seitenleiste und Inspektor aus dem Fenster.
-        ViewThatFits(in: .horizontal) {
-            controls()
-            controls(iconOnlyReset: true)
-            ScrollView(.horizontal) { controls(iconOnlyReset: true) }.scrollIndicators(.never)
+        // Seitenleiste und Inspektor aus dem Fenster. Kein `ViewThatFits`: Das baut alle Fassungen bei jeder
+        // Größenabfrage des Fensters neu auf, beim Blättern in der Lupe also bei jedem Bild.
+        ScrollView(.horizontal) {
+            controls(iconOnlyReset: fullWidth > width)
+                .frame(minWidth: width)
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { w in
+                    // Die schmale Fassung sagt nichts darüber, ob die volle wieder passt.
+                    if fullWidth <= width { fullWidth = w }
+                }
         }
+        .scrollIndicators(.never)
+        .scrollBounceBehavior(.basedOnSize)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        .onChange(of: filter.isFiltered) { fullWidth = 0 }
         .frame(height: DKShell.filterBarHeight)
         .background(DK.Surface.panel)
     }

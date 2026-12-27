@@ -66,6 +66,7 @@ public final class OfflineService {
     }
 
     func volumesDidChange() {
+        browser.leaveMissingCard()
         let before = missing
         refreshMissing()
         guard before != missing else { return }

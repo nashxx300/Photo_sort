@@ -13,7 +13,7 @@ struct LoupeHost: View {
         let isProject = browser.projectLoupe != nil
         PhotoSortLoupeView(
             photo: photo,
-            photos: browser.loupePhotos,
+            photos: { [browser] in browser.loupePhotos },
             ratingFor: { browser.rating(for: $0) },
             colorForLabel: { browser.colorForLabel($0) },
             developSettings: browser.developSettings(for: photo.url),

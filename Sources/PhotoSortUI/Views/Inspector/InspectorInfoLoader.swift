@@ -16,7 +16,7 @@ final class InspectorInfoLoader {
     @ObservationIgnored private var task: Task<Void, Never>?
     /// Ersetzbar für Tests (kein Dateizugriff).
     @ObservationIgnored var loadImage: @Sendable (URL) async -> CGImageBox? = { url in
-        await ThumbnailCache.shared.load(url, size: 256).map(CGImageBox.init)
+        await ThumbnailCache.shared.load(url, size: ThumbnailCache.histogramSize).map(CGImageBox.init)
     }
 
     /// Liest nach, was die geöffnete Quelle nicht kennt; bei sehr großer Auswahl nur die ersten 200.

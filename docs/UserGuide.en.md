@@ -119,12 +119,16 @@ The import runs **in the background**: you can switch workspaces and start culli
 
 ![Import workspace with grid and options](bilder/import.png)
 
+### Adding single photos later {#import-nachreichen}
+
+If you missed something during the import, show the card in *Cull*, select the photos and choose **Import into Session** from the context menu. Sessions from the same capture day are at the top. Or drag the photos onto the capture folder of a session in the sidebar. Photo_sort copies them there, names them like the existing ones and continues the numbering. Dragged onto other folders, they are copied unchanged. The card itself always stays as it is.
+
 ### Step by step {#import-schritte}
 
 1. **Choose the source.** Detected memory cards are listed under **Cards**. **Choose…** opens any folder.
-2. *(Optional)* **Cull First…** shows the card in the *Cull* workspace. There you can rate and select before you import. Photos already imported carry a **✓**, new ones the word **NEW**.
+2. *(Optional)* **Cull First…** shows the card in the *Cull* workspace. There you can rate and select before you import. Photos already imported carry a **✓**, new ones the word **NEW**. If several are selected, the import takes exactly these, even without stars; otherwise all new ones on the card. You can switch this right above the images.
 3. **What to import:** all photos or only the selected ones, filtered by stars and file type. The default is 2 to 5 stars. If no photo in the source has stars yet, unrated photos are included instead; your default stays saved. If selected photos are filtered out, a note tells you, and **Import Anyway** or **Show All** includes them.
-4. **Where:** into a **new session** or into the open session. For a new session, enter the **Event**, e.g. *Madeira*. Under **Sessions** you choose whether everything goes into one session (**One for everything**) or each capture day gets its own (**One per day**). With **Make a second copy** (under *More Options*) you also write a backup copy, e.g. to the NAS. As long as no destination folder for new sessions is set, the form suggests your Pictures folder; **Apply** sets it, and nothing is created there until you import.
+4. **Where:** into a **new session** or into an **existing session**, which you choose from the menu (those from the same day are at the top). There, new photos are named like the existing ones and keep counting (**Continue the session's names and numbers**). For a new session, enter the **Event**, e.g. *Madeira*; it is empty for every import, and the arrow next to it shows recent ones. Under **Sessions** you choose whether everything goes into one session (**One for everything**) or each capture day gets its own (**One per day**). With **Make a second copy** (under *More Options*) you also write a backup copy, e.g. to the NAS. As long as no destination folder for new sessions is set, the form suggests your Pictures folder; **Apply** sets it, and nothing is created there until you import.
 5. **Rename** (optional, under *More Options*) with placeholders, e.g. `{date}_{original}`. **Variables…** shows all placeholders:
 
    | Placeholder | Meaning |

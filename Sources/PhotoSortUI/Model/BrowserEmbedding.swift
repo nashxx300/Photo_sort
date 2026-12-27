@@ -47,6 +47,9 @@ public struct BrowserEmbedding {
     public var isDimmed: ((URL) -> Bool)?
     /// Dateien wurden verschoben, umbenannt oder in den Session-Papierkorb gelegt (alt → neu).
     public var onFilesMoved: (([URL: URL]) -> Void)?
+    /// Aufnahmen von der Karte auf einen Ordner gezogen: `true` = die Host-App kopiert sie dorthin. Sonst bleibt die
+    /// Karte unverändert und es erscheint nur ein Hinweis.
+    public var importFromCard: ((_ photos: [URL], _ folder: URL) -> Bool)?
     /// Ersetzt die Mitte (Tabs, Filter, Raster) durch eine Ansicht der Host-App; `nil` = normal.
     public var contentOverride: (() -> AnyView?)?
     /// Eine Quelle wird gelesen.
@@ -168,6 +171,7 @@ extension BrowserModel {
     /// Schließt die gezeigte Quelle, z. B. nach dem Auswerfen der Karte.
     public func clearSource() {
         loadTask?.cancel()
+        prefetchTask?.cancel()
         resetSeries()
         activeSource = nil
         folder = nil

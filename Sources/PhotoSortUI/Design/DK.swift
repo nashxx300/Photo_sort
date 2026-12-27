@@ -40,9 +40,6 @@ public enum DK {
         public static let focusRing    = Color.dynamic(dark: 0xFFFFFF, light: 0x000000)
         public static let dropTarget   = Color.accentColor.opacity(0.28)
         public static let marqueeFill  = Color.accentColor.opacity(0.12)
-        /// Verlauf unter Overlays auf Fotos.
-        public static let scrim = LinearGradient(colors: [.black.opacity(0), .black.opacity(0.55)],
-                                                 startPoint: .center, endPoint: .bottom)
         /// Flächiger Scrim hinter Overlays (Badges, Kapseln) auf Fotos.
         public static let scrimSolid = Color.black.opacity(0.65)
         /// Deckkraft abgelehnter Fotos.

@@ -24,7 +24,8 @@ enum DevelopedImages {
 
     static func load(_ url: URL, with developer: @Sendable (URL) async -> CGImage?) async -> CGImage? {
         if let hit = cached(url) { return hit }
-        guard let image = await developer(url) else { return nil }
+        guard let raw = await developer(url) else { return nil }
+        let image = await Task.detached(priority: .userInitiated) { DisplayImages.prepared(raw) }.value
         cache.setObject(image, forKey: url as NSURL)
         return image
     }

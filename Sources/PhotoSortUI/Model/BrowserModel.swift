@@ -59,6 +59,12 @@ public final class BrowserModel {
     @ObservationIgnored var panelsBeforeReview = (sidebar: true, inspector: true)
     /// Import-Modell des Arbeitsbereichs Import; lebt mit dem Fenster und läuft beim Wechsel des Arbeitsbereichs weiter.
     @ObservationIgnored public lazy var importer: ImportModel = makeImporter()
+    /// Der nächste Import nimmt genau die Auswahl, auch eine einzelne Aufnahme.
+    @ObservationIgnored var importsExactSelection = false
+    /// Mögliche Ziele für „In Session importieren“; `refreshSessionChoices` liest sie neu.
+    var sessionChoices: [SessionChoice] = []
+    @ObservationIgnored var isAddingFromCard = false
+    @ObservationIgnored var importStores = SessionAddition.Stores()
     /// Inspektor rechts.
     public var showInspector = true
     /// Zeitleiste unter der Filterleiste. Zuklappen hebt den gewählten Zeitraum auf, sonst filterte etwas Unsichtbares.
@@ -266,6 +272,8 @@ public final class BrowserModel {
     // MARK: Interna
 
     @ObservationIgnored var loadTask: Task<Void, Never>?
+    /// Erzeugt die Miniaturen der geladenen Quelle im Voraus.
+    @ObservationIgnored var prefetchTask: Task<Void, Never>?
     @ObservationIgnored var sizeTask: Task<Void, Never>?
     @ObservationIgnored var loadActivityID: UUID?
     @ObservationIgnored var sizeActivityID: UUID?
@@ -302,6 +310,7 @@ public final class BrowserModel {
     /// `storeDirectory`: anderer Ordner für die gemeinsamen Speicherdateien (Tests).
     init(initialFolder: URL?, embedding: BrowserEmbedding?, storeDirectory: URL?) {
         self.embedding = embedding
+        DisplayImages.follow()
         if let hint = embedding?.keyHint { ShortcutHints.host = hint }
         func file(_ standard: URL) -> URL { storeDirectory?.appending(path: standard.lastPathComponent) ?? standard }
         let sharedCollections = SharedStore<VirtualCollectionStore>(url: file(VirtualCollectionStore.defaultURL))
@@ -383,9 +392,20 @@ public final class BrowserModel {
 
     public func rating(for p: PhotoInfo) -> Rating {
         if let cr = cardRatings {
-            return Rating(stars: cr.stars(p) ?? p.embeddedRating ?? 0)
+            return Rating(stars: cr.stars(forKey: cardKey(p)) ?? p.embeddedRating ?? 0)
         }
         return ratingsByURL[p.url] ?? Rating(stars: p.embeddedRating ?? 0)
+    }
+
+    /// Schlüssel der Karten-Sterne je Foto; nach jedem Stern wird er für alle Fotos mehrmals gebraucht.
+    @ObservationIgnored private var cardKeys: [URL: (date: Date?, key: String)] = [:]
+
+    private func cardKey(_ p: PhotoInfo) -> String {
+        if let known = cardKeys[p.url], known.date == p.date { return known.key }
+        if cardKeys.count > 20_000 { cardKeys = [:] }
+        let key = CardRatings.key(p)
+        cardKeys[p.url] = (p.date, key)
+        return key
     }
 
     // MARK: - Sichtbare Fotos (zwischengespeichert)
@@ -855,6 +875,7 @@ public final class BrowserModel {
 
     public func loadSource(_ source: LibrarySource) {
         loadTask?.cancel()
+        prefetchTask?.cancel()
         activity.finish(loadActivityID)
         loadActivityID = nil
         if source != activeSource { filter.clearPeriodSilently() }
@@ -899,10 +920,11 @@ public final class BrowserModel {
                 guard !Task.isCancelled else { return }
                 let initialStubs = Self.addingVariants(stubs, variants)
                 // Auf Karten gelten eigene Bewertungen; Kameras vergeben Dateinamen dort immer wieder neu.
-                let known = onCard == nil ? Self.fillingFromCache(initialStubs) : (photos: initialStubs, ratings: [:])
+                let known = onCard == nil ? Self.fillingFromCache(initialStubs) : (photos: Self.fillingFromCardCache(initialStubs), ratings: [:])
                 await MainActor.run {
                     guard self.activeSource == source else { return }
                     self.cardRatings = onCard
+                    if self.importsFromCard { self.refreshSessionChoices() }
                     self.applyLoaded(scanned: known.photos, ratings: known.ratings, imported: [])
                 }
                 await self.enrichInBackground(stubs: known.photos, source: source, onCard: onCard != nil, activityID: activityID)
@@ -1017,6 +1039,24 @@ public final class BrowserModel {
         return (photos, ratings)
     }
 
+    /// Wie `fillingFromCache` für Speicherkarten; dort zählt nicht nur der Name der Datei.
+    nonisolated static func fillingFromCardCache(_ stubs: [PhotoInfo], cache: CardMetadataCache = .shared) -> [PhotoInfo] {
+        stubs.map { cache.lookup($0.url) ?? $0 }
+    }
+
+    /// Mehr Miniaturen werden nicht vorab erzeugt; der Platz auf der Platte ist begrenzt.
+    static let prefetchLimit = 3000
+
+    /// Miniaturen im Voraus erzeugen, damit beim Scrollen keine leeren Kacheln erscheinen. Nicht für Sammlungen,
+    /// deren Fotos auf vielen, auch langsamen Laufwerken liegen können.
+    private func prefetchThumbnails(for source: LibrarySource) {
+        prefetchTask?.cancel()
+        if case .collection = source { return }
+        let urls = visiblePhotos.lazy.filter { !$0.isVideo }.prefix(Self.prefetchLimit).map(\.url)
+        let list = Array(urls), size = min(PhotoSortSizing.pixels(thumbSize), 800)
+        prefetchTask = Task.detached(priority: .utility) { await ThumbnailCache.shared.prefetch(list, size: size) }
+    }
+
     private func finishLoadActivity(_ id: UUID) {
         activity.finish(id)
         if loadActivityID == id { loadActivityID = nil }
@@ -1080,7 +1120,9 @@ public final class BrowserModel {
                     uniquingKeysWith: { a, _ in a }
                 )
             let batchImported = Set(scanned.filter { log.target($0) != nil }.map(\.url))
-            if !onCard {
+            if onCard {
+                CardMetadataCache.shared.store(scanned)
+            } else {
                 cache.store(scanned, ratings: batchRatings)
             }
 
@@ -1129,6 +1171,7 @@ public final class BrowserModel {
             }
         }
 
+        if onCard { CardMetadataCache.shared.save() }
         await MainActor.run { if let activityID, self.activeSource == source { self.finishLoadActivity(activityID) } }
         await finishSeriesLoading(source)
 
@@ -1154,6 +1197,7 @@ public final class BrowserModel {
     private func finishSeriesLoading(_ source: LibrarySource) {
         guard activeSource == source, !Task.isCancelled else { return }
         defer { embedding?.onLoaded?(source) }
+        prefetchThumbnails(for: source)
         guard seriesPending else { return }
         seriesPending = false
         guard groupsBySeries || isEmbedded else { return }

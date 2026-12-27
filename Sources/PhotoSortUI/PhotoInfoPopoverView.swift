@@ -117,7 +117,7 @@ struct PhotoInfoPopoverView: View {
                         .font(DK.Font.micro)
                         .foregroundStyle(DK.Text.secondary)
                     HStack(spacing: 6) {
-                        StarsView(stars: rating.stars)
+                        StarsView(stars: rating.stars, style: .onPanel)
                             .font(DK.Font.micro)
                         if let lbl = rating.label {
                             Text(Rating.title(ofLabel: lbl))

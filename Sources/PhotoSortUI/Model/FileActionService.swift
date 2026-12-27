@@ -277,9 +277,19 @@ public final class FileActionService {
                sel.contains(where: { $0.standardizedFileURL == files[0] }) {
                 files = browser.selection.targets
             }
+            // Von der Karte wird nie verschoben: in eine Session importiert, sonst kopiert.
+            let source = (files + folders).first
+            let leavesCard = await Task.detached(priority: .userInitiated) {
+                guard let card = source.flatMap(CardRatings.cardRoot(of:)) else { return false }
+                return CardRatings.cardRoot(of: targetFolder)?.standardizedFileURL != card.standardizedFileURL
+            }.value
             if !files.isEmpty {
-                await movePhotos(files, to: targetFolder, copy: copy)
+                var taken = false
+                if !copy, browser.isCardReadOnly { taken = browser.embedding?.importFromCard?(files, targetFolder) == true }
+                if !copy, leavesCard, !browser.isEmbedded { taken = await browser.importFromCard(files, onto: targetFolder) }
+                if !taken { await movePhotos(files, to: targetFolder, copy: copy || leavesCard && !browser.isCardReadOnly) }
             }
+            let copy = copy || leavesCard
             for dir in folders {
                 if copy {
                     let r = await copyWithActivity(L("Ordner „\(dir.lastPathComponent)“ kopieren")) { p, s in

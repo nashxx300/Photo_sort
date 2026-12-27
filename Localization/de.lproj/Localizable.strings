@@ -89,6 +89,7 @@
 "%lld Aufnahmen geladen (%@)" = "%lld Aufnahmen geladen (%@)";
 "%lld Aufnahmen importieren" = "%lld Aufnahmen importieren";
 "%lld Aufnahmen importiert" = "%lld Aufnahmen importiert";
+"%lld Aufnahmen in „%@“ importiert: %@ … %@" = "%lld Aufnahmen in „%@“ importiert: %@ … %@";
 "%lld Aufnahmen · Metadaten %lld/%lld …" = "%lld Aufnahmen · Metadaten %lld/%lld …";
 "%lld Aufnahmen · Metadaten werden aktualisiert …" = "%lld Aufnahmen · Metadaten werden aktualisiert …";
 "%lld Bearbeitungen als Varianten übernommen" = "%lld Bearbeitungen als Varianten übernommen";
@@ -116,6 +117,7 @@
 "%lld JPEGs erfolgreich exportiert" = "%lld JPEGs erfolgreich exportiert";
 "%lld Kamera(s)" = "%lld Kamera(s)";
 "%lld Min %lld s" = "%lld Min %lld s";
+"%lld NICHT kopiert, bitte noch nicht von der Karte löschen" = "%lld NICHT kopiert, bitte noch nicht von der Karte löschen";
 "%lld Ordner" = "%lld Ordner";
 "%lld Ordner (%@ …)" = "%lld Ordner (%@ …)";
 "%lld Ordner (%@)" = "%lld Ordner (%@)";
@@ -148,6 +150,7 @@
 "%lld im Kalender von %@" = "%lld im Kalender von %@";
 "%lld import. (überspr.)" = "%lld import. (überspr.)";
 "%lld in Must Have" = "%lld in Must Have";
+"%lld in Session importieren" = "%lld in Session importieren";
 "%lld je Monat" = "%lld je Monat";
 "%lld mehr als geplant" = "%lld mehr als geplant";
 "%lld neu" = "%lld neu";
@@ -161,6 +164,7 @@
 "%lld px" = "%lld px";
 "%lld px (%@ mit 300 dpi)" = "%lld px (%@ mit 300 dpi)";
 "%lld schon importiert" = "%lld schon importiert";
+"%lld schon vorhanden" = "%lld schon vorhanden";
 "%lld sichtbar von %lld" = "%lld sichtbar von %lld";
 "%lld von %@" = "%lld von %@";
 "%lld von %@ im Kalender" = "%lld von %@ im Kalender";
@@ -195,6 +199,7 @@
 ", über Ziel" = ", über Ziel";
 "1 Aufnahme importieren" = "1 Aufnahme importieren";
 "1 Aufnahme importiert" = "1 Aufnahme importiert";
+"1 Aufnahme in „%@“ importiert: %@" = "1 Aufnahme in „%@“ importiert: %@";
 "1 Datei" = "1 Datei";
 "1 Datei fehlt" = "1 Datei fehlt";
 "1 Foto" = "1 Foto";
@@ -222,6 +227,7 @@
 "Abbrechen" = "Abbrechen";
 "Abgebrochen (%lld Dateien geschrieben)" = "Abgebrochen (%lld Dateien geschrieben)";
 "Abgebrochen, %@ bereits ausgegeben" = "Abgebrochen, %@ bereits ausgegeben";
+"Abgebrochen, %lld JPEGs bereits exportiert" = "Abgebrochen, %lld JPEGs bereits exportiert";
 "Abgelehnt" = "Abgelehnt";
 "Abgelehnt (X)" = "Abgelehnt (X)";
 "Ablageziel" = "Ablageziel";
@@ -309,6 +315,7 @@
 "Analyse läuft" = "Analyse läuft";
 "Analysieren" = "Analysieren";
 "Andere Quelle wählen …" = "Andere Quelle wählen …";
+"Andere Session wählen …" = "Andere Session wählen …";
 "Andere Tabs schließen" = "Andere Tabs schließen";
 "Andere Tiere" = "Andere Tiere";
 "Andere fertige Datei dieses Fotos verwenden; Stufe und Monat bleiben" = "Andere fertige Datei dieses Fotos verwenden; Stufe und Monat bleiben";
@@ -424,6 +431,7 @@
 "Automatisch erkennen" = "Automatisch erkennen";
 "Automatisch richtet sich der Anteil danach, welche Motive nur das Handy aufgenommen hat." = "Automatisch richtet sich der Anteil danach, welche Motive nur das Handy aufgenommen hat.";
 "Außerhalb Zeitraum" = "Außerhalb Zeitraum";
+"Balken: Fotos je Tag, farbig die für „Must Have“ gewählten." = "Balken: Fotos je Tag, farbig die für „Must Have“ gewählten.";
 "Balken: Fotos je Tag, farbig die für „Must Have“ gewählten. Ein Warnzeichen heißt: von diesem Tag ist keines dabei." = "Balken: Fotos je Tag, farbig die für „Must Have“ gewählten. Ein Warnzeichen heißt: von diesem Tag ist keines dabei.";
 "Basis (Fokus vorne / Tag)" = "Basis (Fokus vorne / Tag)";
 "Bearbeiten mit" = "Bearbeiten mit";
@@ -516,6 +524,7 @@
 "Dateinamen kopieren" = "Dateinamen kopieren";
 "Dateityp" = "Dateityp";
 "Dein %@: %@" = "Dein %@: %@";
+"Deine Auswahl gilt unabhängig von den Sternen." = "Deine Auswahl gilt unabhängig von den Sternen.";
 "Den Kandidaten zum fixierten Foto machen; das nächste Foto wird Kandidat" = "Den Kandidaten zum fixierten Foto machen; das nächste Foto wird Kandidat";
 "Den Vorschlag speichern; er ersetzt Stufen und Monate des Projekts (⌘Z stellt sie wieder her)" = "Den Vorschlag speichern; er ersetzt Stufen und Monate des Projekts (⌘Z stellt sie wieder her)";
 "Den Vorschlag verwerfen und wieder die gespeicherten Sammlungen zeigen" = "Den Vorschlag verwerfen und wieder die gespeicherten Sammlungen zeigen";
@@ -531,6 +540,7 @@
 "Dialog schließen" = "Dialog schließen";
 "Die Analyse läuft bereits" = "Die Analyse läuft bereits";
 "Die Analyse läuft noch" = "Die Analyse läuft noch";
+"Die Aufnahmen sind vom %@, die in dieser Session vom %@." = "Die Aufnahmen sind vom %@, die in dieser Session vom %@.";
 "Die Einstellungen dieses Projekts Schritt für Schritt durchgehen" = "Die Einstellungen dieses Projekts Schritt für Schritt durchgehen";
 "Die Fotos der Stufe Must Have als JPEG für das Fotobuch ausgeben" = "Die Fotos der Stufe Must Have als JPEG für das Fotobuch ausgeben";
 "Die Fotos noch einmal suchen und ansehen" = "Die Fotos noch einmal suchen und ansehen";
@@ -564,6 +574,7 @@
 "Diese Quelle enthält keine Fotos oder Videos, die Photo_sort kennt." = "Diese Quelle enthält keine Fotos oder Videos, die Photo_sort kennt.";
 "Diese Quelle enthält keine unterstützten Fotos oder Videos." = "Diese Quelle enthält keine unterstützten Fotos oder Videos.";
 "Diese Regeln sorgen dafür, dass nicht zehn fast gleiche Fotos im Buch landen und kein Urlaubstag fehlt." = "Diese Regeln sorgen dafür, dass nicht zehn fast gleiche Fotos im Buch landen und kein Urlaubstag fehlt.";
+"Diese Session hat schon Aufnahmen vom selben Tag" = "Diese Session hat schon Aufnahmen vom selben Tag";
 "Diese Stufe ist leer – Fotos hierher ziehen%@" = "Diese Stufe ist leer – Fotos hierher ziehen%@";
 "Diese Taste ist mehrfach belegt" = "Diese Taste ist mehrfach belegt";
 "Diesen Entwurf Schritt für Schritt fertigstellen; alle Eingaben bleiben" = "Diesen Entwurf Schritt für Schritt fertigstellen; alle Eingaben bleiben";
@@ -641,6 +652,7 @@
 "Erste Schritte" = "Erste Schritte";
 "Erster Klick wählt einen Tag, der zweite spannt den Zeitraum bis dorthin auf" = "Erster Klick wählt einen Tag, der zweite spannt den Zeitraum bis dorthin auf";
 "Es gibt noch keinen Vorschlag." = "Es gibt noch keinen Vorschlag.";
+"Es läuft noch ein Import – danach noch einmal versuchen." = "Es läuft noch ein Import – danach noch einmal versuchen.";
 "Es läuft noch eine Aufgabe, z. B. ein Import. Bitte warten, bis sie fertig ist." = "Es läuft noch eine Aufgabe, z. B. ein Import. Bitte warten, bis sie fertig ist.";
 "Es werden keine Fotos verschoben." = "Es werden keine Fotos verschoben.";
 "Es wurden keine Fotos gefunden." = "Es wurden keine Fotos gefunden.";
@@ -868,7 +880,9 @@
 "Import läuft bereits" = "Import läuft bereits";
 "Import · %lld von %lld" = "Import · %lld von %lld";
 "Import · 0 von %lld" = "Import · 0 von %lld";
+"Import-Einstellungen" = "Import-Einstellungen";
 "Import-Einstellungen als Vorgabe sichern oder laden" = "Import-Einstellungen als Vorgabe sichern oder laden";
+"Import-Protokoll" = "Import-Protokoll";
 "Importieren" = "Importieren";
 "Importieren in" = "Importieren in";
 "Importieren …" = "Importieren …";
@@ -888,6 +902,7 @@
 "In Must Have gewählt, in Klammern alle gefundenen Fotos dieses Themas" = "In Must Have gewählt, in Klammern alle gefundenen Fotos dieses Themas";
 "In Must Have liegt noch kein Foto" = "In Must Have liegt noch kein Foto";
 "In Sammlung%@" = "In Sammlung%@";
+"In Session importieren" = "In Session importieren";
 "In Stufe verschieben%@" = "In Stufe verschieben%@";
 "In Stufe „%@“ einordnen; erneuter Klick hebt die Stufe auf" = "In Stufe „%@“ einordnen; erneuter Klick hebt die Stufe auf";
 "In Stufe →%@" = "In Stufe →%@";
@@ -901,10 +916,14 @@
 "In diese Stufe einordnen" = "In diese Stufe einordnen";
 "In diesem Ordner liegen keine Fotos oder Videos." = "In diesem Ordner liegen keine Fotos oder Videos.";
 "In diesen Ordnern liegen keine Fotos." = "In diesen Ordnern liegen keine Fotos.";
+"In dieser Session gibt es noch keine passend nummerierten Namen. Es gelten die Einstellungen unter „Weitere Optionen“." = "In dieser Session gibt es noch keine passend nummerierten Namen. Es gelten die Einstellungen unter „Weitere Optionen“.";
 "In einem Ordner liegen oft auch Fotos von davor oder danach. Fotos aus Nachrichten-Apps haben manchmal kein Aufnahmedatum; darum gibt es dafür einen eigenen Schalter." = "In einem Ordner liegen oft auch Fotos von davor oder danach. Fotos aus Nachrichten-Apps haben manchmal kein Aufnahmedatum; darum gibt es dafür einen eigenen Schalter.";
 "In keiner Sammlung" = "In keiner Sammlung";
 "In neuem Tab" = "In neuem Tab";
 "In neuem Tab öffnen" = "In neuem Tab öffnen";
+"In „%@“ importieren" = "In „%@“ importieren";
+"In „%@“ kommen keine neuen Aufnahmen. Auf den Aufnahmeordner der Session ziehen." = "In „%@“ kommen keine neuen Aufnahmen. Auf den Aufnahmeordner der Session ziehen.";
+"In „%@“ liegt keine Session." = "In „%@“ liegt keine Session.";
 "In „Additional“ verschieben" = "In „Additional“ verschieben";
 "In „Must Have“ verschieben" = "In „Must Have“ verschieben";
 "In „Nice“ verschieben" = "In „Nice“ verschieben";
@@ -970,8 +989,11 @@
 "Kandidat zum fixierten Bild machen" = "Kandidat zum fixierten Bild machen";
 "Kann %@ nicht laden" = "Kann %@ nicht laden";
 "Karte" = "Karte";
+"Karte ausgeworfen" = "Karte ausgeworfen";
 "Karte danach auswerfen" = "Karte danach auswerfen";
 "Karte einlegen und neu suchen oder einen Ordner mit Aufnahmen wählen." = "Karte einlegen und neu suchen oder einen Ordner mit Aufnahmen wählen.";
+"Karte wird ausgeworfen" = "Karte wird ausgeworfen";
+"Karte wird danach geleert" = "Karte wird danach geleert";
 "Karte zuerst im Raster ansehen, bewerten und auswählen; danach importieren" = "Karte zuerst im Raster ansehen, bewerten und auswählen; danach importieren";
 "Karten" = "Karten";
 "Karten neu suchen" = "Karten neu suchen";
@@ -1075,6 +1097,7 @@
 "Metadaten (IPTC)" = "Metadaten (IPTC)";
 "Metadaten für %@ konnten nicht geschrieben werden" = "Metadaten für %@ konnten nicht geschrieben werden";
 "Metadaten werden geschrieben" = "Metadaten werden geschrieben";
+"Metadatenvorlage" = "Metadatenvorlage";
 "Metadatenvorlage (IPTC)" = "Metadatenvorlage (IPTC)";
 "Milchstraße / Sterne" = "Milchstraße / Sterne";
 "Mindestens ein Foto ist für den Druck zu klein oder noch nicht ausgegeben" = "Mindestens ein Foto ist für den Druck zu klein oder noch nicht ausgegeben";
@@ -1120,6 +1143,8 @@
 "Name des Ordners, der für diesen Import angelegt wird, z. B. Datum und Event" = "Name des Ordners, der für diesen Import angelegt wird, z. B. Datum und Event";
 "Name des Projekts" = "Name des Projekts";
 "Name des Projekts; die vier Stufen-Sammlungen tragen ihn im Namen" = "Name des Projekts; die vier Stufen-Sammlungen tragen ihn im Namen";
+"Namen und Nummern der Session fortsetzen" = "Namen und Nummern der Session fortsetzen";
+"Namen wie in der Session" = "Namen wie in der Session";
 "Namen, Metadaten, Umbenennen und Sicherungskopie ein- oder ausblenden; ausgeblendet gelten sie weiter" = "Namen, Metadaten, Umbenennen und Sicherungskopie ein- oder ausblenden; ausgeblendet gelten sie weiter";
 "Navigation" = "Navigation";
 "Navigationsleiste ein-/ausblenden" = "Navigationsleiste ein-/ausblenden";
@@ -1130,13 +1155,14 @@
 "Neu verteilen" = "Neu verteilen";
 "Neu vorschlagen" = "Neu vorschlagen";
 "Neu …" = "Neu …";
+"Neue Aufnahmen heißen wie die vorhandenen und zählen nach deren höchster Nummer weiter" = "Neue Aufnahmen heißen wie die vorhandenen und zählen nach deren höchster Nummer weiter";
 "Neue Fotobücher und Kalender Schritt für Schritt anlegen" = "Neue Fotobücher und Kalender Schritt für Schritt anlegen";
 "Neue Projekte mit Assistent anlegen" = "Neue Projekte mit Assistent anlegen";
 "Neue Sammlung" = "Neue Sammlung";
 "Neue Sammlung anlegen" = "Neue Sammlung anlegen";
 "Neue Sammlung anlegen …" = "Neue Sammlung anlegen …";
 "Neue Session" = "Neue Session";
-"Neue Session anlegen oder in die gerade geöffnete Session importieren" = "Neue Session anlegen oder in die gerade geöffnete Session importieren";
+"Neue Session anlegen oder Aufnahmen zu einer vorhandenen dazulegen" = "Neue Session anlegen oder Aufnahmen zu einer vorhandenen dazulegen";
 "Neue Session mit Aufnahme-, Auswahl-, Ausgabe- und Papierkorb-Ordner anlegen" = "Neue Session mit Aufnahme-, Auswahl-, Ausgabe- und Papierkorb-Ordner anlegen";
 "Neue Session …" = "Neue Session …";
 "Neue, leere Sammlung anlegen" = "Neue, leere Sammlung anlegen";
@@ -1168,12 +1194,14 @@
 "Nicht verschoben: " = "Nicht verschoben: ";
 "Nicht verwenden" = "Nicht verwenden";
 "Nichts ausgeschlossen" = "Nichts ausgeschlossen";
+"Nichts exportiert" = "Nichts exportiert";
 "Noch %lld Fotos" = "Noch %lld Fotos";
 "Noch Platz für %lld" = "Noch Platz für %lld";
 "Noch einmal ansehen" = "Noch einmal ansehen";
 "Noch einmal nach eingelegten Speicherkarten suchen" = "Noch einmal nach eingelegten Speicherkarten suchen";
 "Noch ist nicht bekannt, wie viele Fotos es je Thema gibt." = "Noch ist nicht bekannt, wie viele Fotos es je Thema gibt.";
 "Noch ist nichts gespeichert. Prüfen Sie den Namen, die Zahlen und die ausgewählten Fotos." = "Noch ist nichts gespeichert. Prüfen Sie den Namen, die Zahlen und die ausgewählten Fotos.";
+"Noch kein Event: Session und Dateien heißen dann nur nach Datum und Nummer." = "Noch kein Event: Session und Dateien heißen dann nur nach Datum und Nummer.";
 "Noch kein Projekt" = "Noch kein Projekt";
 "Noch kein Zielordner gewählt" = "Noch kein Zielordner gewählt";
 "Noch keine Analyse – „Analysieren“ starten." = "Noch keine Analyse – „Analysieren“ starten.";
@@ -1186,6 +1214,7 @@
 "Normalerweise kommen alle Tage in Frage. Sie können den Zeitraum auch auf eine Reise oder ein Fest eingrenzen." = "Normalerweise kommen alle Tage in Frage. Sie können den Zeitraum auch auf eine Reise oder ein Fest eingrenzen.";
 "Nov" = "Nov";
 "November" = "November";
+"Nur %@" = "Nur %@";
 "Nur Aufnahmen bestimmter Kameras anzeigen" = "Nur Aufnahmen bestimmter Kameras anzeigen";
 "Nur Aufnahmen mit diesen Sternen aus dem Sichten importieren" = "Nur Aufnahmen mit diesen Sternen aus dem Sichten importieren";
 "Nur Bild" = "Nur Bild";
@@ -1247,6 +1276,7 @@
 "Ordner / Karte …" = "Ordner / Karte …";
 "Ordner als Session-Favorit hinzufügen" = "Ordner als Session-Favorit hinzufügen";
 "Ordner ansehen" = "Ordner ansehen";
+"Ordner der Session, zu der die Aufnahmen kommen" = "Ordner der Session, zu der die Aufnahmen kommen";
 "Ordner dupliziert: „%@“" = "Ordner dupliziert: „%@“";
 "Ordner für die Sicherungskopie" = "Ordner für die Sicherungskopie";
 "Ordner für die Sicherungskopie wählen" = "Ordner für die Sicherungskopie wählen";
@@ -1335,6 +1365,7 @@
 "Quellen, Jahr oder Merkmale wurden geändert – zuerst neu suchen" = "Quellen, Jahr oder Merkmale wurden geändert – zuerst neu suchen";
 "Quellordner in neuem Tab öffnen" = "Quellordner in neuem Tab öffnen";
 "Quellordner nicht erreichbar (Laufwerk getrennt?)" = "Quellordner nicht erreichbar (Laufwerk getrennt?)";
+"Quellordner nicht gefunden: %@. Zum Verteilen braucht es alle: Ordner neu hinzufügen oder die Quelle entfernen." = "Quellordner nicht gefunden: %@. Zum Verteilen braucht es alle: Ordner neu hinzufügen oder die Quelle entfernen.";
 "Raster" = "Raster";
 "Raster, Lupe, Vergleich und Übersicht gibt es im Arbeitsbereich „Sichten“ (⌘2)" = "Raster, Lupe, Vergleich und Übersicht gibt es im Arbeitsbereich „Sichten“ (⌘2)";
 "Raster-Dichte: %@" = "Raster-Dichte: %@";
@@ -1377,11 +1408,13 @@
 "Schlüsselwort zu den ausgewählten Fotos hinzufügen" = "Schlüsselwort zu den ausgewählten Fotos hinzufügen";
 "Schlüsselwort „%@“ entfernen" = "Schlüsselwort „%@“ entfernen";
 "Schlüsselwörter" = "Schlüsselwörter";
+"Schlüsselwörter bei %@ nicht gespeichert: %@" = "Schlüsselwörter bei %@ nicht gespeichert: %@";
 "Schlüsselwörter gespeichert" = "Schlüsselwörter gespeichert";
 "Schnell-Entwicklung" = "Schnell-Entwicklung";
 "Schnell-Entwicklung aus Photo_sort anwenden (%lld angepasst)" = "Schnell-Entwicklung aus Photo_sort anwenden (%lld angepasst)";
 "Schnellauswahl für den Sternfilter: alle, ab n ★ oder keine" = "Schnellauswahl für den Sternfilter: alle, ab n ★ oder keine";
 "Schon importierte Aufnahmen auf der Karte erkennen und überspringen" = "Schon importierte Aufnahmen auf der Karte erkennen und überspringen";
+"Schon in „%@“ vorhanden, nichts kopiert" = "Schon in „%@“ vorhanden, nichts kopiert";
 "Schritt %lld: %@ ansehen" = "Schritt %lld: %@ ansehen";
 "Schärfungsstärke" = "Schärfungsstärke";
 "Screenshots & Belege" = "Screenshots & Belege";
@@ -1401,12 +1434,14 @@
 "Session" = "Session";
 "Session (.lpsession, Capture One .cosessiondb oder Session-Ordner) wählen" = "Session (.lpsession, Capture One .cosessiondb oder Session-Ordner) wählen";
 "Session im Finder zeigen" = "Session im Finder zeigen";
+"Session nicht gespeichert: %@" = "Session nicht gespeichert: %@";
 "Session schließen" = "Session schließen";
 "Session wählen oder zuletzt geöffnete Session öffnen" = "Session wählen oder zuletzt geöffnete Session öffnen";
 "Session wählen …" = "Session wählen …";
 "Session öffnen …" = "Session öffnen …";
 "Session öffnen, neu anlegen, im Finder zeigen oder schließen" = "Session öffnen, neu anlegen, im Finder zeigen oder schließen";
 "Session, Karte oder Ordner zum Sichten öffnen" = "Session, Karte oder Ordner zum Sichten öffnen";
+"Session, zu der die Aufnahmen kommen; vom selben Aufnahmetag stehen oben" = "Session, zu der die Aufnahmen kommen; vom selben Aufnahmetag stehen oben";
 "Session-Album" = "Session-Album";
 "Session-Album „%@“ (%lld Bilder)" = "Session-Album „%@“ (%lld Bilder)";
 "Session-Menü" = "Session-Menü";
@@ -1423,6 +1458,7 @@
 "Sichten" = "Sichten";
 "Sie sehen die Offline-Vorschauen: Durchsehen und Verschieben gehen, Sterne und Ausgeben erst wieder mit Laufwerk." = "Sie sehen die Offline-Vorschauen: Durchsehen und Verschieben gehen, Sterne und Ausgeben erst wieder mit Laufwerk.";
 "So geht es weiter: Durchsehen, dann Ausgeben" = "So geht es weiter: Durchsehen, dann Ausgeben";
+"So heißt schon das feste Rezept" = "So heißt schon das feste Rezept";
 "Sonnenstern" = "Sonnenstern";
 "Sonstiges" = "Sonstiges";
 "Sortierung" = "Sortierung";
@@ -1443,6 +1479,7 @@
 "Stapel gibt es im Jahreskalender nicht" = "Stapel gibt es im Jahreskalender nicht";
 "Stapel mit %lld Fotos" = "Stapel mit %lld Fotos";
 "Stapel mit %lld weiteren ähnlichen Fotos auf- oder zuklappen" = "Stapel mit %lld weiteren ähnlichen Fotos auf- oder zuklappen";
+"Stattdessen „%@“" = "Stattdessen „%@“";
 "Status" = "Status";
 "Stern" = "Stern";
 "Sterne" = "Sterne";
@@ -1543,8 +1580,12 @@
 "Videos ausschließen" = "Videos ausschließen";
 "Virtuelle Sammlung" = "Virtuelle Sammlung";
 "Vom Import ausnehmen" = "Vom Import ausnehmen";
+"Vom selben Aufnahmetag" = "Vom selben Aufnahmetag";
+"Vom selben Tag gibt es schon „%@“, die Aufnahmen kommen dorthin." = "Vom selben Tag gibt es schon „%@“, die Aufnahmen kommen dorthin.";
+"Vom selben Tag gibt es schon „%@“, die Aufnahmen kommen dorthin. Für eine eigene Session ein anderes Event eintragen." = "Vom selben Tag gibt es schon „%@“, die Aufnahmen kommen dorthin. Für eine eigene Session ein anderes Event eintragen.";
 "Von" = "Von";
 "Von Speicherkarte oder Ordner auf den Mac kopieren." = "Von Speicherkarte oder Ordner auf den Mac kopieren.";
+"Von dieser Datei gibt es keine Vorschau" = "Von dieser Datei gibt es keine Vorschau";
 "Von jedem Tag kommen Fotos ins Buch, nicht nur vom fotoreichsten." = "Von jedem Tag kommen Fotos ins Buch, nicht nur vom fotoreichsten.";
 "Von mehreren fast gleichen Aufnahmen wird die beste gewählt." = "Von mehreren fast gleichen Aufnahmen wird die beste gewählt.";
 "Von „%@“ nehmen" = "Von „%@“ nehmen";
@@ -1555,6 +1596,7 @@
 "Vorgabe sichern" = "Vorgabe sichern";
 "Vorgaben" = "Vorgaben";
 "Vorgang abgebrochen" = "Vorgang abgebrochen";
+"Vorhandene Session" = "Vorhandene Session";
 "Vorher/Nachher (Original zeigen)" = "Vorher/Nachher (Original zeigen)";
 "Vorher/Nachher: Dieses Foto hat keine Schnell-Entwicklung" = "Vorher/Nachher: Dieses Foto hat keine Schnell-Entwicklung";
 "Vorher/Nachher: Original zeigen" = "Vorher/Nachher: Original zeigen";
@@ -1590,11 +1632,13 @@
 "Weiter" = "Weiter";
 "Weiter mit %lld Fotos %@" = "Weiter mit %lld Fotos %@";
 "Weiter mit 1 Foto %@" = "Weiter mit 1 Foto %@";
+"Weiter mit Nummer %@. Metadaten wie bei den vorhandenen Aufnahmen." = "Weiter mit Nummer %@. Metadaten wie bei den vorhandenen Aufnahmen.";
 "Weiter zu %@" = "Weiter zu %@";
 "Weiterarbeiten" = "Weiterarbeiten";
 "Weitere Einstellungen zu den Ordnern auf- oder zuklappen" = "Weitere Einstellungen zu den Ordnern auf- oder zuklappen";
 "Weitere Optionen" = "Weitere Optionen";
 "Weitere Reserve." = "Weitere Reserve.";
+"Weitere Sessions" = "Weitere Sessions";
 "Welche Sessions und Ordner gehören ins Projekt? Unterordner zählen mit, ein Überordner genügt." = "Welche Sessions und Ordner gehören ins Projekt? Unterordner zählen mit, ein Überordner genügt.";
 "Welche Tage gehören ins Buch?" = "Welche Tage gehören ins Buch?";
 "Welches Jahr, welche Größe?" = "Welches Jahr, welche Größe?";
@@ -1684,6 +1728,7 @@
 "Zuerst eine Quelle wählen" = "Zuerst eine Quelle wählen";
 "Zuerst eine Sammlung auswählen" = "Zuerst eine Sammlung auswählen";
 "Zuerst eine Sammlung oder Stufe auswählen" = "Zuerst eine Sammlung oder Stufe auswählen";
+"Zuerst eine Session wählen" = "Zuerst eine Session wählen";
 "Zuerst einen Favoriten auswählen" = "Zuerst einen Favoriten auswählen";
 "Zuerst einen Namen eingeben" = "Zuerst einen Namen eingeben";
 "Zuerst einen Unterordner der Session auswählen (Session-Ordner selbst sind geschützt)" = "Zuerst einen Unterordner der Session auswählen (Session-Ordner selbst sind geschützt)";
@@ -1696,7 +1741,6 @@
 "Zuletzt geöffnet" = "Zuletzt geöffnet";
 "Zum Auf- oder Zuklappen aktivieren" = "Zum Auf- oder Zuklappen aktivieren";
 "Zum Beispiel Fotos aus Nachrichten-Apps." = "Zum Beispiel Fotos aus Nachrichten-Apps.";
-"Quellordner nicht gefunden: %@. Zum Verteilen braucht es alle: Ordner neu hinzufügen oder die Quelle entfernen." = "Quellordner nicht gefunden: %@. Zum Verteilen braucht es alle: Ordner neu hinzufügen oder die Quelle entfernen.";
 "Zum Verteilen braucht es alle Quellordner: Laufwerk anschließen oder die Quelle entfernen." = "Zum Verteilen braucht es alle Quellordner: Laufwerk anschließen oder die Quelle entfernen.";
 "Zum nächsten Schritt (Eingabetaste)" = "Zum nächsten Schritt (Eingabetaste)";
 "Zum vorigen Schritt" = "Zum vorigen Schritt";
@@ -1856,13 +1900,3 @@
 "✓ Bereits importiert: %@" = "✓ Bereits importiert: %@";
 "✓ Zielsammlung" = "✓ Zielsammlung";
 "✓ alle %lld" = "✓ alle %lld";
-"Import-Protokoll" = "Import-Protokoll";
-"Import-Einstellungen" = "Import-Einstellungen";
-"Metadatenvorlage" = "Metadatenvorlage";
-"Von dieser Datei gibt es keine Vorschau" = "Von dieser Datei gibt es keine Vorschau";
-"Schlüsselwörter bei %@ nicht gespeichert: %@" = "Schlüsselwörter bei %@ nicht gespeichert: %@";
-"Session nicht gespeichert: %@" = "Session nicht gespeichert: %@";
-"Abgebrochen, %lld JPEGs bereits exportiert" = "Abgebrochen, %lld JPEGs bereits exportiert";
-"Nichts exportiert" = "Nichts exportiert";
-"So heißt schon das feste Rezept" = "So heißt schon das feste Rezept";
-"Balken: Fotos je Tag, farbig die für „Must Have“ gewählten." = "Balken: Fotos je Tag, farbig die für „Must Have“ gewählten.";

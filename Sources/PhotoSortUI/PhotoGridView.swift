@@ -200,6 +200,33 @@ extension ThumbCellModel {
     }
 }
 
+/// „In Session importieren“ beim Sichten einer Karte.
+private struct CardImportMenu: View {
+    let targets: [URL]
+    @Environment(BrowserModel.self) private var browser
+
+    var body: some View {
+        let open = browser.session, wanted = Set(targets)
+        Menu(targets.count > 1 ? "\(targets.count) in Session importieren" : "In Session importieren") {
+            if let open {
+                Button("Offene Session „\(open.name)“") { add(to: open.root) }
+                Divider()
+            }
+            SessionPickerItems(choices: browser.sessionChoices.filter { $0.root.standardizedFileURL != open?.root.standardizedFileURL },
+                               days: SessionChoice.days(browser.photos.filter { wanted.contains($0.url) }), pick: add)
+            Button("Neue Session …") { browser.openImport(only: targets) }
+        }
+    }
+
+    private func add(to root: URL) {
+        Task { [browser] in
+            if await !browser.importFromCard(targets, onto: root) {
+                browser.fail(L("In „\(root.lastPathComponent)“ liegt keine Session."))
+            }
+        }
+    }
+}
+
 /// Kontextmenü einer Rasterzelle. Wird erst beim Öffnen aufgebaut und liest dann die Modelle.
 struct PhotoContextMenu: View {
     let photo: PhotoInfo
@@ -220,6 +247,10 @@ struct PhotoContextMenu: View {
 
         if let menu = browser.embedding?.photoMenu {
             menu(photo, targets)
+            Divider()
+        }
+        if browser.importsFromCard, !inProject {
+            CardImportMenu(targets: targets)
             Divider()
         }
 

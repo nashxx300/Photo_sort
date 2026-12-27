@@ -80,18 +80,35 @@ struct ImportSourceGrid: View {
                 action: (L("Andere Quelle wählen …"), { ImportPanels.chooseSource(model) })
             )
         } else {
-            ImportGridView(
-                photos: model.cachedInfos ?? [],
-                selectedURLs: $model.selectedURLs,
-                alreadyImportedURLs: model.alreadyImportedURLs,
-                importedTargets: model.importedTargets,
-                cardRatings: model.cardRatings,
-                fileTypes: $model.settings.fileTypes,
-                starsFilter: $model.settings.stars,
-                onlyNew: $model.settings.onlyNew,
-                ratings: model.ratings
-            )
+            VStack(spacing: 0) {
+                if model.cardSelection > 0 { selectionScope }
+                ImportGridView(
+                    photos: model.cachedInfos ?? [],
+                    selectedURLs: $model.selectedURLs,
+                    alreadyImportedURLs: model.alreadyImportedURLs,
+                    importedTargets: model.importedTargets,
+                    cardRatings: model.cardRatings,
+                    fileTypes: $model.settings.fileTypes,
+                    starsFilter: $model.settings.stars,
+                    onlyNew: $model.settings.onlyNew,
+                    ratings: model.ratings,
+                    onlySelection: model.onlySelection
+                )
+            }
         }
+    }
+
+    /// Beim Sichten markiert: Direkt über den Bildern steht, ob nur diese oder alle mitkommen.
+    private var selectionScope: some View {
+        Picker("Auswahl", selection: Binding(get: { model.onlySelection }, set: { model.setOnlySelection($0) })) {
+            Text(model.onlySelectionTitle).tag(true)
+            Text("Alle der Karte").tag(false)
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .help(Tip.Import.selectionMode)
+        .padding(.horizontal, DK.Space.m)
+        .padding(.vertical, DK.Space.s)
     }
 }
 

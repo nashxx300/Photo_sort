@@ -44,6 +44,11 @@ public final class ThumbnailDiskCache: @unchecked Sendable {
         return CGImageSourceCreateImageAtIndex(src, 0, opts as CFDictionary)
     }
 
+    /// Liegt ein Vorschaubild für den jetzigen Stand der Datei schon auf der Platte?
+    public func contains(_ url: URL, maxPixel: Int) -> Bool {
+        cacheURL(for: url, maxPixel: maxPixel).map { FileManager.default.fileExists(atPath: $0.path) } ?? false
+    }
+
     /// Schreibt ein erzeugtes Thumbnail asynchron als JPEG auf die Platte (blockiert die Anzeige nicht).
     public func store(_ image: CGImage, for url: URL, maxPixel: Int) {
         guard let file = cacheURL(for: url, maxPixel: maxPixel) else { return }

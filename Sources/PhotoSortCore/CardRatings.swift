@@ -79,7 +79,10 @@ public struct CardRatings: Sendable {
         return "\(info.url.deletingPathExtension().lastPathComponent)|\(t)"
     }
 
-    public func stars(_ info: PhotoInfo) -> Int? { entries[Self.key(info)]?.stars }
+    public func stars(_ info: PhotoInfo) -> Int? { stars(forKey: Self.key(info)) }
+
+    /// Mit einem gemerkten Schlüssel: Ihn zu bilden dauert länger als das Nachschlagen.
+    public func stars(forKey key: String) -> Int? { entries[key]?.stars }
 
     public mutating func set(_ stars: Int, for info: PhotoInfo) {
         entries[Self.key(info)] = Entry(stars: stars, seen: Date())

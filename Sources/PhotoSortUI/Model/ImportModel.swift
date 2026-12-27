@@ -19,19 +19,22 @@ public final class ImportModel {
         public var initialSelection: Set<URL>
         public var preferOnlySelection: Bool
         public var activeSession: Session?
+        /// Zuletzt geöffnete Sessions, neueste zuerst; sie stehen als Ziel zur Wahl.
+        public var sessions: [URL]
         public var initialCardRatings: CardRatings?
         /// `true`: eine erkannte Karte hat Vorrang vor `initialSource` (dann entfallen Vorladung, Auswahl, Bewertungen).
         public var preferCard: Bool
 
         public init(initialSource: URL? = nil, preloadedPhotos: [PhotoInfo]? = nil,
                     initialSelection: Set<URL> = [], preferOnlySelection: Bool = false,
-                    activeSession: Session? = nil, initialCardRatings: CardRatings? = nil,
+                    activeSession: Session? = nil, sessions: [URL] = [], initialCardRatings: CardRatings? = nil,
                     preferCard: Bool = false) {
             self.initialSource = initialSource
             self.preloadedPhotos = preloadedPhotos
             self.initialSelection = initialSelection
             self.preferOnlySelection = preferOnlySelection
             self.activeSession = activeSession
+            self.sessions = sessions
             self.initialCardRatings = initialCardRatings
             self.preferCard = preferCard
         }
@@ -52,11 +55,13 @@ public final class ImportModel {
     /// Wohin und unter welchem Namen kopiert wird. Ändert sich das, gilt „liegt schon im Ziel“ nicht mehr.
     private struct Destination: Equatable {
         var newSession: Bool
+        var session: URL?
         var folder: String
         var primary: String?
         var sessionName: String
         var fileName: String
         var transliterate: Bool
+        var continuesNaming: Bool
     }
 
     public typealias Scanner = @Sendable (URL) -> [PhotoInfo]
@@ -71,8 +76,17 @@ public final class ImportModel {
     public var settings: IngestSettings
     public var meta: MetadataTemplate
     public var source: URL?
-    public var newSession = true
+    public var newSession = true {
+        didSet { if oldValue != newSession { fillFromSession() } }
+    }
+    /// Gewählte vorhandene Session; ohne Wahl die offene.
+    private var chosenSession: Session?
+    /// Sessions, in die importiert werden kann, und die Aufnahmetage der Auswahl (im Hintergrund ermittelt).
+    public private(set) var sessionChoices: [SessionChoice] = []
+    public private(set) var selectedDays: Set<String> = []
     public var folder = ""
+    /// In eine vorhandene Session: deren Namen, Nummern und Metadaten fortsetzen.
+    public var continuesNaming = true
     public private(set) var plan: SessionImport?
     public private(set) var planning = false
     public private(set) var running = false
@@ -112,6 +126,9 @@ public final class ImportModel {
     @ObservationIgnored private var loggedRoots: [URL] = []
     /// Was laut Plan schon im Ziel liegt, ohne im Protokoll zu stehen.
     @ObservationIgnored private var foundTargets: (destination: Destination, targets: [URL: URL])?
+    @ObservationIgnored private var choicesLoaded = false
+    /// Angaben, die aus der gewählten Session stammen und mit ihr wieder verschwinden.
+    @ObservationIgnored private var filled: [MetaField: String] = [:]
     /// Optionen des aktuellen Plans samt Import-Protokoll.
     @ObservationIgnored private var plannedOptions: SessionImport.Options?
     @ObservationIgnored private var cachedSource: URL?
@@ -119,6 +136,8 @@ public final class ImportModel {
     @ObservationIgnored private var activityID: UUID?
     /// Dialog der Host-App: ohne Zielordner die offene Session vorwählen.
     @ObservationIgnored var preferOpenSession = false
+    /// Die Host-App löscht und wirft nach dem Import selbst aus: Die Schalter dafür sind bedienbar.
+    @ObservationIgnored var handlesCard = false
     /// Sterne-Filter, den das Modell für eine unbewertete Quelle gesetzt hat, und die Vorgabe davor.
     private var autoStars: (preferred: Set<Int>, applied: Set<Int>)?
     @ObservationIgnored private var programmaticStars: Set<Int>?
@@ -137,7 +156,9 @@ public final class ImportModel {
                 }) {
         self.context = context
         self.settings = settings ?? IngestSettings.load()
-        self.meta = meta ?? MetadataTemplate.load()
+        var m = meta ?? MetadataTemplate.load()
+        m.clearUsedSubject()
+        self.meta = m
         self.persist = persist
         self.scanner = scanner
         self.cardFinder = cardFinder
@@ -175,18 +196,21 @@ public final class ImportModel {
 
     /// Übernimmt Vorgaben der Sitzung, sucht Karten (im Hintergrund), wählt die Quelle und plant.
     public func begin() async {
-        applySessionDefaults()
-        newSession = ImportRules.startsInNewSession(hasSession: hasSession, primary: settings.primary,
+        newSession = ImportRules.startsInNewSession(hasSession: context.activeSession != nil, primary: settings.primary,
                                                     preferOpenSession: preferOpenSession)
+        folder = targetSession?.manifest.naming.importFolder ?? ""
+        fillFromSession()
         await refreshCards()
         if source == nil { chooseInitialSource() }
-        onlySelection = context.initialSelection.count > 1 && context.preferOnlySelection
+        onlySelection = cardSelection > 0 && context.preferOnlySelection
         replan()
     }
 
     /// Neuer Kontext (z. B. beim Öffnen des Arbeitsbereichs); verwirft Quelle und Auswahl.
     public func reset(context: Context) {
         self.context = context
+        chosenSession = nil
+        choicesLoaded = false
         source = nil
         userChoseStars = false
         clearSourceState()
@@ -194,10 +218,96 @@ public final class ImportModel {
         plan = nil
     }
 
-    private func applySessionDefaults() {
-        guard let s = context.activeSession else { return }
-        folder = s.manifest.naming.importFolder
-        for (f, v) in s.manifest.metadata where meta[f].isEmpty { meta[f] = v; meta.enabled.insert(f) }
+    /// Wieder geöffnet, nachdem gesichtet wurde: Was jetzt markiert ist, gilt, und neue Sterne auch. Ziel und Angaben
+    /// bleiben. `exactSelection`: ausdrücklich nur die Auswahl, auch wenn sie gleich geblieben ist.
+    public func resume(context new: Context, exactSelection: Bool = false) async {
+        guard !running, let src = source else { return }
+        let there = await Task.detached(priority: .userInitiated) { FileManager.default.fileExists(atPath: src.path) }.value
+        guard there else {   // Karte ausgeworfen
+            reset(context: new)
+            await begin()
+            return
+        }
+        if newSession { context.activeSession = new.activeSession }
+        context.sessions = new.sessions
+        choicesLoaded = false
+        func paths(_ s: Set<URL>) -> Set<String> { Set(s.map(\.standardizedFileURL.path)) }
+        if !new.preferCard, exactSelection || paths(new.initialSelection) != paths(context.initialSelection) { takeSelection(new) }
+        await refreshStars(given: new.initialCardRatings)
+    }
+
+    private func takeSelection(_ new: Context) {
+        let known = Dictionary((cachedInfos ?? []).map { ($0.url.standardizedFileURL.path, $0.url) }, uniquingKeysWith: { a, _ in a })
+        let marked = new.initialSelection.compactMap { known[$0.standardizedFileURL.path] }
+        if marked.count == new.initialSelection.count {
+            context.initialSelection = Set(marked)
+            let only = new.preferOnlySelection && !marked.isEmpty
+            if only || onlySelection { setOnlySelection(only) }
+        } else if new.initialCardRatings != nil, let folder = new.initialSource {
+            // Auf einer anderen Karte (oder die Quelle wird noch gelesen).
+            context = new
+            onlySelection = cardSelection > 0 && new.preferOnlySelection
+            selectSource(folder)
+        }
+    }
+
+    private func refreshStars(given: CardRatings?) async {
+        guard let infos = cachedInfos, let src = source else { return }
+        let (card, stars) = await Task.detached(priority: .userInitiated) {
+            // Der Stand der Ansicht ist neuer als die Datei, die gerade erst geschrieben wird.
+            let stored = CardRatings.forSource(src)
+            let card = given?.id == stored?.id ? given : stored
+            return (card, Self.stars(infos, card))
+        }.value
+        guard source == src, cachedInfos != nil, stars != ratings else { return }
+        cardRatings = card
+        ratings = stars
+        applyStartStars()
+        replan()
+    }
+
+    nonisolated private static func stars(_ infos: [PhotoInfo], _ card: CardRatings?) -> [URL: Int] {
+        let lookup = card?.lookup
+        return Dictionary(zip(infos, Library.ratings(for: infos)).map { ($0.url, lookup?($0) ?? $1.stars) }, uniquingKeysWith: { a, _ in a })
+    }
+
+    // MARK: Ziel-Session
+
+    /// Vorhandene Session, in die importiert wird, wenn keine neue entsteht.
+    public var targetSession: Session? { chosenSession ?? context.activeSession }
+
+    /// In eine andere vorhandene Session importieren. `folder`: die Session oder ein Ordner darin.
+    public func chooseSession(_ folder: URL) async {
+        let found = await Task.detached(priority: .userInitiated) { Session.enclosing(folder) }.value
+        guard let found else {
+            error = L("In „\(folder.lastPathComponent)“ liegt keine Session.")
+            return
+        }
+        error = ""
+        chosenSession = found
+        self.folder = found.manifest.naming.importFolder
+        choicesLoaded = choicesLoaded && sessionChoices.at(found.root) != nil
+        if newSession { newSession = false } else { fillFromSession() }
+    }
+
+    /// Aufnahmen und gewählte Session sind von verschiedenen Tagen.
+    var dayMismatch: (own: Set<String>, better: SessionChoice?)? {
+        newSession ? nil : sessionChoices.mismatch(targetSession?.root, days: selectedDays)
+    }
+
+    /// Leere Felder aus der Session ergänzen: alle, wenn die Aufnahmen dorthin kommen, für eine neue nur Fotograf und
+    /// Copyright. Was von einer vorher gewählten Session stammt, verschwindet wieder.
+    private func fillFromSession() {
+        var m = meta
+        for (f, v) in filled where m[f] == v { m[f] = "" }
+        filled = [:]
+        for (f, v) in targetSession?.manifest.metadata ?? [:]
+        where m[f].isEmpty && (!newSession || f == .creator || f == .copyright) {
+            m[f] = v
+            m.enabled.insert(f)
+            filled[f] = v
+        }
+        if m != meta { meta = m }
     }
 
     private func chooseInitialSource() {
@@ -213,10 +323,15 @@ public final class ImportModel {
         }
     }
 
-    public var hasSession: Bool { context.activeSession != nil }
+    public var hasSession: Bool { targetSession != nil }
     /// Neue Session ohne Zielordner: Import noch nicht möglich.
     var needsTarget: Bool { source != nil && newSession && settings.primary == nil }
     public var cardSelection: Int { context.initialSelection.count }
+    /// „Nur die 9 ausgewählten“ bzw. „Nur OZ8_4029.NEF“.
+    var onlySelectionTitle: String {
+        guard cardSelection == 1, let one = context.initialSelection.first else { return L("Nur die \(cardSelection) ausgewählten") }
+        return L("Nur \(one.lastPathComponent)")
+    }
 
     // MARK: Quelle & Auswahl
 
@@ -247,12 +362,23 @@ public final class ImportModel {
         settings.stars = stars
     }
 
+    /// Sterne-Filter zu Beginn: Von Hand markierte Aufnahmen gelten alle, auch ohne Sterne.
+    private func applyStartStars() {
+        guard !userChoseStars else { return }
+        restorePreferredStars()
+        let start = onlySelection && cardSelection > 0 ? IngestSettings.allStars
+            : ImportRules.startStars(preferred: settings.stars, ratings: ratings.values)
+        guard start != settings.stars else { return }
+        autoStars = (settings.stars, start)
+        setStars(start)
+    }
+
     private func restorePreferredStars() {
         if let auto = autoStars, settings.stars == auto.applied { setStars(auto.preferred) }
         autoStars = nil
     }
 
-    /// Die Quelle hat keine Sterne, deshalb gilt gerade nicht die eigene Vorgabe.
+    /// Die Quelle hat keine Sterne oder es gilt die Auswahl vom Sichten, deshalb gilt gerade nicht die eigene Vorgabe.
     public var ignoresStarPreference: Bool { autoStars.map { settings.stars == $0.applied } ?? false }
 
     /// Einstellungen zum Sichern: Der selbst gesetzte Filter ersetzt nicht die Vorgabe.
@@ -271,6 +397,7 @@ public final class ImportModel {
 
     public func setOnlySelection(_ only: Bool) {
         onlySelection = only
+        applyStartStars()
         if only {
             selectedURLs = context.initialSelection
         } else if let infos = cachedInfos {
@@ -324,8 +451,13 @@ public final class ImportModel {
 
     /// Eingeschaltete „Weitere Optionen“, damit zugeklappt nichts Unbemerktes gilt.
     public var optionsSummary: String {
-        var parts = [settings.rename ? L("Umbenennen an") : L("Dateinamen bleiben")]
+        var parts = [plan?.naming != nil && !newSession ? L("Namen wie in der Session")
+            : settings.rename ? L("Umbenennen an") : L("Dateinamen bleiben")]
         if settings.applyMetadata, !meta.active.isEmpty { parts.append(L("Metadaten werden geschrieben")) }
+        if handlesCard {
+            if settings.deleteAfterImport { parts.append(L("Karte wird danach geleert")) }
+            if settings.eject { parts.append(L("Karte wird ausgeworfen")) }
+        }
         parts.append(settings.useSecondary ? L("Zweite Kopie an") : L("keine zweite Kopie"))
         return parts.joined(separator: " · ")
     }
@@ -357,6 +489,9 @@ public final class ImportModel {
     public var usedFields: Set<MetaField> { MetaField.used(in: nameTemplates) }
 
     public var emptyFields: [String] {
+        if !newSession, plan?.naming != nil { return [] }
+        // Alles geht als Nachzügler in vorhandene Sessions: Die Namen kommen von dort.
+        if newSession, continuesNaming, let plan, !plan.joinedSessionRoots.isEmpty, plan.newSessionRoots.isEmpty { return [] }
         var v = NameTemplate.Values()
         v.metadata = meta.active
         v.original = "x"; v.seqn = "1"; v.iseq = "1"
@@ -372,6 +507,7 @@ public final class ImportModel {
         if running { return Tip.Import.running }
         if source == nil { return Tip.Import.needSource }
         if planning { return Tip.Import.planning }
+        if !newSession && targetSession == nil { return Tip.Import.needSession }
         guard let plan else { return Tip.Import.needSource }
         if selectedURLs.isEmpty { return Tip.Import.nothingSelected }
         if plan.toCopy == 0 { return nothingToImportReason ?? Tip.Import.nothingSelected }
@@ -410,6 +546,7 @@ public final class ImportModel {
         o.ratingLookup = { known[$0.url] ?? card?($0) }
         o.fileTypes = settings.fileTypes
         o.name = settings.rename ? settings.fileName : "{original}"
+        o.continuesNaming = continuesNaming
         o.seqn = settings.seqn
         o.iseq = settings.iseq
         o.sessionPerDay = settings.sessionPerDay
@@ -430,12 +567,16 @@ public final class ImportModel {
         var settings: IngestSettings
         var meta: MetadataTemplate
         var newSession: Bool
+        var session: URL?
         var folder: String
         var selected: Set<URL>
+        var continuesNaming: Bool
     }
 
     public var planInputs: PlanInputs {
-        PlanInputs(settings: settings, meta: meta, newSession: newSession, folder: folder, selected: selectedURLs)
+        PlanInputs(settings: settings, meta: meta, newSession: newSession, session: newSession ? nil : targetSession?.root,
+                   folder: folder, selected: selectedURLs,
+                   continuesNaming: continuesNaming)
     }
 
     public func starsChanged(old: Set<Int>, new: Set<Int>) {
@@ -478,33 +619,40 @@ public final class ImportModel {
                     let targets = Self.targets(infos, ImportLog(roots: roots))
                     let ratings = givenRatings ?? CardRatings.forSource(src)
                     let readOnly = (try? src.resourceValues(forKeys: [.volumeIsReadOnlyKey]))?.volumeIsReadOnly ?? false
-                    let lookup = ratings?.lookup
-                    let stars = Dictionary(zip(infos, Library.ratings(for: infos)).map { ($0.url, lookup?($0) ?? $1.stars) },
-                                           uniquingKeysWith: { a, _ in a })
-                    return SourceScan(infos: infos, targets: targets, ratings: ratings, readOnly: readOnly, stars: stars, roots: roots)
+                    return SourceScan(infos: infos, targets: targets, ratings: ratings, readOnly: readOnly,
+                                      stars: Self.stars(infos, ratings), roots: roots)
                 }.value
                 guard let self, gen == self.generation, !Task.isCancelled else { return }
                 self.adopt(scan, for: src)
                 infos = scan.infos
             }
             guard let self, gen == self.generation, let infos else { return }
-            let fresh = self.newSession || !self.hasSession
+            let fresh = self.newSession
             let parent = self.settings.primary.map { URL(fileURLWithPath: $0) }
                 ?? FileManager.default.urls(for: .picturesDirectory, in: .userDomainMask)[0]
             let name = self.settings.sessionName
-            let session = self.context.activeSession
+            let session = self.targetSession
             let base = self.optionsWithoutLog()
             let searchAgain = self.loggedRoots != roots
-            let (p, o, targets) = await Task.detached(priority: .userInitiated) { () -> (SessionImport?, SessionImport.Options, [URL: URL]?) in
+            let selected = self.selectedURLs
+            // Offene und gewählte Session stehen immer zur Wahl, auch wenn sie woanders liegen.
+            let known = [self.context.activeSession?.root, session?.root].compactMap { $0 } + self.context.sessions
+            let listAgain = searchAgain || !self.choicesLoaded
+            let (p, o, targets, choices, days) = await Task.detached(priority: .userInitiated) {
+                () -> (SessionImport?, SessionImport.Options, [URL: URL]?, [SessionChoice]?, Set<String>) in
                 var o = base
                 let log = ImportLog(roots: roots)
                 o.importLog = log
                 let p = fresh
                     ? SessionImport.plan(rawInfos: infos, newSessionIn: parent, sessionName: name, options: o)
                     : session.map { SessionImport.plan(rawInfos: infos, session: $0, options: o) }
-                return (p, o, searchAgain ? Self.targets(infos, log) : nil)
+                return (p, o, searchAgain ? Self.targets(infos, log) : nil,
+                        listAgain ? SessionChoice.list(known: known, in: parent, log: log) : nil,
+                        SessionChoice.days(infos.filter { selected.contains($0.url) }))
             }.value
             guard gen == self.generation, !Task.isCancelled else { return }
+            if let choices { self.sessionChoices = choices; self.choicesLoaded = true }
+            if self.selectedDays != days { self.selectedDays = days }
             if let targets { self.loggedTargets = targets; self.loggedRoots = roots }
             self.plan = p
             self.plannedOptions = o
@@ -525,21 +673,14 @@ public final class ImportModel {
         cachedInfos = scan.infos
         cardRatings = scan.ratings
         ratings = scan.stars
-        if !userChoseStars {
-            restorePreferredStars()
-            let start = ImportRules.startStars(preferred: settings.stars, ratings: scan.stars.values)
-            if start != settings.stars {
-                autoStars = (settings.stars, start)
-                setStars(start)
-            }
-        }
+        applyStartStars()
         sourceReadOnly = scan.readOnly
         loggedTargets = scan.targets
         loggedRoots = scan.roots
         importedTargets = scan.targets
         alreadyImportedURLs = Set(scan.targets.keys)
         if !hasInitializedSelection {
-            if onlySelection && cardSelection > 1 {
+            if onlySelection && cardSelection > 0 {
                 selectedURLs = context.initialSelection
             } else {
                 let unimported = scan.infos.map(\.url).filter { scan.targets[$0] == nil }
@@ -552,8 +693,9 @@ public final class ImportModel {
     /// „Importiert“ sind Aufnahmen laut Protokoll und solche, die der Plan im Ziel findet. Letztere gelten nur für dieses
     /// Ziel: Nach dem Wechsel in eine andere Session blieben sie sonst als erledigt markiert, obwohl sie dort fehlen.
     private func updateImported(_ plan: SessionImport?) {
-        let here = Destination(newSession: newSession, folder: folder, primary: settings.primary, sessionName: settings.sessionName,
-                               fileName: settings.rename ? settings.fileName : "", transliterate: settings.transliterate)
+        let here = Destination(newSession: newSession, session: newSession ? nil : targetSession?.root, folder: folder, primary: settings.primary, sessionName: settings.sessionName,
+                               fileName: settings.rename ? settings.fileName : "", transliterate: settings.transliterate,
+                               continuesNaming: continuesNaming)
         var found = foundTargets?.destination == here ? foundTargets?.targets ?? [:] : [:]
         for item in plan?.items ?? [] {
             if item.skip, !item.alreadyImported { found[item.source] = item.target } else if settings.onlyNew { found[item.source] = nil }
@@ -575,7 +717,7 @@ public final class ImportModel {
         error = ""
         progress = (0, plan.toCopy)
         let o = plannedOptions ?? options()
-        let folder = folder, source = source
+        let folder = folder, source = source, session = newSession ? nil : targetSession?.root
         let runner = self.runner
         activityID = activity?.begin(title: L("Import · 0 von \(plan.toCopy)"), progress: 0) { [weak self] in
             self?.cancel()
@@ -598,7 +740,7 @@ public final class ImportModel {
             guard let self else { return }
             switch outcome {
             case .success(let done):
-                self.finish(plan, o, folder, done, stopped: flag.isSet, source: source, warnings: warnings.all)
+                self.finish(plan, o, folder, session, done, stopped: flag.isSet, source: source, warnings: warnings.all)
             case .failure(let err):
                 self.fail("\(err)")
             }
@@ -630,8 +772,8 @@ public final class ImportModel {
         toasts?.show(L("Import fehlgeschlagen: \(message)"))
     }
 
-    private func finish(_ plan: SessionImport, _ o: SessionImport.Options, _ folder: String, _ done: [URL], stopped: Bool,
-                        source: URL?, warnings: [String]) {
+    private func finish(_ plan: SessionImport, _ o: SessionImport.Options, _ folder: String, _ session: URL?, _ done: [URL],
+                        stopped: Bool, source: URL?, warnings: [String]) {
         activity?.finish(activityID); activityID = nil
         let newRoots = plan.newSessionRoots.isEmpty ? [plan.newSessionRoot].compactMap({ $0 }) : plan.newSessionRoots
         if stopped && done.isEmpty {
@@ -641,8 +783,12 @@ public final class ImportModel {
             return
         }
         if !newRoots.isEmpty { settings.iseq = plan.nextISeq }
-        if settings.rename { settings.seqn = plan.nextSeqn }
+        if settings.rename || plan.naming != nil { settings.seqn = plan.nextSeqn }
         meta.noteUsed()
+        choicesLoaded = false
+        let failed = stopped ? 0 : plan.toCopy - done.count
+        // Abgebrochen oder unvollständig: Event stehen lassen, der Rest gehört noch dazu.
+        if !stopped, failed == 0 { meta.clearUsedSubject() }
         if persist {
             let s = persistentSettings, m = meta
             // Ohne die weitergezählten Nummern begänne der nächste Import wieder mit denselben.
@@ -650,12 +796,15 @@ public final class ImportModel {
                 StoreFile.saveReporting(L("Import-Einstellungen")) { try s.save(); try m.save() }
             }
         }
+        fillFromSession()
         running = false
-        let failed = stopped ? 0 : plan.toCopy - done.count
         // Nicht alles sicher kopiert: Karte stecken lassen, damit sie niemand für gesichert hält und formatiert.
         let complete = !stopped && failed == 0 && warnings.isEmpty
+        // Fortgesetzte Benennung: Die Session behält ihr Muster und ihre Metadaten.
+        var used = o
+        if let n = plan.naming { used.name = n.template; used.metadata = plan.metadata }
         let result = PhotoSortImportResult(
-            plan: plan, options: o, folder: folder, copied: done, stopped: stopped,
+            plan: plan, options: used, folder: folder, session: session, copied: done, stopped: stopped,
             deleteAfterImport: settings.deleteAfterImport && complete, ejectCard: settings.eject && complete, source: source
         )
         if failed > 0 { error = L("\(failed) von \(plan.toCopy) Aufnahmen wurden nicht kopiert. Karte noch nicht löschen.") }
@@ -697,6 +846,8 @@ public struct PhotoSortImportResult: Sendable {
     public let plan: SessionImport
     public let options: SessionImport.Options
     public let folder: String
+    /// Vorhandene Session, in die importiert wurde; `nil` bei neuen Sessions.
+    public let session: URL?
     public let copied: [URL]
     public let stopped: Bool
     /// Nur true, wenn alles kopiert ist (nicht abgebrochen, nichts fehlt, keine Hinweise). Der Import prüft von
@@ -709,6 +860,7 @@ public struct PhotoSortImportResult: Sendable {
         plan: SessionImport,
         options: SessionImport.Options,
         folder: String,
+        session: URL? = nil,
         copied: [URL],
         stopped: Bool,
         deleteAfterImport: Bool,
@@ -718,6 +870,7 @@ public struct PhotoSortImportResult: Sendable {
         self.plan = plan
         self.options = options
         self.folder = folder
+        self.session = session
         self.copied = copied
         self.stopped = stopped
         self.deleteAfterImport = deleteAfterImport

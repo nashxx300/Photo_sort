@@ -58,6 +58,11 @@ public struct SessionImport: Sendable {
         public var fileTypes = FileTypes.all
         /// Unbewertete Videos (0 Sterne) auch bei gesetztem Sternefilter mitimportieren (solange nicht abgelehnt).
         public var includeUnratedVideos = true
+        /// Kommt etwas in eine Session, in der schon benannte Aufnahmen liegen: deren Muster, Nummern und Metadaten
+        /// fortsetzen (siehe `NamingContinuation`). `name` und `seqn` gelten dann nur, wenn sich nichts fortsetzen lässt.
+        public var continuesNaming = false
+        /// Weitere mögliche Muster der vorhandenen Namen, etwa das aus den Import-Einstellungen.
+        public var namingTemplates: [String] = []
         /// Startwerte der Zähler {seqn} und {iseq}.
         public var seqn = "0001"
         /// Je Aufnahmetag eine Sitzung, wenn der Name ein Datum enthält.
@@ -112,10 +117,13 @@ public struct SessionImport: Sendable {
     public var newSessionBackup: URL?
     /// Aufnahmen, die der Filter (Sterne, Dateityp, Auswahl) weggelassen hat.
     public var filtered = 0
-    /// Nächste Werte der Zähler nach diesem Import.
+    /// Fortgesetzte Benennung der Session; `nil`, wenn die Einstellungen gelten.
+    public var naming: NamingContinuation?
+    /// Nächste Werte der Zähler nach diesem Import. Eine Session mit eigener Nummerierung lässt `{seqn}` stehen.
     public var nextSeqn: String
     public var nextISeq: String
-    var metadata: [MetaField: String] = [:]
+    /// Felder, die ins XMP der Kopien kommen.
+    public internal(set) var metadata: [MetaField: String] = [:]
     var addKeywords = true
     var importLog: ImportLog?
 
@@ -221,7 +229,15 @@ public struct SessionImport: Sendable {
 
         if splitByDay {
             let grouped = Dictionary(grouping: freshInfos) { dayKey(infoDate($0)) }
-            let existing = daySessions(o.importLog, in: parent, day: { dayKey($0) })
+            // Nachzügler gehen in die Session ihres Tages, aber nicht zu einem anderen Event: Zwei Anlässe an einem Tag
+            // sind zwei Sessions.
+            let fields = MetaField.used(in: sessionName), wanted = o.nameMetadata ?? o.metadata
+            let existing = daySessions(o.importLog, in: parent, day: { dayKey($0) }).compactMapValues { roots in
+                roots.first { root in
+                    guard let s = try? Session.open(root) else { return false }
+                    return fields.allSatisfy { Self.sameSubject(wanted[$0], s.manifest.metadata[$0], name: s.root.lastPathComponent) }
+                }
+            }
             if grouped.count > 1 || grouped.keys.contains(where: { existing[$0] != nil }) {
                 let sortedDays = grouped.keys.sorted()
                 var allItems: [Item] = []
@@ -357,10 +373,20 @@ public struct SessionImport: Sendable {
         return p
     }
 
-    /// Bestehende Session je Aufnahmetag: eine Session direkt in `parent`, in die laut Import-Protokoll bisher nur
-    /// Aufnahmen dieses einen Tages kopiert wurden (gemischte Sessions zählen nicht). Gibt es mehrere, die mit den
-    /// meisten Aufnahmen. `day` macht aus dem Aufnahmezeitpunkt den Schlüssel des Tages.
-    static func daySessions(_ log: ImportLog?, in parent: URL, day: (Date) -> String) -> [String: URL] {
+    /// Gleiche Angabe (z. B. Event) wie in einer vorhandenen Session? Nichts eingetragen passt immer; hat die Session
+    /// keine, zählt ihr Name. Groß/klein, Akzente und Trennzeichen sind egal.
+    static func sameSubject(_ wanted: String?, _ existing: String?, name: String) -> Bool {
+        func plain(_ s: String?) -> String {
+            (s ?? "").folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil).filter { $0.isLetter || $0.isNumber }
+        }
+        let new = plain(wanted), old = plain(existing)
+        return new.isEmpty || (old.isEmpty ? plain(name).contains(new) : old == new)
+    }
+
+    /// Bestehende Sessions je Aufnahmetag: Sessions direkt in `parent`, in die laut Import-Protokoll bisher nur
+    /// Aufnahmen dieses einen Tages kopiert wurden (gemischte Sessions zählen nicht), die mit den meisten Aufnahmen
+    /// zuerst. `day` macht aus dem Aufnahmezeitpunkt den Schlüssel des Tages.
+    static func daySessions(_ log: ImportLog?, in parent: URL, day: (Date) -> String) -> [String: [URL]] {
         guard let log else { return [:] }
         // Im Protokoll stehen die Pfade so, wie sie beim Kopieren hießen (/private/tmp und /tmp gleichwertig).
         let prefixes = Set([parent.path, parent.standardizedFileURL.path, parent.resolvingSymlinksInPath().path].map { $0 + "/" })
@@ -372,14 +398,14 @@ public struct SessionImport: Sendable {
                   let name = target.dropFirst(prefix.count).split(separator: "/").first else { continue }
             days[String(name), default: [:]][day(Date(timeIntervalSince1970: t)), default: 0] += 1
         }
-        var best: [String: (root: URL, count: Int)] = [:]
+        var found: [String: [(name: String, count: Int)]] = [:]
         for (name, perDay) in days where perDay.count == 1 {
             let (d, n) = perDay.first!
-            let root = parent.appendingPathComponent(name, isDirectory: true)
-            guard (try? Session.open(root)) != nil, n > (best[d]?.count ?? 0) else { continue }
-            best[d] = (root, n)
+            found[d, default: []].append((name, n))
         }
-        return best.mapValues(\.root)
+        return found.mapValues { list in
+            list.sorted { ($0.count, $1.name) > ($1.count, $0.name) }.map { parent.appendingPathComponent($0.name, isDirectory: true) }
+        }
     }
 
     /// Plant den Import einzelner Dateien und Ordner, z. B. aus dem Finder gezogen.
@@ -442,7 +468,17 @@ public struct SessionImport: Sendable {
         o.ratingsByKey.isEmpty ? nil : o.ratingsByKey[key(u)]
     }
 
-    static func plan(infos: [PhotoInfo], session: Session, options o: Options, into: URL?) -> SessionImport {
+    static func plan(infos: [PhotoInfo], session: Session, options given: Options, into: URL?) -> SessionImport {
+        var o = given
+        let naming = given.continuesNaming ? NamingContinuation(
+            session: session, templates: [session.manifest.naming.importName, given.name] + given.namingTemplates,
+            fallback: given.nameMetadata ?? given.metadata, transliterate: given.transliterate, log: given.importLog) : nil
+        if let naming {
+            o.name = naming.template
+            o.seqn = naming.seqn
+            o.nameMetadata = naming.metadata
+            if !given.metadata.isEmpty, !session.manifest.metadata.isEmpty { o.metadata = session.manifest.metadata }
+        }
         var dates: [URL: Date] = [:]
         for i in infos { if let d = i.date { dates[i.url] = d } }
         func date(_ f: URL) -> Date {
@@ -527,9 +563,12 @@ public struct SessionImport: Sendable {
             items.append(Item(source: f, target: target, backup: bk, skip: skip, rating: rating, size: fsize, logKey: logKey,
                               clearsEmbeddedRating: rating == 0 && (infoByURL[f]?.embeddedRating ?? 0) != 0))
         }
+        // Der allgemeine Zähler läuft nur mit, wenn die Session genau dort weitergeht.
+        let ownCount = IngestSequence.parse(o.seqn).value != IngestSequence.parse(given.seqn).value
         var p = SessionImport(items: items, folders: folders,
-                              nextSeqn: IngestSequence.advance(o.seqn, by: seqnCount),
+                              nextSeqn: ownCount ? given.seqn : IngestSequence.advance(o.seqn, by: seqnCount),
                               nextISeq: IngestSequence.advance(o.iseq, by: 0))
+        p.naming = naming
         p.videoFolders = videoFolders
         p.metadata = o.metadata
         p.addKeywords = o.addKeywords

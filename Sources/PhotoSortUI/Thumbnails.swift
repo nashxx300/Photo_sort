@@ -13,6 +13,8 @@ public enum PhotoSortSizing {
 /// (für Raster-/Filmstreifen-Miniaturen bis 800 px) persistent auf der lokalen SSD (`ThumbnailDiskCache`).
 public final class ThumbnailCache: @unchecked Sendable {
     public static let shared = ThumbnailCache()
+    /// Kantenlänge des Bilds, aus dem der Inspektor das Histogramm zählt.
+    static let histogramSize = 256
     /// RAM-Cache für Miniaturen und Bildschirm-Vorschauen (400 / 800 / 1600 / 2400 px).
     private let cache = NSCache<NSString, CGImage>()
     /// Eigener kleiner RAM-Cache für Vollauflösung (`size == 0`, ~180 MB je 45-MP-Bild),
@@ -42,6 +44,8 @@ public final class ThumbnailCache: @unchecked Sendable {
     private final class Job: @unchecked Sendable {
         var waiters: [Int: CheckedContinuation<CGImage?, Never>] = [:]
         weak var operation: BlockOperation?
+        /// Jemand zeigt das Bild; beim reinen Vorabladen auf die Platte bleibt es nicht im Speicher.
+        var isShown = false
     }
 
     public init() {
@@ -138,6 +142,29 @@ public final class ThumbnailCache: @unchecked Sendable {
 
     /// Liefert nil, wenn die Aufgabe abgebrochen wurde (Zelle aus dem Bild gerollt, weitergeblättert).
     public func load(_ url: URL, size: Int, priority: Operation.QueuePriority = .normal) async -> CGImage? {
+        await load(url, size: size, priority: priority, isShown: true)
+    }
+
+    /// Erzeugt Miniaturen (bis 800 px) im Voraus auf der Platte, wenige gleichzeitig und mit niedriger Priorität:
+    /// Was gerade zu sehen ist, geht vor. Endet, sobald die Aufgabe abgebrochen wird.
+    func prefetch(_ urls: [URL], size: Int, parallel: Int = 4) async {
+        guard size > 0, size <= 800 else { return }
+        await withTaskGroup(of: Void.self) { group in
+            var rest = urls.makeIterator()
+            func add() {
+                guard !Task.isCancelled, let u = rest.next() else { return }
+                group.addTask(priority: .utility) {
+                    guard !Task.isCancelled, self.cached(u, size: size) == nil,
+                          !ThumbnailDiskCache.shared.contains(u, maxPixel: size) else { return }
+                    _ = await self.load(u, size: size, priority: .low, isShown: false)
+                }
+            }
+            for _ in 0..<parallel { add() }
+            while await group.next() != nil { add() }
+        }
+    }
+
+    private func load(_ url: URL, size: Int, priority: Operation.QueuePriority, isShown: Bool) async -> CGImage? {
         if let c = cached(url, size: size) { return c }
         let k = key(url, size)
         let id = lock.withLock { nextWaiter += 1; return nextWaiter }
@@ -151,6 +178,7 @@ public final class ThumbnailCache: @unchecked Sendable {
                 }
                 if let job = jobs[k] {
                     job.waiters[id] = cont
+                    job.isShown = job.isShown || isShown
                     if let op = job.operation, priority.rawValue > op.queuePriority.rawValue {
                         op.queuePriority = priority
                     }
@@ -159,6 +187,7 @@ public final class ThumbnailCache: @unchecked Sendable {
                 }
                 let job = Job()
                 job.waiters[id] = cont
+                job.isShown = isShown
                 let op = BlockOperation { [weak self] in
                     self?.run(job, url: url, size: size, key: k)
                 }
@@ -205,8 +234,10 @@ public final class ThumbnailCache: @unchecked Sendable {
 
         // Laufwerk nicht da: Offline-Vorschau. Nicht für 100 %, dort täuschte sie eine Schärfe vor, die sie nicht zeigt.
         if img == nil, size > 0 { img = offline.image(for: url, maxPixel: size) }
+        // Beim Vorabladen auf die Platte zeigt das Bild niemand, und das Histogramm zählt die Werte der Datei.
+        if size != Self.histogramSize, lock.withLock({ job.isShown }) { img = img.map { DisplayImages.prepared($0) } }
 
-        if let img {
+        if let img, lock.withLock({ job.isShown }) {
             let cost = img.bytesPerRow * img.height
             let targetCache = size == 0 ? fullResCache : cache
             targetCache.setObject(img, forKey: k as NSString, cost: cost)

@@ -8,7 +8,8 @@ import SwiftUI
 struct PhotoSortLoupeView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let photo: PhotoInfo
-    let photos: [PhotoInfo]
+    /// Erst beim Vorladen gelesen. Als Liste trügen sie alle Knöpfe der Lupe mit, und SwiftUI vergliche sie jedes Mal.
+    let photos: () -> [PhotoInfo]
     let ratingFor: (PhotoInfo) -> Rating
     let colorForLabel: (String?) -> Color?
     var developSettings: QuickDevelopSettings = QuickDevelopSettings()
@@ -482,6 +483,7 @@ struct PhotoSortLoupeView: View {
     /// Lädt die Nachbarbilder (je 3 rechts/links) parallel mit niedriger Priorität in den Cache.
     private func startPreload(around url: URL) {
         preloadTask?.cancel()
+        let photos = photos()
         guard let i = photos.firstIndex(where: { $0.url == url }) else { return }
         // Bei 100 % mit eigenem Entwickler: die direkten Nachbarn als eingebettetes JPEG in voller Größe.
         let large = developer != nil && zoomScale > 1.01

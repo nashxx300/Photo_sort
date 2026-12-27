@@ -225,31 +225,43 @@ public struct ThumbCell: View, Equatable {
                 }
             }
             .opacity(model.isRejected || model.isDimmed ? DK.State.rejectedDim : 1)
+            // Am Foto selbst, nicht an der 4:3-Fläche: Neben einem Hochformat wären die Sterne kaum zu sehen.
+            .overlay(alignment: .bottomLeading) { if model.density != .imageOnly { ratingBadge.padding(3) } }
         }
     }
 
-    /// Nur mit Inhalt liegt unten ein dunkler Verlauf auf dem Bild.
-    private var hasFooter: Bool { model.rating != 0 || isHover || model.tier != nil || model.source != nil }
+    /// Bewertung klein auf dem Foto: nur die vergebenen Sterne, auf dunklem Grund auch über Schnee und Himmel lesbar.
+    @ViewBuilder private var ratingBadge: some View {
+        if model.isRejected {
+            Image(systemName: "nosign").foregroundStyle(DK.Feedback.error).modifier(PhotoBadge())
+        } else if model.rating > 0 {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 1) {
+                    ForEach(0..<model.rating, id: \.self) { _ in Image(systemName: "star.fill") }
+                }
+                .modifier(PhotoBadge())
+                // Schmales Hochformat bei kleinen Kacheln.
+                HStack(spacing: 1) {
+                    Text(verbatim: "\(model.rating)")
+                    Image(systemName: "star.fill")
+                }
+                .modifier(PhotoBadge())
+            }
+        }
+    }
 
     @ViewBuilder private var overlays: some View {
         if model.density != .imageOnly {
             ZStack {
-                // Unten: Scrim + Sterne links, Stufe/Quelle rechts
-                VStack {
-                    Spacer(minLength: 0)
-                    HStack(alignment: .center, spacing: DK.Space.xs) {
-                        if model.isRejected {
-                            Image(systemName: "nosign").foregroundStyle(DK.Feedback.error)
-                        } else if model.rating > 0 || isHover {
-                            ratingStars
-                        }
-                        Spacer(minLength: 0)
+                // Unten rechts: Stufe/Quelle (die Sterne sitzen links am Foto, siehe `ratingBadge`)
+                if model.tier != nil || model.source != nil {
+                    HStack(spacing: DK.Space.xs) {
                         if let tier = model.tier { DKTierBadge(tier: tier, style: .symbol) }
-                        if let s = model.source { Text(s).lineLimit(1).foregroundStyle(DK.Text.onPhoto) }
+                        if let s = model.source { Text(s).lineLimit(1) }
                     }
-                    .font(DK.Font.micro)
-                    .padding(.horizontal, DK.Space.xs).padding(.vertical, 3)
-                    .background { if hasFooter { DK.State.scrim } }
+                    .modifier(PhotoBadge())
+                    .padding(3)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
                 }
                 // Oben
                 VStack {
@@ -307,16 +319,6 @@ public struct ThumbCell: View, Equatable {
             .frame(width: 14, height: 14).shadow(color: DK.State.scrimStrong, radius: 1)
     }
 
-    private var ratingStars: some View {
-        HStack(spacing: 1) {
-            ForEach(0..<5, id: \.self) { i in
-                Image(systemName: i < model.rating ? "star.fill" : "star")
-                    .foregroundStyle(i < model.rating ? DK.Rating.star : DK.Rating.starEmpty)
-            }
-        }
-        .imageScale(.small)
-    }
-
     private var detailLines: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text([model.title, model.timeText].compactMap { $0 }.joined(separator: " · "))
@@ -345,6 +347,16 @@ public struct ThumbCell: View, Equatable {
         case .ready: break
         }
         return p.joined(separator: ", ")
+    }
+}
+
+/// Kleines Schildchen auf einem Foto.
+private struct PhotoBadge: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .font(DK.Font.micro).imageScale(.small).foregroundStyle(DK.Rating.star)
+            .padding(.horizontal, DK.Space.xs).padding(.vertical, 2)
+            .background(DK.State.scrimStrong, in: .capsule)
     }
 }
 

@@ -10,6 +10,7 @@ public struct PhotoSortImportSheet: View {
     private let onShowCard: ((URL) -> Void)?
     private let onStarsChanged: ((Set<Int>) -> Void)?
     private let onImportFinished: ((PhotoSortImportResult) -> Void)?
+    private let handlesCard: Bool
     private let makeModel: @MainActor (ImportModel.Context) -> ImportModel
 
     @Environment(\.dismiss) private var dismiss
@@ -17,13 +18,17 @@ public struct PhotoSortImportSheet: View {
     @State private var model: ImportModel?
     @State private var showMeta = false
 
+    /// `handlesCard`: Die Host-App löscht nach `deleteAfterImport` und wirft nach `ejectCard` wirklich aus; sonst
+    /// bleiben die Schalter dafür gesperrt.
     public init(
         initialSource: URL? = nil,
         preloadedPhotos: [PhotoInfo]? = nil,
         initialSelection: Set<URL> = [],
         preferOnlySelection: Bool = false,
         activeSession: Session? = nil,
+        sessions: [URL] = [],
         initialCardRatings: CardRatings? = nil,
+        handlesCard: Bool = false,
         onShowCard: ((URL) -> Void)? = nil,
         onStarsChanged: ((Set<Int>) -> Void)? = nil,
         onImportFinished: ((PhotoSortImportResult) -> Void)? = nil
@@ -31,17 +36,19 @@ public struct PhotoSortImportSheet: View {
         self.init(
             context: ImportModel.Context(
                 initialSource: initialSource, preloadedPhotos: preloadedPhotos, initialSelection: initialSelection,
-                preferOnlySelection: preferOnlySelection, activeSession: activeSession, initialCardRatings: initialCardRatings
+                preferOnlySelection: preferOnlySelection, activeSession: activeSession, sessions: sessions,
+                initialCardRatings: initialCardRatings
             ),
-            onShowCard: onShowCard, onStarsChanged: onStarsChanged, onImportFinished: onImportFinished
+            handlesCard: handlesCard, onShowCard: onShowCard, onStarsChanged: onStarsChanged, onImportFinished: onImportFinished
         )
     }
 
     /// Für Tests: eigenes Modell.
-    init(context: ImportModel.Context, onShowCard: ((URL) -> Void)? = nil, onStarsChanged: ((Set<Int>) -> Void)? = nil,
+    init(context: ImportModel.Context, handlesCard: Bool = false, onShowCard: ((URL) -> Void)? = nil, onStarsChanged: ((Set<Int>) -> Void)? = nil,
          onImportFinished: ((PhotoSortImportResult) -> Void)? = nil,
          makeModel: @escaping @MainActor (ImportModel.Context) -> ImportModel = { ImportModel(context: $0) }) {
         self.context = context
+        self.handlesCard = handlesCard
         self.onShowCard = onShowCard
         self.onStarsChanged = onStarsChanged
         self.onImportFinished = onImportFinished
@@ -61,6 +68,7 @@ public struct PhotoSortImportSheet: View {
             guard model == nil else { return }
             let m = makeModel(context)
             m.preferOpenSession = true
+            m.handlesCard = handlesCard
             m.onStarsChanged = onStarsChanged
             m.onFinished = { [weak m] result in
                 onImportFinished?(result)

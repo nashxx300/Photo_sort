@@ -23,8 +23,13 @@ public struct Filmstrip: View {
         ScrollViewReader { proxy in
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(spacing: DK.Space.s) {
-                    ForEach(items) { item in
-                        cell(item).id(item.id)
+                    // Nicht `self` einfangen: Sonst trägt jede Kachel die ganze Liste mit, und SwiftUI vergleicht sie
+                    // nach jeder Bewertung in jeder Kachel (Stillstand von Sekunden bei einigen Hundert Fotos).
+                    ForEach(items) { [focusedID, pinnedID, onSelect] item in
+                        FilmstripCell(item: item, isFocus: item.id == focusedID, isPinned: item.id == pinnedID,
+                                      onSelect: onSelect)
+                            .equatable()
+                            .id(item.id)
                     }
                 }
                 .padding(.horizontal, DK.Space.m)
@@ -38,13 +43,23 @@ public struct Filmstrip: View {
         .overlay(alignment: .top) { Rectangle().fill(DK.Line.separator).frame(height: 1) }
         .accessibilityLabel("Filmstreifen")
     }
+}
 
-    private func cell(_ item: CompareItem) -> some View {
-        let isPinned = item.id == pinnedID
-        let isFocus = item.id == focusedID
-        return Button { onSelect(item.id) } label: {
+/// Kachel im Filmstreifen; `==` vergleicht nur, was sie zeigt.
+private struct FilmstripCell: View, Equatable {
+    let item: CompareItem
+    let isFocus: Bool
+    let isPinned: Bool
+    let onSelect: (CompareItem.ID) -> Void
+
+    nonisolated static func == (a: Self, b: Self) -> Bool {
+        a.isFocus == b.isFocus && a.isPinned == b.isPinned && a.item == b.item
+    }
+
+    var body: some View {
+        Button { [item, onSelect] in onSelect(item.id) } label: {
             CompareItemImage(item: item)
-                .frame(width: 96, height: Self.height - 2 * DK.Space.m)
+                .frame(width: 96, height: Filmstrip.height - 2 * DK.Space.m)
                 .clipShape(RoundedRectangle(cornerRadius: DK.Radius.thumb))
                 .overlay {
                     RoundedRectangle(cornerRadius: DK.Radius.thumb)

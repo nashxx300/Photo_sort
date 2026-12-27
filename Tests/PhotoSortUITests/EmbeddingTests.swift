@@ -34,6 +34,104 @@ private func makeBrowser(_ embedding: BrowserEmbedding? = nil, initialFolder: UR
     return b
 }
 
+/// Von der Karte auf einen Ordner gezogen: Die Host-App importiert, und zwar die ganze Auswahl; verschoben wird nie.
+@MainActor
+final class CardDropTests: XCTestCase {
+    func testDropFromCardAsksHostForWholeSelection() async throws {
+        let root = FileManager.default.temporaryDirectory.appending(path: "ps-drop-\(UUID().uuidString)", directoryHint: .isDirectory).standardizedFileURL
+        let card = root.appending(path: "Karte", directoryHint: .isDirectory), target = root.appending(path: "Capture", directoryHint: .isDirectory)
+        for d in [card, target] { try FileManager.default.createDirectory(at: d, withIntermediateDirectories: true) }
+        defer { try? FileManager.default.removeItem(at: root) }
+        let photos = (1...3).map { shot("k\($0).nef", at: Double($0) * 900, folder: card) }
+        for p in photos { try Data("x".utf8).write(to: p.url) }
+        var asked: [([URL], URL)] = [], accepts = true
+        var e = BrowserEmbedding()
+        e.importFromCard = { asked.append(($0, $1)); return accepts }
+        let b = makeBrowser(e)
+        b.photos = photos
+        b.cardRatings = CardRatings.forFolder(card)
+        b.selection.selection = Set(photos.prefix(2).map(\.url))
+        b.files.handleDrop(urls: [photos[0].url], onto: target, copy: false)
+        for _ in 0..<200 where asked.isEmpty { try await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertEqual(asked.first.map { Set($0.0) }, Set(photos.prefix(2).map(\.url)))
+        XCTAssertEqual(asked.first?.1, target)
+        // Lehnt die Host-App ab, bleibt die Karte trotzdem unverändert.
+        accepts = false
+        b.files.handleDrop(urls: [photos[2].url], onto: target, copy: false)
+        for _ in 0..<200 where b.status != "Die Karte bleibt beim Sichten unverändert" { try await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertEqual(b.status, "Die Karte bleibt beim Sichten unverändert")
+        for p in photos { XCTAssertTrue(FileManager.default.fileExists(atPath: p.url.path)) }
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: target.path), [])
+    }
+}
+
+/// Eigenständige App: Von der Karte auf eine Session gezogen wird importiert, auf andere Ordner kopiert. Verschoben wird nie.
+@MainActor
+final class CardImportTests: XCTestCase {
+    func testDropFromCardImportsIntoSession() async throws {
+        setenv("LP_CARD_ANY", "1", 1)
+        defer { unsetenv("LP_CARD_ANY") }
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory.appending(path: "ps-karte-\(UUID().uuidString)", directoryHint: .isDirectory).standardizedFileURL
+        let card = root.appending(path: "Karte/DCIM", directoryHint: .isDirectory), plain = root.appending(path: "Ordner", directoryHint: .isDirectory)
+        for d in [card, plain] { try fm.createDirectory(at: d, withIntermediateDirectories: true) }
+        defer { try? fm.removeItem(at: root) }
+        var s = try Session.create(name: "Wald", in: root)
+        s.manifest.metadata = [.event: "Wald"]
+        try s.save()
+        let capture = s.url(.capture)
+        try Data("alt".utf8).write(to: capture.appending(path: "Wald_0007.jpg"))
+        let photos = (1...3).map { shot("k\($0).jpg", at: Double($0) * 900, folder: card) }
+        for p in photos { try Data(p.fileName.utf8).write(to: p.url) }
+
+        let b = makeBrowser()
+        b.importStores.settings = { var i = IngestSettings(); i.rename = true; i.fileName = "{event}_{seqn}"; i.primary = root.path; return i }
+        b.importStores.metadata = { MetadataTemplate() }
+        b.importStores.log = { ImportLog(url: root.appending(path: "log.json"), roots: []) }
+        b.importStores.save = { _ in }
+        b.photos = photos
+        b.cardRatings = CardRatings(id: "Test", directory: root)
+        XCTAssertTrue(b.importsFromCard)
+        func names(_ d: URL) -> [String] {
+            ((try? fm.contentsOfDirectory(atPath: d.path)) ?? []).filter { $0.hasSuffix(".jpg") }.sorted()
+        }
+        b.selection.selection = Set(photos.prefix(2).map(\.url))
+        b.files.handleDrop(urls: [photos[0].url], onto: capture, copy: false)
+        for _ in 0..<300 where names(capture).count < 3 || b.isAddingFromCard { try await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertEqual(names(capture), ["Wald_0007.jpg", "Wald_0008.jpg", "Wald_0009.jpg"])
+        XCTAssertEqual(b.status, "2 Aufnahmen in „Wald“ importiert: Wald_0008 … 0009")
+        // Papierkorb der Session: nichts passiert.
+        let refused = await b.importFromCard([photos[2].url], onto: s.url(.trash))
+        XCTAssertTrue(refused)
+        XCTAssertEqual(names(s.url(.trash)), [])
+        // Keine Session: kopieren statt verschieben, auch ganze Ordner.
+        b.files.handleDrop(urls: [photos[2].url], onto: plain, copy: false)
+        for _ in 0..<300 where names(plain).isEmpty { try await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertEqual(names(plain), ["k3.jpg"])
+        b.files.handleDrop(urls: [card], onto: plain, copy: false)
+        for _ in 0..<300 where names(plain.appending(path: "DCIM")).count < 3 { try await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertEqual(names(plain.appending(path: "DCIM")).count, 3)
+        XCTAssertEqual(names(card), ["k1.jpg", "k2.jpg", "k3.jpg"])
+
+        // Karte ausgeworfen: zurück zur Session.
+        b.session = s
+        b.folder = card
+        try fm.removeItem(at: card)
+        b.leaveMissingCard()
+        XCTAssertEqual(b.activeSource, .folder(capture.standardizedFileURL))
+    }
+
+    func testOpenImportWithExactlyOnePhoto() {
+        let b = makeBrowser()
+        b.photos = shots
+        b.selection.selection = Set(shots.prefix(3).map(\.url))
+        b.openImport(only: [shots[4].url])
+        XCTAssertEqual(b.workspace, .import)
+        XCTAssertEqual(b.importContext.initialSelection, [shots[4].url])
+        XCTAssertTrue(b.importContext.preferOnlySelection)
+    }
+}
+
 /// Belichtungsreihe (a1–a3), zwei Einzelbilder, Fokusreihe (d1, d2); absichtlich ungeordnet, Namen gegen die Zeit.
 private let shots = [
     shot("z_a1.nef", at: 0), shot("y_a2.nef", at: 1, ev: -2), shot("x_a3.nef", at: 2, ev: 2),

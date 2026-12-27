@@ -88,6 +88,7 @@
 "%lld Aufnahmen geladen" = "%lld photos loaded";
 "%lld Aufnahmen importieren" = "Import %lld Photos";
 "%lld Aufnahmen importiert" = "%lld photos imported";
+"%lld Aufnahmen in „%@“ importiert: %@ … %@" = "%lld photos imported into “%@”: %@ … %@";
 "%lld Aufnahmen · Metadaten %lld/%lld …" = "%lld photos · metadata %lld/%lld…";
 "%lld Aufnahmen · Metadaten werden aktualisiert …" = "%lld photos · updating metadata…";
 "%lld Aufnahmen" = "%lld photos";
@@ -113,9 +114,11 @@
 "%lld Fotos ohne EXIF-Datum (%@)" = "%lld photos without an EXIF date (%@)";
 "%lld Fotos" = "%lld photos";
 "%lld Fotos/s" = "%lld photos/s";
+"%lld in Session importieren" = "Import %lld into Session";
 "%lld JPEGs erfolgreich exportiert" = "%lld JPEGs exported successfully";
 "%lld Kamera(s)" = "%lld camera(s)";
 "%lld Min %lld s" = "%lld min %lld s";
+"%lld NICHT kopiert, bitte noch nicht von der Karte löschen" = "%lld NOT copied, please don't delete them from the card yet";
 "%lld Ordner (%@ …)" = "%lld folders (%@ …)";
 "%lld Ordner (%@)" = "%lld folders (%@)";
 "%lld Ordner als Tabs geöffnet" = "%lld folders opened as tabs";
@@ -125,6 +128,7 @@
 "%lld Ordner-Tabs zusammengeführt (%lld Ordner)" = "%lld folder tabs merged (%lld folders)";
 "%lld Prozent%@" = "%lld percent%@";
 "%lld Rezepte" = "%lld recipes";
+"%lld schon vorhanden" = "%lld already there";
 "%lld Seiten" = "%lld pages";
 "%lld Sessions (je Tag): %@ … %@" = "%lld sessions (one per day): %@ … %@";
 "%lld Std %@ Min" = "%lld h %@ min";
@@ -195,6 +199,7 @@
 ", über Ziel" = ", above target";
 "1 Aufnahme importieren" = "Import 1 Photo";
 "1 Aufnahme importiert" = "1 photo imported";
+"1 Aufnahme in „%@“ importiert: %@" = "1 photo imported into “%@”: %@";
 "1 Datei fehlt" = "1 file is missing";
 "1 Datei" = "1 file";
 "1 Foto" = "1 photo";
@@ -309,6 +314,7 @@
 "Analyse läuft" = "Analysis running";
 "Analysieren" = "Analyze";
 "Andere Quelle wählen …" = "Choose Another Source…";
+"Andere Session wählen …" = "Choose Another Session…";
 "Andere Tabs schließen" = "Close Other Tabs";
 "Andere Tiere" = "Other Animals";
 "Andere fertige Datei dieses Fotos verwenden; Stufe und Monat bleiben" = "Use another finished file of this photo; tier and month stay the same";
@@ -321,9 +327,13 @@
 "Auswahl ersetzen, ergänzen, abziehen oder umkehren; ⌘A wählt nur die angezeigten" = "Replace, extend, subtract or invert the selection; ⌘A selects only the photos shown";
 "Bei den Sternen ist nichts gewählt." = "No star level is selected.";
 "Belichtungs-, Fokus- und andere Serien erkennen und als Abschnitte zeigen" = "Detect exposure, focus and other series and show them as sections";
+"Deine Auswahl gilt unabhängig von den Sternen." = "Your selection applies regardless of the stars.";
+"Die Aufnahmen sind vom %@, die in dieser Session vom %@." = "The photos are from %@, those in this session from %@.";
 "Diese Quelle enthält keine unterstützten Fotos oder Videos." = "This source contains no supported photos or videos.";
+"Diese Session hat schon Aufnahmen vom selben Tag" = "This session already has photos from the same day";
 "Diesen Ordner als Ziel nehmen; angelegt wird dort erst beim Import" = "Use this folder as destination; nothing is created there until you import";
 "Einzelbilder" = "Single shots";
+"Es läuft noch ein Import – danach noch einmal versuchen." = "An import is still running – try again afterwards.";
 "Event" = "Event";
 "Anlegen & hinzufügen" = "Create & Add";
 "Anlegen" = "Create";
@@ -838,6 +848,11 @@
 "Häkchen gesetzt: Die Fotos des Ordners zählen. Ohne Häkchen ist er ausgeschlossen" = "Ticked: the photos in this folder count. Unticked: the folder is excluded";
 "Höher = bessere Qualität, größere Dateien" = "Higher = better quality, larger files";
 "Höher = bessere Qualität, größere Dateien; 0,9 ist für Fotobücher meist ideal" = "Higher = better quality, larger files; 0.9 is usually ideal for photo books";
+"In dieser Session gibt es noch keine passend nummerierten Namen. Es gelten die Einstellungen unter „Weitere Optionen“." = "This session has no matching numbered names yet. The settings under “More Options” apply.";
+"In Session importieren" = "Import into Session";
+"In „%@“ importieren" = "Import into “%@”";
+"In „%@“ kommen keine neuen Aufnahmen. Auf den Aufnahmeordner der Session ziehen." = "“%@” doesn't take new photos. Drag them onto the session's capture folder.";
+"In „%@“ liegt keine Session." = "There is no session in “%@”.";
 "IPTC Bundesland/Region" = "IPTC state/region";
 "IPTC Event" = "IPTC event";
 "IPTC Land" = "IPTC country";
@@ -965,8 +980,11 @@
 "Kandidat zum fixierten Bild machen" = "Pin the candidate";
 "Kandidat" = "Candidate";
 "Kann %@ nicht laden" = "Cannot load %@";
+"Karte ausgeworfen" = "Card ejected";
 "Karte danach auswerfen" = "Eject card afterwards";
 "Karte einlegen und neu suchen oder einen Ordner mit Aufnahmen wählen." = "Insert a card and search again, or choose a folder with photos.";
+"Karte wird ausgeworfen" = "Card is ejected";
+"Karte wird danach geleert" = "Card is cleared afterwards";
 "Karte zuerst im Raster ansehen, bewerten und auswählen; danach importieren" = "View, rate and select the card in the grid first; import afterwards";
 "Karte" = "Card";
 "Karten neu suchen" = "Look for Cards Again";
@@ -1093,6 +1111,8 @@
 "Muster" = "Pattern";
 "Mär" = "Mar";
 "März" = "March";
+"Namen und Nummern der Session fortsetzen" = "Continue the session's names and numbers";
+"Namen wie in der Session" = "Names as in the session";
 "NEU" = "NEW";
 "Nach Aufnahmetag gruppieren" = "Group by capture day";
 "Nach Bewertung weiter" = "Advance after rating";
@@ -1125,12 +1145,13 @@
 "Neu vorschlagen" = "Suggest Again";
 "Neu …" = "New…";
 "Neu" = "New";
+"Neue Aufnahmen heißen wie die vorhandenen und zählen nach deren höchster Nummer weiter" = "New photos are named like the existing ones and continue after their highest number";
 "Neue Fotobücher und Kalender Schritt für Schritt anlegen" = "Create new photo books and calendars step by step";
 "Neue Projekte mit Assistent anlegen" = "Create new projects with the assistant";
 "Neue Sammlung anlegen …" = "Create New Collection…";
 "Neue Sammlung anlegen" = "Create New Collection";
 "Neue Sammlung" = "New Collection";
-"Neue Session anlegen oder in die gerade geöffnete Session importieren" = "Create a new session or import into the one that is open";
+"Neue Session anlegen oder Aufnahmen zu einer vorhandenen dazulegen" = "Create a new session or add photos to an existing one";
 "Neue Session mit Aufnahme-, Auswahl-, Ausgabe- und Papierkorb-Ordner anlegen" = "Create a new session with captures, selects, output and trash folders";
 "Neue Session …" = "New Session…";
 "Neue Session" = "New Session";
@@ -1164,6 +1185,7 @@
 "Nicht verwenden" = "Do not use";
 "Nichts ausgeschlossen" = "Nothing excluded";
 "Noch %lld Fotos" = "%lld photos to go";
+"Noch kein Event: Session und Dateien heißen dann nur nach Datum und Nummer." = "No event yet: the session and files are then named by date and number only.";
 "Noch Platz für %lld" = "Room for %lld more";
 "Noch einmal ansehen" = "Look Again";
 "Noch einmal nach eingelegten Speicherkarten suchen" = "Look for inserted memory cards again";
@@ -1181,6 +1203,7 @@
 "Normalerweise kommen alle Tage in Frage. Sie können den Zeitraum auch auf eine Reise oder ein Fest eingrenzen." = "Normally all days are considered. You can also limit the period to a trip or a celebration.";
 "Nov" = "Nov";
 "November" = "November";
+"Nur %@" = "Only %@";
 "Nur Aufnahmen bestimmter Kameras anzeigen" = "Show only photos from certain cameras";
 "Nur Aufnahmen mit diesen Sternen aus dem Sichten importieren" = "Import only photos that have these stars from culling";
 "Nur Bild" = "Image Only";
@@ -1215,9 +1238,9 @@
 "Nächster Kandidat" = "Next candidate";
 "Nächstes Foto (→)" = "Next photo (→)";
 "Nächstes Foto" = "Next photo";
+"Offene Session „%@“" = "Open session “%@”";
 "OK" = "OK";
 "Objektiv" = "Lens";
-"Offene Session „%@“" = "Open session “%@”";
 "Offene neue" = "New, not selected";
 "Offline verfügbar" = "Available offline";
 "Offline-Vorschauen %lld/%lld" = "Offline previews %lld/%lld";
@@ -1238,6 +1261,7 @@
 "Ordner / Karte …" = "Folder / Card…";
 "Ordner als Session-Favorit hinzufügen" = "Add folder as session favorite";
 "Ordner ansehen" = "View Folder";
+"Ordner der Session, zu der die Aufnahmen kommen" = "Folder of the session the photos are added to";
 "Ordner dupliziert: „%@“" = "Folder duplicated: “%@”";
 "Ordner für die Sicherungskopie wählen" = "Choose the folder for the backup copy";
 "Ordner für die Sicherungskopie" = "Folder for the Backup Copy";
@@ -1374,6 +1398,7 @@
 "Schnell-Entwicklung" = "Quick Develop";
 "Schnellauswahl für den Sternfilter: alle, ab n ★ oder keine" = "Quick choice for the star filter: all, from n ★ or none";
 "Schon importierte Aufnahmen auf der Karte erkennen und überspringen" = "Detect and skip photos on the card that have already been imported";
+"Schon in „%@“ vorhanden, nichts kopiert" = "Already in “%@”, nothing copied";
 "Schritt %lld: %@ ansehen" = "Step %lld: view %@";
 "Schärfungsstärke" = "Sharpening amount";
 "Screenshots & Belege nach Rest" = "Screenshots & receipts to Rest";
@@ -1390,6 +1415,7 @@
 "Serien (Belichtungs- und Fokusreihen, Serienbilder) und sehr ähnliche Aufnahmen werden zu einem Motiv zusammengefasst. In die Auswahl kommt je Motiv nur das beste Foto, damit das Fotobuch nicht mehrfach dasselbe zeigt." = "Series (exposure and focus brackets, bursts) and very similar shots are combined into one subject. Only the best photo of each subject is picked, so that the photo book does not show the same thing several times.";
 "Serien prüfen" = "Checking series";
 "Serien und fast gleiche Bilder als ein Motiv zählen" = "Count series and nearly identical photos as one subject";
+"Session, zu der die Aufnahmen kommen; vom selben Aufnahmetag stehen oben" = "Session the photos are added to; those from the same day are at the top";
 "Sichern …" = "Save…";
 "Sichern" = "Save";
 "Sicherung" = "Backup";
@@ -1435,6 +1461,7 @@
 "Stapel mit %lld Fotos" = "Stack of %lld photos";
 "Stapel mit %lld weiteren ähnlichen Fotos auf- oder zuklappen" = "Expand or collapse stack with %lld more similar photos";
 "Stapel" = "Stack";
+"Stattdessen „%@“" = "Use “%@” instead";
 "Status" = "Status";
 "Stern" = "star";
 "Sterne aus dem Sichten (in der App gespeichert)" = "Stars from culling (saved in the app)";
@@ -1535,6 +1562,9 @@
 "Videos" = "Videos";
 "Virtuelle Sammlung" = "Virtual collection";
 "Vom Import ausnehmen" = "Exclude from import";
+"Vom selben Aufnahmetag" = "From the Same Day";
+"Vom selben Tag gibt es schon „%@“, die Aufnahmen kommen dorthin. Für eine eigene Session ein anderes Event eintragen." = "There is already “%@” from the same day; the photos go there. Enter a different event for a session of their own.";
+"Vom selben Tag gibt es schon „%@“, die Aufnahmen kommen dorthin." = "There is already “%@” from the same day; the photos go there.";
 "Von Speicherkarte oder Ordner auf den Mac kopieren." = "Copy from a memory card or folder to the Mac.";
 "Von jedem Tag kommen Fotos ins Buch, nicht nur vom fotoreichsten." = "Photos from every day go into the book, not only from the day with the most photos.";
 "Von mehreren fast gleichen Aufnahmen wird die beste gewählt." = "Of several almost identical shots, the best one is chosen.";
@@ -1547,6 +1577,7 @@
 "Vorgabe sichern" = "Save Preset";
 "Vorgaben" = "Presets";
 "Vorgang abgebrochen" = "Canceled";
+"Vorhandene Session" = "Existing session";
 "Vorher/Nachher (Original zeigen)" = "Before/after (show original)";
 "Vorher/Nachher: Dieses Foto hat keine Schnell-Entwicklung" = "Before/after: this photo has no quick develop settings";
 "Vorher/Nachher: Original zeigen" = "Before/after: show original";
@@ -1581,12 +1612,14 @@
 "Web" = "Web";
 "Weiter mit %lld Fotos %@" = "Continue with %lld Photos %@";
 "Weiter mit 1 Foto %@" = "Continue with 1 Photo %@";
+"Weiter mit Nummer %@. Metadaten wie bei den vorhandenen Aufnahmen." = "Continues with number %@. Metadata as for the existing photos.";
 "Weiter zu %@" = "Continue with %@";
 "Weiter" = "Continue";
 "Weiterarbeiten" = "Keep Working";
 "Weitere Einstellungen zu den Ordnern auf- oder zuklappen" = "Show or hide more folder settings";
 "Weitere Optionen" = "More Options";
 "Weitere Reserve." = "Further spares.";
+"Weitere Sessions" = "More Sessions";
 "Welche Sessions und Ordner gehören ins Projekt? Unterordner zählen mit, ein Überordner genügt." = "Which sessions and folders belong to the project? Subfolders are included, so a parent folder is enough.";
 "Welche Tage gehören ins Buch?" = "Which days belong in the book?";
 "Welches Jahr, welche Größe?" = "Which year, which size?";
@@ -1663,6 +1696,7 @@
 "Zu Session-Favoriten hinzufügen" = "Add to Session Favorites";
 "Zu diesem Schritt wechseln; Ihre Antworten bleiben" = "Go to this step; your answers are kept";
 "Zu wenig Platz auf dem Mac für die Offline-Vorschauen: Es fehlen Bilder von " = "Not enough space on the Mac for the offline previews: missing are ";
+"Zuerst eine Session wählen" = "Choose a session first";
 "Zuerst Einstellungen kopieren" = "Copy settings first";
 "Zuerst Fotos analysieren" = "Analyze photos first";
 "Zuerst Fotos suchen" = "Find photos first";

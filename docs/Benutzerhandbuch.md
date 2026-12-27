@@ -119,12 +119,16 @@ Der Import läuft **im Hintergrund**: Sie können den Arbeitsbereich wechseln un
 
 ![Import-Arbeitsbereich mit Raster und Optionen](bilder/import.png)
 
+### Einzelne Aufnahmen nachreichen {#import-nachreichen}
+
+Haben Sie beim Import etwas übersehen, zeigen Sie die Karte in *Sichten*, markieren die Aufnahmen und wählen im Kontextmenü **In Session importieren**. Sessions vom selben Aufnahmetag stehen oben. Oder ziehen Sie die Aufnahmen in der Seitenleiste auf den Aufnahmeordner einer Session. Photo_sort kopiert sie dorthin, benennt sie wie die vorhandenen und zählt weiter. Auf andere Ordner gezogen, werden sie unverändert kopiert. Die Karte bleibt dabei immer, wie sie ist.
+
 ### Schritt für Schritt {#import-schritte}
 
 1. **Quelle wählen.** Unter **Karten** stehen erkannte Speicherkarten. Mit **Wählen …** öffnen Sie einen beliebigen Ordner.
-2. *(Optional)* **Erst sichten …** zeigt die Karte im Arbeitsbereich *Sichten*. Dort können Sie bewerten und auswählen, bevor Sie importieren. Bereits importierte Aufnahmen tragen ein **✓**, neue ein **NEU**.
+2. *(Optional)* **Erst sichten …** zeigt die Karte im Arbeitsbereich *Sichten*. Dort können Sie bewerten und auswählen, bevor Sie importieren. Bereits importierte Aufnahmen tragen ein **✓**, neue ein **NEU**. Sind mehrere markiert, nimmt der Import genau diese, auch ohne Sterne; sonst alle neuen der Karte. Umschalten lässt sich das direkt über den Bildern.
 3. **Was importieren:** alle Aufnahmen oder nur die ausgewählten, gefiltert nach Sternen und Dateityp. Voreingestellt sind 2 bis 5 Sterne. Hat in der Quelle noch keine Aufnahme Sterne, werden stattdessen auch die unbewerteten genommen; Ihre Vorgabe bleibt dabei gespeichert. Fallen ausgewählte Aufnahmen durch den Filter heraus, meldet das ein Hinweis, und **Trotzdem importieren** bzw. **Alle zeigen** nimmt sie mit.
-4. **Wohin:** in eine **neue Session** oder in die geöffnete Session. Bei einer neuen Session tragen Sie das **Event** ein, z. B. *Madeira*. Bei **Sessions** wählen Sie, ob alles in eine gemeinsame Session kommt (**Eine für alles**) oder jeder Aufnahmetag eine eigene erhält (**Eine je Tag**). Mit **Zweite Kopie anlegen** (unter *Weitere Optionen*) schreiben Sie zusätzlich eine Sicherungskopie, z. B. aufs NAS. Ist noch kein Zielordner für neue Sessions festgelegt, schlägt das Formular Ihren Bilder-Ordner vor; **Übernehmen** setzt ihn, angelegt wird dort erst beim Import.
+4. **Wohin:** in eine **neue Session** oder in eine **vorhandene Session**, die Sie im Menü wählen (vom selben Aufnahmetag stehen oben). Dort heißen neue Aufnahmen wie die vorhandenen und zählen weiter (**Namen und Nummern der Session fortsetzen**). Bei einer neuen Session tragen Sie das **Event** ein, z. B. *Madeira*; es ist bei jedem Import leer, zuletzt benutzte zeigt der Pfeil daneben. Bei **Sessions** wählen Sie, ob alles in eine gemeinsame Session kommt (**Eine für alles**) oder jeder Aufnahmetag eine eigene erhält (**Eine je Tag**). Mit **Zweite Kopie anlegen** (unter *Weitere Optionen*) schreiben Sie zusätzlich eine Sicherungskopie, z. B. aufs NAS. Ist noch kein Zielordner für neue Sessions festgelegt, schlägt das Formular Ihren Bilder-Ordner vor; **Übernehmen** setzt ihn, angelegt wird dort erst beim Import.
 5. **Umbenennen** (optional, unter *Weitere Optionen*) mit Platzhaltern, z. B. `{datum}_{original}`. Alle Platzhalter zeigt **Variablen …**:
 
    | Platzhalter | Bedeutung |
